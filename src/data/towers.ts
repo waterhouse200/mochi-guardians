@@ -87,8 +87,10 @@ export interface Tower {
   poison?: number;
   /** On hit: pushes ground enemies back along the path (tiles). Not bosses. */
   knock?: number;
-  /** Seconds per Sugar tick. */
+  /** Seconds per Sugar tick. Never shortened by upgrades. */
   gen?: number;
+  /** Sugar per tick at Lv1. */
+  genAmt?: number;
   /** Projectile speed, tiles/s. */
   proj?: number;
   color: string;
@@ -155,11 +157,11 @@ export const TOWERS: Record<TowerId, Tower> = {
   },
   mitsu: {
     id: 'mitsu', name: 'Mitsu', sub: 'Sugar Mill', mochi: 'kuromitsu', el: 'neutral', tg: 'none',
-    cost: 60, gen: 3, range: 2.0, color: '#f6c86a',
-    desc: 'No attack. Makes sugar while a wave runs.',
+    cost: 60, gen: 10, genAmt: 2, range: 2.0, color: '#f6c86a',
+    desc: 'No attack. +2 sugar every 10 s while a wave runs. Slow to pay back.',
     branches: [
-      { name: 'Jam Jar', desc: '2 sugar per tick', mod: { genAmt: 2 } },
-      { name: 'Tip Jar', desc: '+3 sugar per kill within 2 tiles', mod: { tip: 3 } },
+      { name: 'Jam Jar', desc: '5 sugar per tick', mod: { genAmt: 5 } },
+      { name: 'Tip Jar', desc: '+1 sugar per kill within 2 tiles', mod: { tip: 1 } },
     ],
   },
   macchi: {

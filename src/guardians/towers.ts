@@ -84,13 +84,13 @@ export function stats(t: TowerInst): Stats {
   const b = TOWERS[t.type];
   const s: Stats = {
     dmg: b.dmg ?? 0, rate: b.rate ?? 0, range: b.range, splash: b.splash ?? 0, multi: 1, stun: b.stun ?? 0,
-    crit: 0, burn: b.burn ?? 0, frost: false, mist: false, gen: b.gen ?? 0, genAmt: 1, tip: 0,
+    crit: 0, burn: b.burn ?? 0, frost: false, mist: false, gen: b.gen ?? 0, genAmt: b.genAmt ?? 1, tip: 0,
     root: b.root ?? 0, poison: b.poison ?? 0, poisonSplash: 0, knock: b.knock ?? 0, multiRad: 0,
   };
   if (b.multi) s.multi = b.multi;
   if (t.lvl >= 1) {
     s.dmg *= RULES.lv2.dmgMul; s.poison *= RULES.lv2.dmgMul; s.rate *= RULES.lv2.rateMul; s.range += RULES.lv2.rangeAdd;
-    if (s.gen) s.gen = RULES.lv2.genInterval;
+    if (s.gen) s.genAmt += RULES.lv2.genAdd;
   }
   const m = branchOf(t)?.mod;
   if (m) {

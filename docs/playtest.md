@@ -126,3 +126,14 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 **Open**
 - "Bosses take slows at half" from the brief is still not built.
 - Not played by a person.
+
+## 2026-12-11 — Sugar Mill slowed down
+
+**Changed** (owner direction: Sugar came too fast and too easily, people would spam mills; upgrades should add Sugar, never shorten the time)
+- Mitsu: 2 Sugar every 10 s while a wave runs (was 1 every 3 s, 2 s at Lv2).
+- Upgrades add Sugar only: Lv2 3 per tick, Jam Jar 5, then +1 at Lv4 and Lv5. The 10 s never changes.
+- Tip Jar: +1 Sugar per kill within 2 tiles (was +3), and its mill gives 3 per tick.
+- Menu stars no longer shorten Mitsu's timer, so Mitsu's stars currently give nothing.
+
+**Measured**
+- Waves lasted 7–27 s (mostly about 10 s) against a strong scripted defence, so a 60-Sugar mill made 2–6 Sugar a wave and paid back in roughly 10–25 waves. That is slower than the "3 rounds or more" floor and never pays back inside the 10-wave level.

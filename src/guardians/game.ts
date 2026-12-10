@@ -203,7 +203,6 @@ export class Game {
     s.rate *= 1 + m.rate;
     s.range += m.range;
     s.stun *= 1 + m.stun; s.root *= 1 + m.stun;
-    if (s.gen) s.gen /= 1 + cb;
     return s;
   }
 

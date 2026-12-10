@@ -99,9 +99,9 @@ describe('Sugar Mill (Mitsu)', () => {
     expect(g.gold).toBe(before);
 
     g.startWave();
-    run(g, 6.5); // ticks at 0 s, 3 s, 6 s
+    run(g, 10.5); // ticks at 0 s and 10 s, 2 Sugar each
     expect(g.phase).toBe('wave');
-    expect(g.gold).toBe(before + 3);
+    expect(g.gold).toBe(before + 4);
   });
   it('stops again between waves', () => {
     const g = new Game('meadow', 3);
