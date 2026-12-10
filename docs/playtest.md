@@ -84,3 +84,27 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 
 **Open**
 - Not played by two people yet. Watch whether the boss lane feels unfair to the player who gets it, and whether the shared centre gets used or ignored.
+
+## 2026-12-11 — Full cast of 12 and six bosses
+
+**Changed** (owner direction: add the 5 missing guardians and the bosses, BRIEF §3.2 and §3.3)
+- Guardians added: Macchi (Wood, Land, root + poison), Kuri (Earth, Land, siege splash), Sobe (Fire, Air, chain burn), Yuki (Water, Air, slow pulse), Yomo (Wood, both, +10% to guardians touching it). Each has two Lv3 branches with their own art.
+- You now bring 6 guardians into a level (BRIEF §3.1), picked on the pre-run sheet and saved. All 12 are unlocked from the start; level-gated unlocks are not built.
+- Bosses added: Scorch, Slurp, Grandpa Gourd, Rock Cake Colossus, The Hungry Kite, plus the Stale Macaron Tortoise the Colossus needs. The Challenge cycles the six in order from wave 10. Level 1 keeps The Glutton.
+- New perk: Wood Surge.
+
+**First-pass numbers and stand-ins (not in the brief)**
+- Macchi 8 dmg at 1.0/s + 10/s poison (brief: "18 dps incl. DoT"). Poison lasts 3 s, does not stack, uses the element matrix.
+- Kuri 70 dmg, 0.4/s, range 3.6, splash 1.3. Base knock-back 0.2 tiles so it has an on-hit effect; Caltrops is knock-back 0.6 tiles, not trap tiles.
+- Sobe 28 dmg, 1.0/s, range 3.0, jumps within 1.6 tiles. Yuki 14 dmg pulse, 0.8/s, range 2.2.
+- Yomo: "adjacency affinity" does not exist yet, so it is a damage-only ring of radius 1.5 that follows the no-stack rule. Bloom is ring 2 with Wood allies at +20%. Canopy is +0.4 range, standing in for "ignore fog" until fog exists.
+- Spores is poison spread within 1.5 tiles, standing in for a poison floor.
+- Boss HP: Scorch 800, Slurp 850, Gourd 800, Colossus 1000, Kite 600. Abilities are first used at half their interval. Scorch and Gourd pick the nearest working guardian within 2.5 tiles every 8 s.
+- Units a boss spawns pay no Sugar. Reason: Gourd's Leaf Buns would otherwise be an endless Sugar farm.
+- Gourd, Colossus and Kite always bring Leaf Buns, Tortoises and Flour Ghosts as their escort, so a boss wave still shows two types.
+
+**Measured (scripted player, old seven guardians only, Meadow)**
+- Challenge: clears 43–58 waves (was 57–59 with Glutton only). The Kite on wave 60 and Scorch's 10 s burn-out are the likely walls.
+
+**Open**
+- The new guardians have not been played by a person, so their numbers are untested for feel.

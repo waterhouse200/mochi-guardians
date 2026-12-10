@@ -214,3 +214,13 @@ button.xl{width:100%;padding:13px;font-size:17px;border-radius:14px;margin-top:1
 .give small{color:inherit}
 .seg{display:flex;gap:6px;margin:4px 0 10px}.seg button{flex:1;font-weight:700}.seg button.on{border-color:var(--gold);color:var(--gold);background:#3d3219}
 .coopHelp{margin:10px 0 0;font-size:12px;line-height:1.5}
+
+/* team picker */
+.team{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:4px 0 8px}
+.pick{display:flex;flex-direction:column;align-items:center;gap:0;padding:3px 0 4px;border-radius:10px;opacity:.5;min-width:0}
+.pick b{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pick small{font-size:9px}
+.pick.on{opacity:1;border-color:var(--gold);background:#3d3219}
+.warn{color:#ff9aa6;font-size:12px;margin:0 0 6px}
+.waveList{max-height:132px}
+#panel .slot b{font-size:9.5px}

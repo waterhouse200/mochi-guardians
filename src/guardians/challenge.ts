@@ -25,8 +25,9 @@ export function challengeWave(n: number): WaveDef {
   const slot = n % 10;
 
   if (slot === 0) {
-    const escort = pick(unlocked(n, null));
-    return [['glutton', 1 + Math.floor(n / C.extraBossEvery)], [escort, count(budget * C.escortShare, escort, 4)]];
+    const boss = C.bosses[(n / C.bossEvery - 1) % C.bosses.length];
+    const escort = C.bossEscort[boss] ?? pick(unlocked(n, ENEMIES[boss].air ? true : null));
+    return [[boss, 1 + Math.floor(n / C.extraBossEvery)], [escort, count(budget * C.escortShare, escort, 4)]];
   }
   if (slot === C.airRaidAt) {
     const fliers = unlocked(n, true);

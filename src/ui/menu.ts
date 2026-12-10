@@ -12,7 +12,7 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, openChest, questReady, rankCost, upgradeChar, type MetaState, type Reward,
+  fragNeed, milestoneReady, openChest, questReady, rankCost, toggleLoadout, upgradeChar, type MetaState, type Reward,
 } from '../meta/meta';
 import { IC } from './icons';
 import { paintCrew, paintMiniMap, paintPortraits, portraitHtml } from './portrait';
@@ -203,6 +203,7 @@ export function createMenu(d: MenuDeps) {
   }
   function paint() {
     paintPortraits($('tabBody'), clock);
+    if ($('sheet').classList.contains('show')) paintPortraits($('sheetBox'), clock);
     const crew = document.getElementById('crew') as HTMLCanvasElement | null;
     if (crew) paintCrew(crew, clock);
   }
@@ -223,6 +224,13 @@ export function createMenu(d: MenuDeps) {
     renderSheet();
     $('sheet').classList.add('show');
   }
+  /** One short warning if the team has a hole. */
+  function teamWarn(): string {
+    const can = (air: boolean) => s.loadout.some((k) => { const tg = TOWERS[k].tg; return tg === 'both' || tg === (air ? 'air' : 'ground'); });
+    const msg = !s.loadout.length ? 'Pick at least one guardian.' : !can(true) ? 'No one on this team can hit Air.' : !can(false) ? 'No one on this team can hit Land.' : '';
+    return msg ? `<p class="warn">${msg}</p>` : '';
+  }
+
   function renderSheet() {
     const lanes = MAPS[sheetMap].lanes.length;
     const count = sheetMode === 'challenge' ? 6 : RULES.wavesPerLevel;
@@ -232,11 +240,19 @@ export function createMenu(d: MenuDeps) {
       ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
       <small class="muted">Pick a map</small>
       <div class="maps">${(sheetCoop ? COOP_MAPS : MAP_ORDER).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>
+      <div class="row between"><small class="muted">Your team: tap to swap</small><small class="${s.loadout.length === RULES.loadoutSize ? 'goldText' : 'muted'}">${s.loadout.length}/${RULES.loadoutSize}</small></div>
+      <div class="team">${LOADOUT.map((k) => {
+        const b = TOWERS[k], on = s.loadout.includes(k);
+        const tg = b.tg === 'both' ? 'A+L' : b.tg === 'air' ? 'Air' : b.tg === 'none' ? 'Eco' : 'Land';
+        return `<button class="pick ${on ? 'on' : ''}" data-pick="${k}">${portraitHtml(k, 38)}<b>${b.name}</b><small style="color:${EL_COLOR[b.el]}">${GLYPH[b.el]} ${tg}</small></button>`;
+      }).join('')}</div>
+      ${teamWarn()}
       <small class="muted">${sheetMode === 'challenge' ? 'First waves' : 'All 10 waves'} — plan your counters</small>
       <div class="waveList">${waves.map((w) => `<div class="waveRow"><b>${w.n}</b>${waveChips(w)}${w.label ? `<span class="tag ${w.label === 'boss' ? 'red' : ''}">${w.label}</span>` : ''}</div>`).join('')}</div>
-      <button class="primary xl" data-act="start">Start</button>
+      <button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start</button>
       ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the left lane, <span class="pp p2">P2</span> the right. You build on your own side with your own Sugar and earn from your own lane. The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));
+    paintPortraits($('sheetBox'), clock);
   }
 
   // ---------- input ----------
@@ -268,9 +284,15 @@ export function createMenu(d: MenuDeps) {
     if (t.id === 'sheet' || t.closest('[data-close]')) { $('sheet').classList.remove('show'); return; }
     const m = t.closest<HTMLElement>('[data-map]');
     if (m) { sheetMap = m.dataset.map as MapId; renderSheet(); return; }
+    const pk = t.closest<HTMLElement>('[data-pick]');
+    if (pk) {
+      if (toggleLoadout(s, pk.dataset.pick as TowerId)) { d.save(); renderSheet(); }
+      else { const c = $('sheetBox').querySelector('.team')!; c.classList.remove('shake'); void (c as HTMLElement).offsetWidth; c.classList.add('shake'); flash('Team is full. Tap one to take it out.'); }
+      return;
+    }
     const sm = t.closest<HTMLElement>('[data-smode]');
     if (sm) { sheetMode = sm.dataset.smode as Mode; renderSheet(); return; }
-    if (t.closest('[data-act="start"]')) { $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop); }
+    if (t.closest('[data-act="start"]') && s.loadout.length) { $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop); }
   });
   $('reward').addEventListener('click', () => $('reward').classList.remove('show'));
 

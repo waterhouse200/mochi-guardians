@@ -229,6 +229,104 @@ function prop(ctx: Ctx, u: GuardianUnit, r: number, ang: number, clock: number) 
       }
       break;
     }
+    case 'macchi': { // thorny vine whip · Deep Roots: thick root coil at the feet · Spores: drifting spore puffs
+      ctx.strokeStyle = '#3f7a2e'; ctx.lineWidth = 2.5;
+      ctx.save(); ctx.rotate(ang);
+      ctx.beginPath(); ctx.moveTo(r * 0.6, 0); ctx.quadraticCurveTo(r * 1.1, -r * 0.6, r * 1.6, 0); ctx.stroke();
+      ctx.fillStyle = '#d6f0a8';
+      for (const k of [0.85, 1.15, 1.45]) { ctx.beginPath(); ctx.moveTo(r * k, -r * 0.42); ctx.lineTo(r * k + r * 0.1, -r * 0.2); ctx.lineTo(r * k - r * 0.1, -r * 0.2); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      // leaf on the head
+      ctx.fillStyle = '#3f7a2e'; ctx.beginPath(); ctx.ellipse(0, -r * 1.0, r * 0.3, r * 0.14, -0.5, 0, TAU); ctx.fill();
+      if (A) {
+        ctx.strokeStyle = '#6b4b2a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(-r * 0.7, r * 0.6, r * 0.3, 0, TAU * 0.8); ctx.stroke();
+        ctx.beginPath(); ctx.arc(r * 0.7, r * 0.6, r * 0.3, Math.PI, Math.PI + TAU * 0.8); ctx.stroke();
+      }
+      if (B) {
+        ctx.fillStyle = 'rgba(190,230,120,.85)';
+        for (let i = 0; i < 4; i++) {
+          const a = clock * 1.4 + i * (TAU / 4), rr = r * (1.2 + 0.15 * Math.sin(clock * 3 + i));
+          ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr * 0.6 - r * 0.1, r * 0.13, 0, TAU); ctx.fill();
+        }
+      }
+      break;
+    }
+    case 'kuri': { // catapult arm with a chestnut · Boulder: huge grey rock · Caltrops: spiky chestnut burr
+      ctx.save(); ctx.rotate(ang);
+      ctx.strokeStyle = wood; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-r * 0.2, r * 0.2); ctx.lineTo(r * 1.3, -r * 0.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(r * 0.2, r * 0.5); ctx.lineTo(r * 0.5, -r * 0.1); ctx.stroke();
+      const bx = r * 1.4, by = -r * 0.6;
+      if (A) {
+        ctx.fillStyle = '#8c8893'; ctx.strokeStyle = '#4a4652'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(bx, by, r * 0.5, 0, TAU); ctx.fill(); ctx.stroke();
+      } else if (B) {
+        ctx.fillStyle = '#7a4a1e';
+        ctx.beginPath();
+        for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, rr = r * (i % 2 ? 0.2 : 0.45); ctx.lineTo(bx + Math.cos(a) * rr, by + Math.sin(a) * rr); }
+        ctx.closePath(); ctx.fill();
+      } else {
+        ctx.fillStyle = '#7a4a1e'; ctx.beginPath(); ctx.arc(bx, by, r * 0.3, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#e8d9bf'; ctx.beginPath(); ctx.ellipse(bx, by + r * 0.14, r * 0.2, r * 0.1, 0, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+      break;
+    }
+    case 'sobe': { // nori band and a perched flame bird · Ember Chain: three linked embers · Scorch: big double flame
+      ctx.fillStyle = '#23302a'; ctx.fillRect(-r * 0.95, r * 0.05, r * 1.9, r * 0.32);
+      const f = 0.5 + 0.5 * Math.sin(clock * 8);
+      const flame = (x: number, y: number, k: number, c1: string, c2: string) => {
+        ctx.fillStyle = c1;
+        ctx.beginPath(); ctx.moveTo(x - k * 0.5, y); ctx.quadraticCurveTo(x - k * 0.6, y - k * 0.8, x, y - k * (1.4 + 0.2 * f)); ctx.quadraticCurveTo(x + k * 0.6, y - k * 0.8, x + k * 0.5, y); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = c2; ctx.beginPath(); ctx.ellipse(x, y - k * 0.35, k * 0.22, k * 0.35, 0, 0, TAU); ctx.fill();
+      };
+      if (B) { flame(-r * 0.3, -r * 0.8, r * 0.6, '#e8452c', '#ffd27a'); flame(r * 0.35, -r * 0.8, r * 0.75, '#ff7a2c', '#fff1a8'); }
+      else flame(0, -r * 0.8, r * 0.55, '#ff8a3c', '#fff1a8');
+      if (A) {
+        ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 1.5; ctx.fillStyle = '#ff8a3c';
+        ctx.beginPath(); ctx.moveTo(-r * 1.2, -r * 1.3); ctx.lineTo(0, -r * 1.75); ctx.lineTo(r * 1.2, -r * 1.3); ctx.stroke();
+        for (const [x, y] of [[-1.2, -1.3], [0, -1.75], [1.2, -1.3]]) { ctx.beginPath(); ctx.arc(x * r, y * r, r * 0.18, 0, TAU); ctx.fill(); }
+      }
+      break;
+    }
+    case 'yuki': { // snowy totem ring · Freeze: ice spikes crown · Deep Tide: wide double wave ring
+      ctx.strokeStyle = 'rgba(120,190,255,.9)'; ctx.lineWidth = 2;
+      const w = 0.5 + 0.5 * Math.sin(clock * 3);
+      ctx.beginPath(); ctx.ellipse(0, r * 0.55, r * (1.3 + 0.1 * w), r * 0.4, 0, 0, TAU); ctx.stroke();
+      if (B) { ctx.beginPath(); ctx.ellipse(0, r * 0.55, r * (1.75 + 0.15 * w), r * 0.55, 0, 0, TAU); ctx.stroke(); }
+      // little blue cap
+      ctx.fillStyle = '#4aa3df'; ctx.beginPath(); ctx.arc(0, -r * 0.85, r * 0.32, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -r * 1.2, r * 0.13, 0, TAU); ctx.fill();
+      if (A) {
+        ctx.fillStyle = '#dff6ff'; ctx.strokeStyle = '#9fd8ff'; ctx.lineWidth = 1;
+        for (const x of [-0.75, -0.4, 0.4, 0.75]) {
+          ctx.beginPath(); ctx.moveTo(x * r - r * 0.12, -r * 0.6); ctx.lineTo(x * r, -r * (1.25 + (Math.abs(x) < 0.5 ? 0.2 : 0))); ctx.lineTo(x * r + r * 0.12, -r * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      }
+      break;
+    }
+    case 'yomo': { // sprout on the head and a leaf fan · Bloom: pink flower · Canopy: wide leaf umbrella
+      ctx.strokeStyle = '#2f6b3a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, -r * 0.85); ctx.lineTo(0, -r * 1.3); ctx.stroke();
+      if (B) {
+        ctx.fillStyle = '#3f8a4a';
+        ctx.beginPath(); ctx.ellipse(0, -r * 1.35, r * 1.25, r * 0.4, 0, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = '#2f6b3a'; ctx.lineWidth = 1;
+        for (const x of [-0.7, 0, 0.7]) { ctx.beginPath(); ctx.moveTo(0, -r * 1.35); ctx.lineTo(x * r, -r * 1.68); ctx.stroke(); }
+      } else if (A) {
+        ctx.fillStyle = '#ff9fc0';
+        for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + clock * 0.6; ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.26, -r * 1.4 + Math.sin(a) * r * 0.26, r * 0.19, 0, TAU); ctx.fill(); }
+        ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(0, -r * 1.4, r * 0.15, 0, TAU); ctx.fill();
+      } else {
+        ctx.fillStyle = '#3f8a4a';
+        ctx.beginPath(); ctx.ellipse(-r * 0.22, -r * 1.35, r * 0.26, r * 0.13, -0.6, 0, TAU); ctx.ellipse(r * 0.22, -r * 1.35, r * 0.26, r * 0.13, 0.6, 0, TAU); ctx.fill();
+      }
+      ctx.save(); ctx.rotate(ang);
+      ctx.fillStyle = '#7fd68a'; ctx.beginPath(); ctx.ellipse(r * 1.15, 0, r * 0.32, r * 0.16, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+      break;
+    }
   }
 }
 
@@ -323,6 +421,7 @@ function drawEnemy(ctx: Ctx, u: EnemyUnit, s: MochiState) {
     ctx.ellipse(cx + r * 0.4, cy - r * 1.2, r * 0.18, r * 0.5, 0, 0, TAU);
     ctx.fill();
   }
+  enemyExtras(ctx, u, cx, cy, r, color, clock);
   face(ctx, cx, cy, r, u.cute ? 'cute' : 'spoiled');
 
   if (s.stunned) { // yellow star ring
@@ -357,6 +456,63 @@ function drawEnemy(ctx: Ctx, u: EnemyUnit, s: MochiState) {
     ctx.fillStyle = '#000'; ctx.fillRect(hx, hy, w, 4);
     ctx.fillStyle = f > 0.5 ? '#7fd68a' : f > 0.25 ? '#ffd27a' : '#ff8c9a';
     ctx.fillRect(hx, hy, w * f, 4);
+  }
+}
+
+/** Shapes that tell the bosses and the Tortoise apart at a glance. Drawn over the body, under the face. */
+function enemyExtras(ctx: Ctx, u: EnemyUnit, cx: number, cy: number, r: number, color: string, clock: number) {
+  switch (u.id) {
+    case 'tortoise': { // macaron shell: two domes with a cream line
+      ctx.fillStyle = '#8a6a4a'; ctx.beginPath(); ctx.ellipse(cx, cy - r * 0.35, r * 1.05, r * 0.6, 0, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#f3e6c8'; ctx.lineWidth = Math.max(2, r * 0.14);
+      ctx.beginPath(); ctx.moveTo(cx - r * 1.0, cy - r * 0.32); ctx.lineTo(cx + r * 1.0, cy - r * 0.32); ctx.stroke();
+      break;
+    }
+    case 'scorch': { // horns, back spikes and a flickering flame tail
+      ctx.fillStyle = '#7a1f14';
+      for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + k * r * 0.35, cy - r * 0.8); ctx.lineTo(cx + k * r * 0.75, cy - r * 1.35); ctx.lineTo(cx + k * r * 0.7, cy - r * 0.6); ctx.closePath(); ctx.fill(); }
+      const f = 0.5 + 0.5 * Math.sin(clock * 9);
+      ctx.fillStyle = '#ff8a3c';
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.9, cy + r * 0.2); ctx.quadraticCurveTo(cx - r * 1.5, cy, cx - r * (1.7 + 0.2 * f), cy - r * 0.6); ctx.quadraticCurveTo(cx - r * 1.2, cy - r * 0.2, cx - r * 0.85, cy - r * 0.1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff1a8'; ctx.beginPath(); ctx.arc(cx - r * 1.35, cy - r * 0.2, r * 0.12, 0, TAU); ctx.fill();
+      break;
+    }
+    case 'slurp': { // see-through jelly dome with bubbles and wobbling tentacles
+      ctx.fillStyle = 'rgba(190,235,255,.35)'; ctx.beginPath(); ctx.ellipse(cx, cy - r * 0.2, r * 1.2, r * 1.05, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.7)';
+      for (const [x, y, k] of [[-0.5, -0.7, 0.12], [0.3, -0.9, 0.09], [0.65, -0.5, 0.07]]) { ctx.beginPath(); ctx.arc(cx + x * r, cy + y * r, r * k, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, r * 0.16); ctx.lineCap = 'round';
+      for (const x of [-0.6, -0.2, 0.2, 0.6]) {
+        const w = Math.sin(clock * 4 + x * 5) * r * 0.18;
+        ctx.beginPath(); ctx.moveTo(cx + x * r, cy + r * 0.55); ctx.quadraticCurveTo(cx + x * r + w, cy + r * 0.85, cx + x * r - w, cy + r * 1.15); ctx.stroke();
+      }
+      break;
+    }
+    case 'gourd': { // gourd top bulb, curly stem and a white moustache
+      ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(cx, cy - r * 0.95, r * 0.55, r * 0.5, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#3f6a2a'; ctx.lineWidth = Math.max(2, r * 0.12); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx, cy - r * 1.4); ctx.quadraticCurveTo(cx + r * 0.5, cy - r * 1.9, cx + r * 0.15, cy - r * 1.95); ctx.stroke();
+      ctx.fillStyle = '#5f9a3a'; ctx.beginPath(); ctx.ellipse(cx - r * 0.35, cy - r * 1.5, r * 0.3, r * 0.14, 0.5, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#f3eee4'; ctx.lineWidth = Math.max(2, r * 0.14);
+      ctx.beginPath(); ctx.moveTo(cx, cy - r * 0.02); ctx.quadraticCurveTo(cx - r * 0.5, cy + r * 0.15, cx - r * 0.75, cy - r * 0.1);
+      ctx.moveTo(cx, cy - r * 0.02); ctx.quadraticCurveTo(cx + r * 0.5, cy + r * 0.15, cx + r * 0.75, cy - r * 0.1); ctx.stroke();
+      break;
+    }
+    case 'colossus': { // rock plates on the shoulders and cracks
+      ctx.fillStyle = '#6a5a4a';
+      for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + k * r * 0.5, cy - r * 0.6); ctx.lineTo(cx + k * r * 1.25, cy - r * 0.75); ctx.lineTo(cx + k * r * 1.3, cy - r * 0.1); ctx.lineTo(cx + k * r * 0.8, cy + r * 0.05); ctx.closePath(); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(42,36,48,.6)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.1, cy - r * 0.8); ctx.lineTo(cx + r * 0.1, cy - r * 0.5); ctx.lineTo(cx - r * 0.05, cy - r * 0.35); ctx.stroke();
+      break;
+    }
+    case 'kite': { // diamond kite frame behind the body and a ribbon tail
+      kite(ctx, cx, cy, r * 1.45, 'rgba(239,74,90,.55)');
+      ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = Math.max(2, r * 0.1); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx, cy + r * 1.4);
+      for (let i = 1; i <= 4; i++) ctx.lineTo(cx + Math.sin(clock * 5 + i) * r * 0.3, cy + r * (1.4 + i * 0.3));
+      ctx.stroke();
+      break;
+    }
   }
 }
 

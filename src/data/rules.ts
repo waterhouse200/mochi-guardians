@@ -35,6 +35,9 @@ export const RULES = {
   tipRadius: 2,
   /** After a stun ends the enemy cannot be stunned again for this long (stops stun-lock). */
   stunImmunity: 0.8,
+  poisonDuration: 3,
+  /** Guardians picked per level (BRIEF §3.1). */
+  loadoutSize: 6,
   /** Co-op: each player starts with this share of the map's Sugar; gift = Sugar sent per tap. */
   coop: { startShare: 0.6, gift: 25 },
   /** Extra-target search radius around the primary target, by target count. */

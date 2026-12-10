@@ -2,7 +2,8 @@
 import type { Rng } from '../core/rng';
 import type { MapId } from '../data/maps';
 import { META } from '../data/meta';
-import { LOADOUT, type TowerId } from '../data/towers';
+import { RULES } from '../data/rules';
+import { DEFAULT_LOADOUT, LOADOUT, TOWERS, type TowerId } from '../data/towers';
 
 export interface Reward {
   candy: number;
@@ -51,6 +52,8 @@ export interface MetaState {
   /** Best Challenge runs, highest wave first. */
   runs: RunEntry[];
   streak: { count: number; lastDay: string };
+  /** Guardians brought into a level (RULES.loadoutSize of them). */
+  loadout: TowerId[];
 }
 
 const perChar = (v: number) => Object.fromEntries(LOADOUT.map((k) => [k, v])) as Record<TowerId, number>;
@@ -60,7 +63,7 @@ export function newMeta(): MetaState {
     v: 1, candy: 0, rank: 0, frags: perChar(0), stars: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
-    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' },
+    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT],
   };
 }
 
@@ -88,6 +91,25 @@ export function mergeRewards(a: Reward, b: Reward): Reward {
   a.candy += b.candy;
   for (const k of Object.keys(b.frags) as TowerId[]) a.frags[k] = (a.frags[k] ?? 0) + b.frags[k]!;
   return a;
+}
+
+// ---------- team ----------
+
+/** Add or remove a guardian from the team. Returns false if the team is full. */
+export function toggleLoadout(s: MetaState, id: TowerId): boolean {
+  const i = s.loadout.indexOf(id);
+  if (i >= 0) { s.loadout.splice(i, 1); return true; }
+  if (s.loadout.length >= RULES.loadoutSize) return false;
+  s.loadout.push(id);
+  // Keep the bar in cast order so a guardian is always in the same place.
+  s.loadout.sort((a, b) => LOADOUT.indexOf(a) - LOADOUT.indexOf(b));
+  return true;
+}
+
+/** Drop unknown ids and extras from a loaded team; fall back to the default if nothing is left. */
+export function cleanLoadout(list: unknown): TowerId[] {
+  const ok = Array.isArray(list) ? [...new Set(list)].filter((k): k is TowerId => typeof k === 'string' && k in TOWERS).slice(0, RULES.loadoutSize) : [];
+  return ok.length ? ok : [...DEFAULT_LOADOUT];
 }
 
 // ---------- daily bookkeeping ----------

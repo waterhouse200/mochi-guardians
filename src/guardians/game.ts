@@ -6,7 +6,7 @@ import type { Element } from '../data/elements';
 import { ENEMIES, type Enemy, type EnemyId } from '../data/enemies';
 import { COLS, MAPS, ROWS, type MapId } from '../data/maps';
 import { RULES, type Tier } from '../data/rules';
-import { TOWERS, type TowerId } from '../data/towers';
+import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
 import { loadMap, type LoadedMap } from './map';
 import { applyAuras, branchOf, canTarget, stats, upCost, type Stats, type TowerInst, type Owner } from './towers';
 import type { WaveDef } from '../data/waves';
@@ -37,6 +37,13 @@ export interface EnemyInst extends Enemy {
   bubble: number;
   bob: number;
   smokeT: number;
+  poisT: number;
+  poisDps: number;
+  /** One countdown per ability. */
+  timers: number[];
+  /** Submerge steps already used. */
+  dives: number;
+  swarmed: boolean;
 }
 
 export interface Proj { x: number; y: number; tgt: EnemyInst; sp: number; t: TowerInst; done?: boolean }
@@ -73,7 +80,7 @@ const freshMods = (): Mods => ({
   el: { earth: 0, water: 0, fire: 0, wood: 0, neutral: 0 },
 });
 
-interface HitOpts { splash?: boolean; crit?: number; burn?: number; frost?: boolean; slow?: number }
+interface HitOpts { splash?: boolean; crit?: number; burn?: number; frost?: boolean; slow?: number; root?: number; poison?: number; knock?: number }
 
 export class Game {
   mapKey: MapId;
@@ -97,6 +104,8 @@ export class Game {
   /** Sugar. In co-op this is player 1's purse and `gold2` is player 2's. */
   gold = 0;
   gold2 = 0;
+  /** Guardians offered in the build bar for this run. */
+  loadout: TowerId[] = LOADOUT;
   /** Two players on one device, each with their own purse and half of the cast. */
   coop = false;
   private oddTo: 0 | 1 = 0;
@@ -172,10 +181,11 @@ export class Game {
   /** Tower stats with every bonus applied: aura, meta rank, character stars, perks, forge. */
   statsOf(t: TowerInst): Stats {
     const s = stats(t), el = TOWERS[t.type].el, cb = this.meta.char[t.type] ?? 0, m = this.mods;
-    s.dmg *= (1 + RULES.rankDmg * this.meta.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + CHALLENGE.forge.dmg * this.forgeLvl);
+    const f = (1 + RULES.rankDmg * this.meta.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + CHALLENGE.forge.dmg * this.forgeLvl);
+    s.dmg *= f; s.poison *= f;
     s.rate *= 1 + m.rate;
     s.range += m.range;
-    s.stun *= 1 + m.stun;
+    s.stun *= 1 + m.stun; s.root *= 1 + m.stun;
     if (s.gen) s.gen /= 1 + cb;
     return s;
   }
@@ -377,8 +387,71 @@ export class Game {
       ...b, type: q.type, lane: q.lane, hp, maxHp: hp, rw, x: wps[0][0], y: wps[0][1], wp: 1, dist: 0,
       slow: 0, slowAmt: RULES.slowFactor, stun: 0, stunImm: 0, mist: 0, burnT: 0, burnDps: 0, frost: 0, dead: false, flash: 0, bubble: 0,
       bob: this.rng.next() * 6, smokeT: this.rng.next() * 0.3,
+      poisT: 0, poisDps: 0, dives: 0, swarmed: false,
+      // A timed ability is first used at half its interval.
+      timers: (b.abilities ?? []).map((a) => ('every' in a ? a.every / 2 : 0)),
     });
     if (b.boss) this.shake = 0.6;
+  }
+
+  /** A unit spawned by a boss, at the boss's position. Pays no Sugar, so it cannot be farmed. */
+  private spawnAdd(type: EnemyId, from: EnemyInst, back: number): EnemyInst {
+    const b = ENEMIES[type], hp = Math.round(b.hp * this.hpMul);
+    const e: EnemyInst = {
+      ...b, type, lane: from.lane, hp, maxHp: hp, rw: 0, x: from.x, y: from.y, wp: from.wp, dist: from.dist,
+      slow: 0, slowAmt: RULES.slowFactor, stun: 0, stunImm: 0, mist: 0, burnT: 0, burnDps: 0, frost: 0, dead: false, flash: 0, bubble: 0,
+      bob: this.rng.next() * 6, smokeT: this.rng.next() * 0.3, poisT: 0, poisDps: 0, timers: [], dives: 0, swarmed: false,
+    };
+    this.pushBack(e, back);
+    return e;
+  }
+
+  /** Move an enemy backwards along its lane. */
+  private pushBack(e: EnemyInst, d: number): void {
+    const wps = this.map.lanes[e.lane].wp;
+    while (d > 0 && e.wp >= 1) {
+      const [px, py] = wps[e.wp - 1], dx = px - e.x, dy = py - e.y, len = Math.hypot(dx, dy);
+      if (len <= d) {
+        e.x = px; e.y = py; e.dist -= len; d -= len;
+        if (e.wp === 1) break;
+        e.wp--;
+      } else { e.x += (dx / len) * d; e.y += (dy / len) * d; e.dist -= d; d = 0; }
+    }
+  }
+
+  /** Boss abilities that run on a timer or an HP threshold. */
+  private abilities(e: EnemyInst, dt: number, adds: EnemyInst[]): void {
+    e.abilities!.forEach((a, i) => {
+      if (a.kind === 'disable') {
+        e.timers[i] -= dt;
+        if (e.timers[i] > 0) return;
+        let best: TowerInst | null = null, bd = a.radius;
+        for (const t of this.towers) {
+          const d = Math.hypot(t.x + 0.5 - e.x, t.y + 0.5 - e.y);
+          if (!(t.off! > 0) && d <= bd) { bd = d; best = t; }
+        }
+        if (!best) return; // keeps trying until a guardian is in reach
+        best.off = a.dur; e.timers[i] = a.every;
+        this.addFloat(best.x + 0.5, best.y, a.word, '#ff8c9a', 1.2);
+      } else if (a.kind === 'spawn') {
+        e.timers[i] -= dt;
+        if (e.timers[i] > 0) return;
+        e.timers[i] = a.every;
+        for (let k = 0; k < a.count; k++) adds.push(this.spawnAdd(a.id, e, 0.4 + k * 0.4));
+      } else if (a.kind === 'submerge') {
+        const steps = Math.round(1 / a.step) - 1;
+        if (e.dives < steps && e.hp / e.maxHp <= 1 - a.step * (e.dives + 1)) {
+          e.dives++; e.bubble = a.dur;
+          this.addFloat(e.x, e.y - 0.7, 'dives!', '#b4e6ff', 1);
+        }
+      } else if (a.kind === 'swarm') {
+        if (!e.swarmed && e.hp / e.maxHp <= a.at) {
+          e.swarmed = true;
+          for (let k = 0; k < a.count; k++) adds.push(this.spawnAdd(a.id, e, k * 0.25));
+          this.addFloat(e.x, e.y - 0.7, 'swarm!', '#ff8c9a', 1.2, true);
+        }
+      }
+    });
   }
 
   update(dt: number): void {
@@ -413,12 +486,15 @@ export class Game {
 
     applyAuras(this.towers);
 
+    const adds: EnemyInst[] = [];
     for (const e of this.enemies) {
       e.slow = Math.max(0, e.slow - dt); e.mist = Math.max(0, e.mist - dt); e.frost = Math.max(0, e.frost - dt);
       e.flash = Math.max(0, e.flash - dt); e.bubble = Math.max(0, e.bubble - dt);
       if (e.stun <= 0) e.stunImm = Math.max(0, e.stunImm - dt);
-      if (e.burnT > 0) {
-        e.burnT -= dt; e.hp -= e.burnDps * dt;
+      if (e.abilities && !e.dead) this.abilities(e, dt, adds);
+      if (e.burnT > 0 || e.poisT > 0) {
+        if (e.burnT > 0) { e.burnT -= dt; e.hp -= e.burnDps * dt; }
+        if (e.poisT > 0) { e.poisT -= dt; e.hp -= e.poisDps * dt; if (e.poisT <= 0) e.poisDps = 0; }
         if (e.hp <= 0 && !e.dead) {
           e.dead = true;
           this.kills++;
@@ -457,9 +533,11 @@ export class Game {
       }
     }
     this.enemies = this.enemies.filter((e) => !e.dead);
+    if (adds.length) this.enemies.push(...adds);
 
     for (const t of this.towers) {
       t.squash = Math.max(0, t.squash - dt * 3);
+      if (t.off! > 0) { t.off! -= dt; continue; }
       const b = TOWERS[t.type], st = this.statsOf(t);
       const cx = t.x + 0.5, cy = t.y + 0.5;
       if (b.gen) {
@@ -487,7 +565,9 @@ export class Game {
           t.cd = 1 / st.rate; t.squash = 0.8;
           for (const e of hits) {
             this.hit(e, st.dmg, t, { splash: true });
-            if (!e.dead && e.stunImm <= 0) {
+            if (e.dead) continue;
+            if (b.slow) e.slow = b.slow;
+            if (st.stun > 0 && e.stunImm <= 0) {
               e.stun = Math.max(e.stun, e.boss ? st.stun * RULES.bossStunMul : st.stun);
               e.stunImm = RULES.stunImmunity;
             }
@@ -527,16 +607,22 @@ export class Game {
     if (sp.splash) {
       for (const e of this.enemies)
         if (!e.dead && !e.bubble && canTarget(t, e) && Math.hypot(e.x - p.x, e.y - p.y) <= sp.splash)
-          this.hit(e, sp.dmg, t, { splash: true, burn: sp.burn });
+          this.hit(e, sp.dmg, t, { splash: true, burn: sp.burn, knock: sp.knock });
       this.floats.push({ x: p.x, y: p.y, ring: true, r: sp.splash, t: 0.3, life: 0.3, color: b.color });
     } else {
       const prim = p.tgt;
       if (prim.dead) return;
-      const o: HitOpts = { crit: sp.crit, burn: sp.burn, frost: sp.frost, slow: b.slow };
+      const o: HitOpts = { crit: sp.crit, burn: sp.burn, frost: sp.frost, slow: b.slow, root: sp.root, poison: sp.poison, knock: sp.knock };
       this.hit(prim, sp.dmg, t, o);
+      if (sp.poisonSplash) {
+        for (const e of this.enemies)
+          if (e !== prim && !e.dead && !e.bubble && canTarget(t, e) && Math.hypot(e.x - prim.x, e.y - prim.y) <= sp.poisonSplash)
+            this.poison(e, sp.poison * totalMult(b.el, e.el, e.trait));
+        this.floats.push({ x: prim.x, y: prim.y, ring: true, r: sp.poisonSplash, t: 0.3, life: 0.3, color: b.color });
+      }
       if (sp.multi > 1) {
         let n = 1;
-        const rad = RULES.multiRadius[sp.multi];
+        const rad = sp.multiRad;
         for (const e of this.enemies) {
           if (n >= sp.multi) break;
           if (e !== prim && !e.dead && !e.bubble && canTarget(t, e) && Math.hypot(e.x - prim.x, e.y - prim.y) <= rad) {
@@ -555,13 +641,24 @@ export class Game {
       this.addFloat(e.x, e.y - 0.4, 'miss', '#8d8a99', 0.5);
       return;
     }
-    let d = dmg * totalMult(el, e.el, e.trait) * (1 + (e.air ? this.mods.air : this.mods.ground));
+    const em = totalMult(el, e.el, e.trait);
+    let d = dmg * em * (1 + (e.air ? this.mods.air : this.mods.ground));
+    for (const a of e.abilities ?? [])
+      if (a.kind === 'guarded' && this.enemies.some((x) => x.type === a.by && !x.dead)) d *= a.mul;
     const isCrit = !!o.crit && this.rng.next() < o.crit;
     if (isCrit) d *= RULES.critMul;
     if (e.frost > 0 && e.slow > 0) d *= RULES.frostbiteMul;
     e.hp -= d; e.flash = 0.08;
     if (o.slow) { e.slow = o.slow; if (o.frost) e.frost = o.slow; }
     if (o.burn) { e.burnT = RULES.burnDuration; e.burnDps = (d * o.burn) / RULES.burnDuration; }
+    if (o.poison) this.poison(e, o.poison * em);
+    if (!e.air && e.hp > 0) {
+      if (o.root && e.stunImm <= 0) {
+        e.stun = Math.max(e.stun, e.boss ? o.root * RULES.bossStunMul : o.root);
+        e.stunImm = RULES.stunImmunity;
+      }
+      if (o.knock && !e.boss) this.pushBack(e, o.knock);
+    }
     const base = elMult(el, e.el);
     this.addFloat(
       e.x + (this.rng.next() - 0.5) * 0.3, e.y - 0.4,
@@ -589,6 +686,12 @@ export class Game {
       }
       if (e.homeGold) this.addFloat(e.x, e.y - 0.6, 'oh no…', '#ffb6c9', 1.2, true);
     }
+  }
+
+  /** Poison does not stack: a new dose refreshes the timer and keeps the stronger rate. */
+  private poison(e: EnemyInst, dps: number): void {
+    e.poisDps = e.poisT > 0 ? Math.max(e.poisDps, dps) : dps;
+    e.poisT = RULES.poisonDuration;
   }
 
   private bounty(e: EnemyInst): number {

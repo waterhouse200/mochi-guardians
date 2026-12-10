@@ -1,5 +1,5 @@
 // Local save. localStorage for now; BRIEF §10 P3 moves this to IndexedDB and then cloud save.
-import { newMeta, type MetaState } from './meta';
+import { cleanLoadout, newMeta, type MetaState } from './meta';
 
 const KEY = 'mochi-guardians-save-v1';
 
@@ -23,6 +23,7 @@ export function loadMeta(store: Store): MetaState {
       cal: { ...base.cal, ...data.cal },
       quests: { ...base.quests, ...data.quests },
       streak: { ...base.streak, ...data.streak },
+      loadout: cleanLoadout(data.loadout),
     };
   } catch {
     return base;

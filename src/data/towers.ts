@@ -1,8 +1,10 @@
-// BRIEF.md §3.2. The first seven guardians (the prototype set).
+// BRIEF.md §3.2. All twelve launch guardians.
 import type { Element } from './elements';
 
 export type Targets = 'ground' | 'air' | 'both' | 'none';
-export type TowerId = 'pip' | 'taro' | 'ichi' | 'mimi' | 'goma' | 'wabi' | 'mitsu';
+export type TowerId =
+  | 'pip' | 'taro' | 'ichi' | 'mimi' | 'goma' | 'wabi' | 'mitsu'
+  | 'macchi' | 'kuri' | 'sobe' | 'yuki' | 'yomo';
 
 /** What a Lv3 branch changes. Everything not listed stays as Lv2. */
 export interface BranchMod {
@@ -27,6 +29,18 @@ export interface BranchMod {
   tip?: number;
   /** Replaces the aura buff: [damage, rate]. */
   aura?: [number, number];
+  /** Replaces the root duration (s). */
+  root?: number;
+  /** A poisoning hit also poisons every target within this many tiles. */
+  poisonSplash?: number;
+  /** Replaces the knock-back distance (tiles). */
+  knock?: number;
+  /** Replaces the aura radius. */
+  auraRad?: number;
+  /** Extra aura damage for Wood guardians. */
+  auraWood?: number;
+  /** Aura also adds range (tiles). */
+  auraRange?: number;
 }
 
 export interface Branch {
@@ -58,6 +72,19 @@ export interface Tower {
   aura?: number[];
   /** Aura damage & rate buff by level. */
   buff?: number[];
+  /** The aura buffs damage only (no rate). */
+  auraDmgOnly?: boolean;
+  /** Targets hit per shot (default 1) and how far the extra hits may be from the first. */
+  multi?: number;
+  multiRad?: number;
+  /** Burn: extra fraction of the hit dealt over RULES.burnDuration. */
+  burn?: number;
+  /** On hit: holds a ground enemy in place (s). Bosses half; shares the stun immunity window. */
+  root?: number;
+  /** On hit: damage per second for RULES.poisonDuration. Does not stack; strongest applies. */
+  poison?: number;
+  /** On hit: pushes ground enemies back along the path (tiles). Not bosses. */
+  knock?: number;
   /** Seconds per Sugar tick. */
   gen?: number;
   /** Projectile speed, tiles/s. */
@@ -131,7 +158,54 @@ export const TOWERS: Record<TowerId, Tower> = {
       { name: 'Tip Jar', desc: '+3 sugar per kill within 2 tiles', mod: { tip: 3 } },
     ],
   },
+  macchi: {
+    id: 'macchi', name: 'Macchi', sub: 'Thorn Grove', mochi: 'matcha', el: 'wood', tg: 'ground',
+    cost: 80, dmg: 8, rate: 1.0, range: 2.8, proj: 8, root: 1, poison: 10, color: '#8cc152',
+    desc: 'Roots for 1 s and poisons. Strong on Earth.',
+    branches: [
+      { name: 'Deep Roots', desc: 'root lasts 2 s', mod: { root: 2 } },
+      { name: 'Spores', desc: 'poison spreads to all within 1.5 tiles', mod: { poisonSplash: 1.5 } },
+    ],
+  },
+  kuri: {
+    id: 'kuri', name: 'Kuri', sub: 'Catapult', mochi: 'chestnut', el: 'earth', tg: 'ground',
+    cost: 140, dmg: 70, rate: 0.4, range: 3.6, splash: 1.3, proj: 5, knock: 0.2, color: '#b5793a',
+    desc: 'Siege. Huge splash, longest ground range, very slow.',
+    branches: [
+      { name: 'Boulder', desc: '+50% splash', mod: { splashMul: 1.5 } },
+      { name: 'Caltrops', desc: 'hits knock enemies back 0.6 tiles', mod: { knock: 0.6 } },
+    ],
+  },
+  sobe: {
+    id: 'sobe', name: 'Sobe', sub: 'Phoenix Roost', mochi: 'isobe-yaki', el: 'fire', tg: 'air',
+    cost: 120, dmg: 28, rate: 1.0, range: 3.0, proj: 10, multi: 3, multiRad: 1.6, burn: 0.3, color: '#f0803c',
+    desc: 'Air only. Fire jumps to 2 more fliers and burns.',
+    branches: [
+      { name: 'Ember Chain', desc: 'jumps to 4 more fliers', mod: { multi: 5 } },
+      { name: 'Scorch', desc: 'burn is twice as strong', mod: { burn: 0.6 } },
+    ],
+  },
+  yuki: {
+    id: 'yuki', name: 'Yuki', sub: 'Tide Totem', mochi: 'yukimi', el: 'water', tg: 'air',
+    cost: 100, dmg: 14, rate: 0.8, range: 2.2, pulse: true, slow: 1.5, color: '#cfe9ff',
+    desc: 'Air only. Pulse that hits and slows every flier in range.',
+    branches: [
+      { name: 'Freeze', desc: 'pulse also freezes for 0.5 s', mod: { stun: 0.5 } },
+      { name: 'Deep Tide', desc: '+1 range', mod: { rangeAdd: 1 } },
+    ],
+  },
+  yomo: {
+    id: 'yomo', name: 'Yomo', sub: 'Spirit Grove', mochi: 'yomogi', el: 'wood', tg: 'both',
+    cost: 95, dmg: 12, rate: 1.0, range: 2.6, proj: 8, poison: 4, aura: [1.5, 1.5, 1.5], buff: [0.10, 0.10, 0.10], auraDmgOnly: true, color: '#5fa86a',
+    desc: 'Guardians touching it deal +10%. Light poison. Does not stack.',
+    branches: [
+      { name: 'Bloom', desc: 'ring radius 2, Wood allies +20% instead', mod: { auraRad: 2, auraWood: 0.10 } },
+      { name: 'Canopy', desc: 'guardians touching it also get +0.4 range', mod: { auraRange: 0.4 } },
+    ],
+  },
 };
 
-/** Phase 1 has no loadout picker: all seven are offered, as in the prototype. */
-export const LOADOUT: TowerId[] = ['pip', 'taro', 'ichi', 'mimi', 'goma', 'wabi', 'mitsu'];
+/** The whole cast, in the brief's unlock order. */
+export const LOADOUT: TowerId[] = ['pip', 'taro', 'ichi', 'mimi', 'macchi', 'goma', 'kuri', 'sobe', 'yuki', 'yomo', 'wabi', 'mitsu'];
+/** What a new player brings into a level (BRIEF §3.1: pick 6). */
+export const DEFAULT_LOADOUT: TowerId[] = ['pip', 'taro', 'ichi', 'mimi', 'goma', 'wabi'];

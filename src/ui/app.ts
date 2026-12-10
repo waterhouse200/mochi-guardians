@@ -7,7 +7,7 @@ import { ENEMIES } from '../data/enemies';
 import type { MapId } from '../data/maps';
 import { META } from '../data/meta';
 import { RULES } from '../data/rules';
-import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
+import { TOWERS, type TowerId } from '../data/towers';
 import { Game, type Mode } from '../guardians/game';
 import { draw, fitView, type View } from '../guardians/render';
 import { auraOf, branchOf, upCost, type Owner } from '../guardians/towers';
@@ -53,6 +53,7 @@ export function startApp(): Game {
   function startRun(mode: Mode, map: MapId, coop = false) {
     g.mode = mode;
     g.coop = coop;
+    g.loadout = [...meta.loadout];
     $('game').classList.toggle('coop', coop); $('gold2Stat').hidden = !coop;
     g.meta = metaBonus(meta);
     g.reset(map);
@@ -135,7 +136,10 @@ export function startApp(): Game {
       let line = `${GLYPH[b.el]} ${cap(b.el)} · ${tg} · dmg ${st.dmg.toFixed(1)} · ${st.rate.toFixed(2)}/s · range ${st.range.toFixed(1)}`
         + `${st.splash ? ' · splash ' + st.splash.toFixed(1) : ''}${st.multi > 1 ? ` · ${st.multi} targets` : ''}${b.pulse ? ' · stun ' + st.stun.toFixed(1) + 's' : ''}${t.buff ? ' · buffed' : ''}`;
       const a = auraOf(t);
-      if (a) line = `Aura +${Math.round(a.d * 100)}% damage, +${Math.round(a.r * 100)}% speed · radius ${a.rad}. Auras do not stack.`;
+      line += `${st.root ? ' · root ' + st.root.toFixed(1) + 's' : ''}${st.poison ? ' · poison ' + st.poison.toFixed(0) + '/s' : ''}${st.knock ? ' · knock-back ' + st.knock : ''}${st.burn ? ' · burn +' + Math.round(st.burn * 100) + '%' : ''}`;
+      if (a && !b.auraDmgOnly) line = `Aura +${Math.round(a.d * 100)}% damage, +${Math.round(a.r * 100)}% speed · radius ${a.rad}. Auras do not stack.`;
+      else if (a) line += ` · ring ${a.rad}: +${Math.round(a.d * 100)}% damage${a.wood ? ` (Wood +${Math.round((a.d + a.wood) * 100)}%)` : ''}${a.range ? `, +${a.range} range` : ''}, no stacking`;
+      if (t.off! > 0) line = `Knocked out for ${Math.ceil(t.off!)} s. ` + line;
       if (b.gen) line = `+${st.genAmt} Sugar every ${st.gen.toFixed(1)}s while a wave runs${st.tip ? ` · +${st.tip} per kill within ${RULES.tipRadius} tiles (one Tip Jar pays per kill)` : ''}`;
       if (st.mist) line = `Mist: 30% slow to everything within ${st.range.toFixed(1)} · no shots`;
       const who = !g.coop ? '' : t.owner === 2 ? '<span class="pp ps">Shared</span> ' : `<span class="pp p${t.owner + 1}">P${t.owner + 1}</span> `;
@@ -150,7 +154,7 @@ export function startApp(): Game {
     } else {
       // In co-op the pad decides who pays: your side, or the shared centre (half each).
       const o = s && g.coop ? g.zone(s.x, s.y) : null;
-      body = '<div class="row">' + LOADOUT.map((k) => {
+      body = '<div class="row">' + g.loadout.map((k) => {
         const b = TOWERS[k];
         const tg = b.tg === 'both' ? 'A+L' : b.tg === 'air' ? 'AIR' : b.tg === 'none' ? 'ECO' : 'LAND';
         return `<button class="slot ${s ? 'ready' : ''}" data-a="build" data-t="${k}" data-o="${o ?? (g.coop ? 'any' : 0)}" data-cost="${b.cost}" style="--c:${b.color}"><span class="tg">${tg}</span><span class="dot">${GLYPH[b.el]}</span><b>${b.name}</b><small>${IC.sugar}${b.cost}</small></button>`;

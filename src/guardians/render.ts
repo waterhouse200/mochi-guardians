@@ -114,7 +114,14 @@ function tower(ctx: Ctx, g: Game, t: TowerInst, cell: number) {
     ctx,
     { kind: 'guardian', id: t.type, el: b.el, color: b.color, aura: !!b.aura, lvl: t.lvl, branch: t.branch },
     { cell, clock: g.clock, x: t.x, y: t.y, squash: t.squash, angle: t.angle, buffed: !!t.buff, mistRange: stats(t).mist ? stats(t).range : undefined },
-  );
+  );  if (t.off! > 0) {
+    // Knocked out by a boss: dimmed, with a countdown.
+    const cx = (t.x + 0.5) * cell, cy = (t.y + 0.5) * cell;
+    ctx.fillStyle = 'rgba(20,16,24,.6)';
+    ctx.beginPath(); ctx.arc(cx, cy, cell * 0.46, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff8c9a'; ctx.font = `bold ${cell * 0.34}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(Math.ceil(t.off!)), cx, cy);
+  }
 }
 
 function enemy(ctx: Ctx, g: Game, e: EnemyInst, cell: number) {

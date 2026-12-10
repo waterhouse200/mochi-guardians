@@ -11,7 +11,7 @@ export const CHALLENGE = {
   /** Wave size in "weight" units: base + perWave·n, capped. */
   budget: { base: 8, perWave: 0.35, max: 36 },
   /** How much of the budget one unit uses. */
-  weight: { crumb: 1, rush: 1, leafbun: 1, dumpling: 3, rockcake: 3.5, bat: 1.2, ghost: 1.2 } as Partial<Record<EnemyId, number>>,
+  weight: { crumb: 1, rush: 1, leafbun: 1, dumpling: 3, rockcake: 3.5, bat: 1.2, ghost: 1.2, tortoise: 4 } as Partial<Record<EnemyId, number>>,
   /** First wave each type can appear on. */
   unlock: { crumb: 1, rush: 2, leafbun: 3, bat: 4, dumpling: 5, rockcake: 6, ghost: 7 } as Partial<Record<EnemyId, number>>,
   /** A wave is one type, or a main type plus one secondary. Never more than two. */
@@ -22,6 +22,10 @@ export const CHALLENGE = {
   puffAt: 5,
   airRaidAt: 7,
   bossEvery: 10,
+  /** Boss order: wave 10, 20, 30… then round again. */
+  bosses: ['glutton', 'scorch', 'slurp', 'gourd', 'colossus', 'kite'] as EnemyId[],
+  /** Bosses whose ability needs a fixed escort (keeps the two-type rule). */
+  bossEscort: { gourd: 'leafbun', colossus: 'tortoise', kite: 'ghost' } as Partial<Record<EnemyId, EnemyId>>,
   /** One extra boss per this many waves. */
   extraBossEvery: 50,
   escortShare: 0.6,
@@ -73,6 +77,7 @@ export const PERKS: PerkDef[] = [
   { id: 'daze', name: 'Dizzy Spell', desc: 'Stuns last 25% longer', tone: 'earth', mod: { stun: 0.25 } },
   { id: 'surge-fire', name: 'Fire Surge', desc: '+30% damage for Fire guardians', tone: 'fire', mod: { el: { el: 'fire', v: 0.3 } } },
   { id: 'surge-water', name: 'Water Surge', desc: '+30% damage for Water guardians', tone: 'water', mod: { el: { el: 'water', v: 0.3 } } },
+  { id: 'surge-wood', name: 'Wood Surge', desc: '+30% damage for Wood guardians', tone: 'wood', mod: { el: { el: 'wood', v: 0.3 } } },
   { id: 'surge-earth', name: 'Earth Surge', desc: '+30% damage for Earth guardians', tone: 'earth', mod: { el: { el: 'earth', v: 0.3 } } },
   { id: 'surge-neutral', name: 'Plain Power', desc: '+20% damage for Neutral guardians', tone: 'neutral', mod: { el: { el: 'neutral', v: 0.2 } } },
 ];
