@@ -14,12 +14,12 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, openChest, questReady, rankCost, toggleLoadout, upgradeChar, type MetaState, type Reward,
+  fragNeed, milestoneReady, specialChest, specialFrags, openChest, questReady, rankCost, toggleLoadout, upgradeChar, type MetaState, type Reward,
 } from '../meta/meta';
 import { IC } from './icons';
 import { paintMiniMap, paintPortraits, paintVillage, portraitHtml } from './portrait';
 
-type Tab = 'mochi' | 'upgrades' | 'home' | 'chart' | 'rewards' | 'stages';
+type Tab = 'mochi' | 'upgrades' | 'home' | 'chart' | 'rewards' | 'stages' | 'shop';
 
 export interface MenuDeps {
   state: MetaState;
@@ -96,6 +96,7 @@ export function createMenu(d: MenuDeps) {
         <div class="rail left">
           ${railBtn('mochi', 'Mochi', IC.mochi, upgradable() > 0)}
           ${railBtn('upgrades', 'Upgrades', IC.up, (rankCost(s) ?? Infinity) <= s.candy)}
+          ${railBtn('shop', 'Shop', IC.gem, false)}
         </div>
         <div class="rail right">
           <button class="railBtn chest ${ready ? 'ready' : ''}" data-act="chest">${IC.chest}<span id="chestSub">${ready ? 'Open!' : chestLeft()}</span>${ready ? '<i class="ndot on"></i>' : ''}</button>
@@ -130,6 +131,24 @@ export function createMenu(d: MenuDeps) {
         <div class="trail">${Array.from({ length: STAGES.perWorld }, (_, i) => step(first + i)).join('')}</div>
       </section>`;
     }).join('') + '<p class="foot">Each stage is 10 waves. Mazes repeat; the world, the Spoiled and the boss change every 10 stages. Clear a stage to open the next.</p>';
+  }
+
+  /** Shop: Special Tokens. Bought only; the buy buttons stay off until a store is wired in. */
+  function shop(): string {
+    const S = META.special, [c0, c1] = META.chest.candy, [f0, f1] = META.chest.frags;
+    return `
+      <div class="rankHero"><span class="gemBig">${IC.gem}</span><div class="grow"><b>${s.special} Special Token${s.special === 1 ? '' : 's'}</b>
+        <small>Bought only. Never earned from waves, quests or the Daily Surprise.</small></div></div>
+      <div class="row between secHead"><b>Token packs</b></div>
+      <div class="packs">${S.packs.map((p) => `<div class="pack">${IC.gem}<b>${p.tokens}</b><small>tokens</small><button class="chunky" disabled>Coming soon</button></div>`).join('')}</div>
+      <div class="row between secHead"><b>Spend tokens</b></div>
+      <div class="panelCard">
+        <div class="quest"><div class="grow"><span>Extra Daily Surprise</span><small class="muted">${IC.candy} ${c0}–${c1} and ${IC.frag} ${f0}–${f1}, right now. Your free daily one is not used up.</small></div>
+          <button class="chunky ${s.special >= S.chestCost ? 'primary' : ''}" data-act="spChest" ${s.special >= S.chestCost ? '' : 'disabled'}>${IC.gem} ${S.chestCost}</button></div>
+        <div class="quest"><div class="grow"><span>Team fragments</span><small class="muted">${IC.frag} ${S.fragEach} for each of the ${s.loadout.length} guardians on your team.</small></div>
+          <button class="chunky ${s.special >= S.fragCost && s.loadout.length ? 'primary' : ''}" data-act="spFrags" ${s.special >= S.fragCost && s.loadout.length ? '' : 'disabled'}>${IC.gem} ${S.fragCost}</button></div>
+      </div>
+      <p class="foot">Buying opens with the app store version of the game. Tokens speed up collecting; guardian power is still capped at 5★ and rank 10.</p>`;
   }
 
   let selChar: TowerId = LOADOUT[0];
@@ -244,16 +263,17 @@ export function createMenu(d: MenuDeps) {
   // ---------- render ----------
   function render() {
     $('mCandy').textContent = String(s.candy);
+    $('mSpecial').textContent = String(s.special);
     const claim = claimableCount(s, d.now());
     $('giftDot').classList.toggle('on', claim > 0);
     const body = $('tabBody');
     // One top bar: the game's name on Home, a Home button and the page name everywhere else.
-    const HEAD: Record<Exclude<Tab, 'home'>, [string, string]> = { mochi: ['Your Mochi', IC.mochi], upgrades: ['Upgrades', IC.up], chart: ['Chart', IC.trophy], rewards: ['Rewards', IC.gift], stages: ['Stage Map', IC.land] };
+    const HEAD: Record<Exclude<Tab, 'home'>, [string, string]> = { mochi: ['Your Mochi', IC.mochi], upgrades: ['Upgrades', IC.up], chart: ['Chart', IC.trophy], rewards: ['Rewards', IC.gift], stages: ['Stage Map', IC.land], shop: ['Shop', IC.gem] };
     $('brand').innerHTML = tab === 'home'
       ? `<b class="logo">Mochi Guardians</b><small>${s.streak.count > 1 ? `${s.streak.count}-day streak` : 'Defend the Snack Jars'}</small>`
       : `<button class="railBtn" data-tab="home">${IC.back}<span>Home</span></button><b class="pageName">${HEAD[tab][1]} ${HEAD[tab][0]}</b>`;
     $('menu').dataset.tab = tab;
-    body.innerHTML = tab === 'home' ? home() : tab === 'mochi' ? mochi() : tab === 'upgrades' ? upgrades() : tab === 'chart' ? chart() : tab === 'stages' ? stages() : rewards();
+    body.innerHTML = tab === 'home' ? home() : tab === 'mochi' ? mochi() : tab === 'upgrades' ? upgrades() : tab === 'chart' ? chart() : tab === 'stages' ? stages() : tab === 'shop' ? shop() : rewards();
     body.dataset.tab = tab;
     if (tab === 'stages') document.getElementById('world-' + stageInfo(curStage()).world)?.scrollIntoView({ block: 'center' });
     paint();
@@ -276,6 +296,13 @@ export function createMenu(d: MenuDeps) {
     d.save(); render(); showReward(title, r);
   }
 
+  /** Your ranking, shown before a Challenge run: top three runs and the next tier to reach. */
+  function ranking(): string {
+    const tier = META.tiers.find((t) => t.wave > s.bestWave);
+    const rows = s.runs.slice(0, 3).map((r, i) => `<div class="rank r${i + 1}"><span class="n">${i + 1}</span><b class="wv">Wave ${r.wave}</b><span class="grow"><small>${MAPS[r.map].name}${r.coop ? ' · Co-op' : ''} · ${r.day}</small></span></div>`).join('');
+    return `<div class="rankBox"><div class="row between"><b>${IC.trophy} Your ranking</b><small class="goldText">${tier ? `${tier.name} at wave ${tier.wave}` : 'Legend reached'}</small></div>
+      ${rows || '<small class="muted">No runs yet. This one sets your first record.</small>'}</div>`;
+  }
   const isStage = () => sheetMode === 'solo' && !sheetCoop;
   function openSheet(mode: Mode, coop: boolean, stage = sheetStage) {
     sheetMode = mode; sheetCoop = coop; sheetStage = stage;
@@ -308,6 +335,8 @@ export function createMenu(d: MenuDeps) {
         return `<button class="pick ${on ? 'on' : ''}" data-pick="${k}">${portraitHtml(k, 38)}<b>${b.name}</b><small style="color:${EL_COLOR[b.el]}">${GLYPH[b.el]} ${tg}</small></button>`;
       }).join('')}</div>
       ${teamWarn()}
+      ${sheetMode === 'challenge' ? ranking() : ''}
+      ${sheetCoop ? `<p class="earnLine">${IC.candy} Co-op runs earn Star Candy and fragments just like playing alone${sheetMode === 'challenge' ? ', and go on the ranking' : ''}.</p>` : ''}
       <div class="heroLine"><b>Hero · ${HEROES.momo.name}</b><small class="muted">Shoots across the whole map. ${HEROES.momo.ability.name}: ${HEROES.momo.ability.desc}.</small></div>
       <small class="muted">${sheetMode === 'challenge' ? 'First waves' : 'All 10 waves'} — plan your counters</small>
       <div class="waveList">${waves.map((w) => `<div class="waveRow"><b>${w.n}</b>${waveChips(w)}${w.label ? `<span class="tag ${w.label === 'boss' ? 'red' : ''}">${w.label}</span>` : ''}</div>`).join('')}</div>
@@ -326,6 +355,7 @@ export function createMenu(d: MenuDeps) {
     render();
   });
   $('giftBtn').addEventListener('click', () => { tab = 'rewards'; render(); });
+  $('specialBtn').addEventListener('click', () => { tab = 'shop'; render(); });
   $('brand').addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button[data-tab]')) { tab = 'home'; render(); } });
   $('tabBody').addEventListener('click', (ev) => {
     const nav = (ev.target as HTMLElement).closest<HTMLElement>('button[data-tab]');
@@ -347,6 +377,8 @@ export function createMenu(d: MenuDeps) {
       if (toggleLoadout(s, b.dataset.id as TowerId)) { d.save(); render(); }
       else flash('Team is full. Take one out first.');
     }
+    else if (act === 'spChest') got('Extra Daily Surprise!', specialChest(s, d.rng));
+    else if (act === 'spFrags') got('Team fragments', specialFrags(s));
     else if (act === 'chest') {
       if (chestReady(s, now)) got('Daily Surprise!', openChest(s, now, d.rng));
       else { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
@@ -400,6 +432,7 @@ export function createMenu(d: MenuDeps) {
   }
 
   $('candyIc').innerHTML = IC.candy;
+  $('specialIc').innerHTML = IC.gem;
   $('giftIc').innerHTML = IC.gift;
 
   return {

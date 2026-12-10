@@ -220,3 +220,11 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - With one base-damage rank per 8 stages (rank 10 from stage 80): clears all 100 on seeds 11, 22 and 33. Mostly 2–3 stars; 1 star is common on Canyon and Crossroads.
 - With no upgrades at all: clears 96 of 100 (loses 32, 76, 99, 100, all on Canyon or the last world).
 - Not hand-played. A person who matches elements should find it easier than the bot does; if late stages feel too easy, raise `hpPerStage` first.
+
+## 2026-12-11 — Ranking on Challenge entry, co-op rewards shown, Special Tokens
+
+**Changed** (owner direction: show the ranking when entering the 200-wave Challenge; co-op must give tokens too; add a special token that can only be bought)
+- The Challenge pre-run sheet (solo and co-op) shows "Your ranking": the top three runs and the next tier.
+- Co-op already paid Star Candy and fragments and went on the ranking; the co-op sheet now says so, and tests cover both co-op modes. One device has one save, so the reward goes to that save, not to each player separately.
+- Special Tokens (`META.special`): a second currency that only `grantPack` can add. Nothing in play gives them (tested). Spend: 3 for an extra Daily Surprise (free timer untouched), 8 for 3 fragments per team guardian. Neither passes the 5★ / rank 10 caps.
+- Shop page and a token counter in the top bar. Packs of 10, 30 and 80 are listed but cannot be bought: phase 1 has no store or payments. No prices are set.

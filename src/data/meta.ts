@@ -4,6 +4,18 @@ export const META = {
   rank: { max: 10, baseCost: 20, growth: 1.3, dmg: 0.04 },
   /** Character stars from fragments. need[i] = fragments to go from star i+1 to i+2. Bonus caps at +8% (BRIEF §1 pillar 5). */
   star: { need: [10, 20, 40, 80], bonus: [0, 0.02, 0.04, 0.06, 0.08] },
+  /**
+   * Special Tokens: the paid currency. They come only from token packs, never from play, quests or chests.
+   * Packs have no prices here; the store sets them. What tokens buy stays inside the normal power caps.
+   */
+  special: {
+    packs: [{ id: 'handful', tokens: 10 }, { id: 'pouch', tokens: 30 }, { id: 'jar', tokens: 80 }],
+    /** Open one extra Daily Surprise right now (the daily timer is untouched). */
+    chestCost: 3,
+    /** Fragments for every guardian on the team. */
+    fragCost: 8,
+    fragEach: 3,
+  },
   /** Daily Surprise chest. */
   chest: { hours: 20, candy: [20, 40] as [number, number], frags: [3, 6] as [number, number] },
   /** 7-login calendar. Advances once per calendar day you open the game; loops after day 7. */

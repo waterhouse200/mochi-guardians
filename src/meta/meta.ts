@@ -37,6 +37,8 @@ export interface RunResult {
 export interface MetaState {
   v: 1;
   candy: number;
+  /** Special Tokens. Only `grantPack` adds to this. */
+  special: number;
   /** Base damage rank, 0..10. */
   rank: number;
   frags: Record<TowerId, number>;
@@ -66,7 +68,7 @@ const perChar = (v: number) => Object.fromEntries(LOADOUT.map((k) => [k, v])) as
 
 export function newMeta(): MetaState {
   return {
-    v: 1, candy: 0, rank: 0, frags: perChar(0), stars: perChar(0), chestAt: 0,
+    v: 1, candy: 0, special: 0, rank: 0, frags: perChar(0), stars: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
     solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null, stages: [],
@@ -179,6 +181,37 @@ export function openChest(s: MetaState, now: number, rng: Rng): Reward | null {
   const r: Reward = { candy: c0 + rng.int(c1 - c0 + 1), frags: {} };
   addFrags(r, f0 + rng.int(f1 - f0 + 1), LOADOUT, rng);
   s.chestAt = now + META.chest.hours * 3600000;
+  return give(s, r);
+}
+
+// ---------- special tokens (paid) ----------
+
+export type PackId = (typeof META.special.packs)[number]['id'];
+
+/** Credit a token pack. Call this only after the store has confirmed a real purchase. */
+export function grantPack(s: MetaState, id: PackId): boolean {
+  const pack = META.special.packs.find((p) => p.id === id);
+  if (!pack) return false;
+  s.special += pack.tokens;
+  return true;
+}
+
+/** Spend tokens on one extra Daily Surprise. The free daily one keeps its own timer. */
+export function specialChest(s: MetaState, rng: Rng): Reward | null {
+  if (s.special < META.special.chestCost) return null;
+  s.special -= META.special.chestCost;
+  const [c0, c1] = META.chest.candy, [f0, f1] = META.chest.frags;
+  const r: Reward = { candy: c0 + rng.int(c1 - c0 + 1), frags: {} };
+  addFrags(r, f0 + rng.int(f1 - f0 + 1), LOADOUT, rng);
+  return give(s, r);
+}
+
+/** Spend tokens on fragments for every guardian on the team. */
+export function specialFrags(s: MetaState): Reward | null {
+  if (s.special < META.special.fragCost || !s.loadout.length) return null;
+  s.special -= META.special.fragCost;
+  const r: Reward = { candy: 0, frags: {} };
+  for (const k of s.loadout) r.frags[k] = META.special.fragEach;
   return give(s, r);
 }
 
