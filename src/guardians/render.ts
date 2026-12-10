@@ -23,6 +23,79 @@ function drawRock(ctx: Ctx, x: number, y: number, cell: number) {
   ctx.moveTo(cx - cell * 0.2, cy - cell * 0.18); ctx.lineTo(cx + cell * 0.08, cy - cell * 0.28); ctx.lineTo(cx + cell * 0.1, cy - cell * 0.05); ctx.closePath(); ctx.fill();
 }
 
+/** Entrance marker: a kine (mochi mallet) with a lump of mochi stuck to it. */
+function drawHammer(ctx: Ctx, x: number, y: number, cell: number, clock: number) {
+  const c = cell;
+  ctx.save();
+  ctx.translate((x + 0.5) * c, (y + 0.55) * c);
+  ctx.rotate(-0.55 + Math.sin(clock * 2 + x) * 0.12);
+  ctx.lineJoin = 'round'; ctx.strokeStyle = '#4a2f18'; ctx.lineWidth = Math.max(1, c * 0.035);
+  // handle
+  ctx.fillStyle = '#a9743f';
+  ctx.beginPath(); ctx.roundRect(-c * 0.045, -c * 0.12, c * 0.09, c * 0.5, c * 0.04); ctx.fill(); ctx.stroke();
+  // head
+  ctx.fillStyle = '#c98f52';
+  ctx.beginPath(); ctx.roundRect(-c * 0.3, -c * 0.34, c * 0.6, c * 0.26, c * 0.07); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e6c08a';
+  ctx.beginPath(); ctx.ellipse(c * 0.27, -c * 0.21, c * 0.05, c * 0.11, 0, 0, TAU); ctx.fill();
+  // mochi lump on the striking end, with a tiny face
+  ctx.fillStyle = '#fff7ef';
+  ctx.beginPath(); ctx.ellipse(-c * 0.31, -c * 0.2, c * 0.1, c * 0.15, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(74,47,24,.35)'; ctx.stroke();
+  ctx.fillStyle = '#2a2430';
+  ctx.beginPath(); ctx.arc(-c * 0.33, -c * 0.25, c * 0.016, 0, TAU); ctx.arc(-c * 0.33, -c * 0.16, c * 0.016, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+/** Exit marker: a smiling Snack Jar with a pink mochi inside. */
+function drawJar(ctx: Ctx, x: number, y: number, cell: number, clock: number) {
+  const c = cell, bob = Math.sin(clock * 2.5 + y) * c * 0.02;
+  ctx.save();
+  ctx.translate((x + 0.5) * c, (y + 0.5) * c + bob);
+  ctx.fillStyle = 'rgba(0,0,0,.2)';
+  ctx.beginPath(); ctx.ellipse(0, c * 0.36 - bob, c * 0.3, c * 0.08, 0, 0, TAU); ctx.fill();
+  // glass
+  ctx.beginPath(); ctx.roundRect(-c * 0.27, -c * 0.2, c * 0.54, c * 0.55, c * 0.14);
+  ctx.fillStyle = 'rgba(233,244,255,.55)'; ctx.fill();
+  // mochi inside
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = '#ffb6c9';
+  ctx.beginPath(); ctx.ellipse(0, c * 0.3, c * 0.34, c * 0.3, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = '#f3f8ff'; ctx.lineWidth = Math.max(1, c * 0.04);
+  ctx.beginPath(); ctx.roundRect(-c * 0.27, -c * 0.2, c * 0.54, c * 0.55, c * 0.14); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  ctx.beginPath(); ctx.ellipse(-c * 0.17, -c * 0.03, c * 0.03, c * 0.1, 0.2, 0, TAU); ctx.fill();
+  // lid + knob
+  ctx.fillStyle = '#ef6b4a';
+  ctx.beginPath(); ctx.roundRect(-c * 0.24, -c * 0.31, c * 0.48, c * 0.13, c * 0.04); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -c * 0.33, c * 0.05, 0, TAU); ctx.fill();
+  // face
+  ctx.fillStyle = '#2a2430'; ctx.strokeStyle = '#2a2430'; ctx.lineWidth = Math.max(1, c * 0.03); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(-c * 0.1, c * 0.1, c * 0.03, 0, TAU); ctx.arc(c * 0.1, c * 0.1, c * 0.03, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, c * 0.14, c * 0.05, 0.2, Math.PI - 0.2); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,90,120,.5)';
+  ctx.beginPath(); ctx.ellipse(-c * 0.18, c * 0.17, c * 0.04, c * 0.025, 0, 0, TAU); ctx.ellipse(c * 0.18, c * 0.17, c * 0.04, c * 0.025, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+/** Where the 9×13 board sits inside the canvas. */
+export interface View {
+  /** Pixels per tile. */
+  cell: number;
+  /** Board origin inside the canvas. */
+  ox: number;
+  oy: number;
+  /** Canvas size in CSS pixels. */
+  w: number;
+  h: number;
+}
+
+export function fitView(w: number, h: number): View {
+  const cell = Math.max(8, Math.min(w / COLS, h / ROWS));
+  return { cell, ox: (w - cell * COLS) / 2, oy: (h - cell * ROWS) / 2, w, h };
+}
+
 function tower(ctx: Ctx, g: Game, t: TowerInst, cell: number) {
   const b = TOWERS[t.type];
   drawMochi(
@@ -43,15 +116,26 @@ function enemy(ctx: Ctx, g: Game, e: EnemyInst, cell: number) {
   );
 }
 
-export function draw(ctx: Ctx, g: Game, cell: number): void {
-  const W = cell * COLS, H = cell * ROWS, map = g.map;
-  ctx.clearRect(0, 0, W, H);
+export function draw(ctx: Ctx, g: Game, view: View): void {
+  const { cell, ox, oy } = view, map = g.map;
+  ctx.clearRect(0, 0, view.w, view.h);
+
+  // Grass continues past the board so the field fills the whole screen.
+  const mx = Math.ceil(ox / cell), my = Math.ceil(oy / cell);
+  ctx.save();
+  ctx.translate(ox, oy);
+  for (let y = -my; y < ROWS + my; y++)
+    for (let x = -mx; x < COLS + mx; x++) {
+      if (x >= 0 && x < COLS && y >= 0 && y < ROWS) continue;
+      ctx.fillStyle = (x + y) % 2 ? '#3f6634' : '#446d38';
+      ctx.fillRect(x * cell - 0.5, y * cell - 0.5, cell + 1, cell + 1);
+    }
 
   for (let y = 0; y < ROWS; y++)
     for (let x = 0; x < COLS; x++) {
       const k = map.tileKind(x, y);
       ctx.fillStyle = k === 'path' ? ((x + y) % 2 ? '#8a7558' : '#927c5e') : ((x + y) % 2 ? '#4f7a3f' : '#558444');
-      ctx.fillRect(x * cell, y * cell, cell, cell);
+      ctx.fillRect(x * cell - 0.5, y * cell - 0.5, cell + 1, cell + 1);
       if (k === 'pad') {
         ctx.fillStyle = 'rgba(0,0,0,.08)';
         ctx.beginPath(); ctx.ellipse(x * cell + cell / 2, y * cell + cell * 0.62, cell * 0.36, cell * 0.22, 0, 0, TAU); ctx.fill();
@@ -59,9 +143,9 @@ export function draw(ctx: Ctx, g: Game, cell: number): void {
       else if (k === 'rock') drawRock(ctx, x, y, cell);
     }
 
-  ctx.font = `${cell * 0.5}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const [x, y] of map.entrances) ctx.fillText('🚪', (x + 0.5) * cell, (y + 0.5) * cell);
-  for (const [x, y] of map.exits) ctx.fillText('🏠', (x + 0.5) * cell, (y + 0.5) * cell);
+  for (const [x, y] of map.entrances) drawHammer(ctx, x, y, cell, g.clock);
+  for (const [x, y] of map.exits) drawJar(ctx, x, y, cell, g.clock);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (map.lanes.length > 1 && g.phase === 'wave') {
     const en = map.entrances[g.heavy];
     ctx.fillStyle = 'rgba(255,210,122,.9)'; ctx.font = `bold ${cell * 0.26}px sans-serif`;
@@ -102,6 +186,9 @@ export function draw(ctx: Ctx, g: Game, cell: number): void {
     else objs.push({ y: e.y, d: () => enemy(ctx, g, e, cell) });
   }
   objs.sort((a, b) => a.y - b.y);
+  // Units walk in from the board edge, not from the margin.
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, -cell, cell * COLS, cell * (ROWS + 1)); ctx.clip();
   for (const o of objs) o.d();
 
   for (const p of g.proj) {
@@ -109,6 +196,7 @@ export function draw(ctx: Ctx, g: Game, cell: number): void {
     ctx.beginPath(); ctx.arc(p.x * cell, p.y * cell, cell * (TOWERS[p.t.type].splash ? 0.13 : 0.08), 0, TAU); ctx.fill(); ctx.stroke();
   }
   for (const e of air) enemy(ctx, g, e, cell);
+  ctx.restore();
 
   // Coins arc toward the HUD.
   for (const c of g.coins) {
@@ -131,4 +219,5 @@ export function draw(ctx: Ctx, g: Game, cell: number): void {
     }
     ctx.globalAlpha = 1;
   }
+  ctx.restore();
 }

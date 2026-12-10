@@ -18,16 +18,21 @@ button:disabled{opacity:.4;cursor:default}
 .pv{display:inline-flex;align-items:center;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 7px 2px 3px;margin-right:6px}
 .pv i{display:inline-flex;width:16px;height:16px;border-radius:50%;background:var(--c);color:#1b1a22;font-style:normal;font-size:10px;align-items:center;justify-content:center;font-weight:700}
 .pv b{font-weight:600}.pv small{color:var(--muted);font-size:10px}
-#pvDetail{display:none;padding:6px 10px;font-size:12px;border-bottom:1px solid var(--line);color:var(--muted)}
+/* Overlays the board instead of pushing it down. */
+#pvDetail{display:none;position:absolute;top:0;left:0;right:0;z-index:2;padding:6px 10px;font-size:12px;border-bottom:1px solid var(--line);color:var(--muted);background:rgba(27,26,34,.94)}
 #pvDetail.on{display:block}
 #pvDetail div{padding:2px 0}
 
-#wrap{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;background:#15141b}
-canvas{display:block;touch-action:none}
+#wrap{flex:1;min-height:0;position:relative;overflow:hidden;background:#3f6634}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(20,18,26,.9);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%}
 #toast.on{opacity:1}
 
-#panel{border-top:1px solid var(--line);padding:6px 8px;background:var(--panel)}
+/* Fixed height: the board must never resize when the selection changes. */
+#panel{border-top:1px solid var(--line);padding:6px 8px;background:var(--panel);height:176px;flex:none;display:flex;flex-direction:column;overflow:hidden}
+#panel .top{flex:1;min-height:0;overflow:hidden}
+#panel .top>.row{height:100%;max-height:112px}
+#panel .top.loadout>.row{height:auto}
 .row{display:flex;gap:6px;align-items:stretch}
 .slot{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 1px;min-width:0;border-radius:10px;position:relative}
 .slot .dot{width:24px;height:24px;border-radius:50%;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:12px;color:#1b1a22;font-weight:700}
@@ -39,9 +44,10 @@ canvas{display:block;touch-action:none}
 .card b{font-size:13px}.card small{font-size:11px;color:var(--muted);line-height:1.25}
 .btn2{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.1;min-width:64px}
 .btn2 small{font-size:10px;color:var(--gold)}
+.btn2{overflow:hidden}
 #waveBtn{flex:1;background:#2a4a33;border-color:#3f7a50;font-weight:700}
 #waveBtn:disabled{background:var(--panel);border-color:var(--line)}
-.hint{color:var(--muted);font-size:12px;padding:4px 2px}
+.hint{color:var(--muted);font-size:12px;padding:4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 #help,#end{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 #help.show,#end.show{display:flex}

@@ -2,11 +2,11 @@
 import './styles.css';
 import { BEATEN_BY, EL_COLOR, GLYPH } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
-import { COLS, MAPS, MAP_ORDER, ROWS, type MapId } from '../data/maps';
+import { MAPS, MAP_ORDER, type MapId } from '../data/maps';
 import { RULES } from '../data/rules';
 import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
 import { Game } from '../guardians/game';
-import { draw } from '../guardians/render';
+import { draw, fitView, type View } from '../guardians/render';
 import { auraOf, branchOf, stats, upCost } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 
@@ -16,15 +16,16 @@ export function startApp(): Game {
   const cv = $<HTMLCanvasElement>('c');
   const ctx = cv.getContext('2d')!;
   const g = new Game('meadow');
-  let cell = 40;
+  let view: View = fitView(360, 520);
   let toastT = 0;
 
+  // The canvas fills the whole play area; the board is scaled to fit and centred inside it.
   function resize() {
-    const w = $('wrap').clientWidth - 6, h = $('wrap').clientHeight - 6;
-    cell = Math.max(16, Math.floor(Math.min(w / COLS, h / ROWS)));
+    const w = $('wrap').clientWidth, h = $('wrap').clientHeight;
+    if (!w || !h) return;
+    view = fitView(w, h);
     const dpr = window.devicePixelRatio || 1;
-    cv.style.width = cell * COLS + 'px'; cv.style.height = cell * ROWS + 'px';
-    cv.width = cell * COLS * dpr; cv.height = cell * ROWS * dpr;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   window.addEventListener('resize', resize);
@@ -78,7 +79,7 @@ export function startApp(): Game {
 
   function renderPanel() {
     const P = $('panel');
-    if (g.over) { P.innerHTML = '<div class="hint">Game over — use the card above.</div>'; return; }
+    if (g.over) { P.innerHTML = '<div class="hint">Game over.</div>'; return; }
     let body = '';
     const s = g.sel;
     if (s && 'tower' in s) {
@@ -102,10 +103,11 @@ export function startApp(): Game {
         const tg = b.tg === 'both' ? 'G+A' : b.tg === 'air' ? 'AIR' : b.tg === 'none' ? 'ECO' : 'GND';
         return `<button class="slot ${s ? 'ready' : ''}" data-a="build" data-t="${k}" data-cost="${b.cost}" style="--c:${b.color}"><span class="tg">${tg}</span><span class="dot">${GLYPH[b.el]}</span><b>${b.name}</b><small>🍬${b.cost}</small></button>`;
       }).join('') + '</div>';
-      body += `<div class="hint">${s ? 'Pick a guardian for this pad.' : 'Tap a grass pad to build · tap a guardian to upgrade · tap Next for wave details'}</div>`;
+      body += `<div class="hint">${s ? 'Pick a guardian for this pad.' : 'Tap a pad to build · tap a guardian to upgrade'}</div>`;
     }
     const waveBtn = `<button id="waveBtn" ${g.phase === 'build' ? 'data-a="next"' : 'disabled'}>${waveBtnText()}</button>`;
-    P.innerHTML = body + `<div class="row" style="margin-top:6px">${waveBtn}</div>`;
+    const loadout = !(s && 'tower' in s);
+    P.innerHTML = `<div class="top${loadout ? ' loadout' : ''}">${body}</div><div class="row" style="margin-top:6px">${waveBtn}</div>`;
     lastWaveText = waveBtnText();
     refreshAfford();
   }
@@ -159,7 +161,7 @@ export function startApp(): Game {
   });
   cv.addEventListener('pointerdown', (ev) => {
     const r = cv.getBoundingClientRect();
-    g.tap((ev.clientX - r.left) / cell, (ev.clientY - r.top) / cell);
+    g.tap((ev.clientX - r.left - view.ox) / view.cell, (ev.clientY - r.top - view.oy) / view.cell);
   });
   $('speedBtn').addEventListener('click', () => {
     g.speed = g.speed === 1 ? 2 : g.speed === 2 ? 3 : 1;
@@ -179,7 +181,7 @@ export function startApp(): Game {
     if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
     if (!$('help').classList.contains('show')) for (let i = 0; i < g.speed; i++) g.update(dt);
     updateHud(); refreshWaveBtn();
-    draw(ctx, g, cell);
+    draw(ctx, g, view);
     requestAnimationFrame(loop);
   }
   $('waveMax').textContent = String(RULES.wavesPerLevel);

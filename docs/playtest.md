@@ -25,3 +25,10 @@ Observations to test with a human before touching numbers:
 - Tip Jar (+3 per kill within 2 tiles) has no no-stack rule; several Mitsu near a choke multiply kill income.
 - Taro Tots Tremor stuns 0.4 s roughly every 0.9 s; two overlapping can hold ground units almost permanently.
 - Burn kills pay the bounty but not the Tip Jar bonus (prototype behaviour, kept).
+
+## 2026-12-10 — Full-screen board, drawn markers, no zoom on tap
+
+No balance numbers changed.
+- The canvas now fills the whole play area; the 9×13 board scales to fit and grass continues into the margins.
+- Entrance marker is a drawn mochi mallet, exit marker a drawn smiling Snack Jar (were 🚪 and 🏠 emoji).
+- The bottom panel has a fixed height and the wave detail overlays the board. Why: owner reported the board zooming in and out when tapping a pad, caused by the panel changing height.
