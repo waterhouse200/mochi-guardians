@@ -33,15 +33,15 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   twin: {
     id: 'twin', name: 'Twin Bridges', gold: 220,
-    // One lane across the top, one across the bottom. Each bends back toward the middle, then they merge
-    // and wind through the centre band, so guardians in rows 4 and 8 reach both a player's lane and the shared one.
+    // One lane across the top, one across the bottom. Each bends back toward the middle, then they merge into one
+    // straight lane along row 6. That lane is the border: Player 1 builds above it, Player 2 below, and the one
+    // free tile on it holds a tree, so nobody builds across. Rows 4-5 and 7-8 reach both a player's lane and the merged one.
     lanes: [
-      [[0, 1], [7, 1], [7, 3], [1, 3], [1, 6], [3, 6], [3, 5], [5, 5], [5, 7], [7, 7], [7, 6], [8, 6]],
-      [[0, 11], [7, 11], [7, 9], [1, 9], [1, 6], [3, 6], [3, 5], [5, 5], [5, 7], [7, 7], [7, 6], [8, 6]],
+      [[0, 1], [7, 1], [7, 3], [1, 3], [1, 6], [8, 6]],
+      [[0, 11], [7, 11], [7, 9], [1, 9], [1, 6], [8, 6]],
     ],
-    trees: [[8, 0], [8, 12], [0, 5], [0, 7]],
-    rocks: [[8, 4], [8, 8]],
-    coop: { split: 'rows', sharedRows: [4, 5, 6, 7, 8] },
+    trees: [[8, 0], [8, 12], [0, 6]],
+    coop: { split: 'rows', sharedRows: [6] },
   },
   cross: {
     id: 'cross', name: 'Crossroads', gold: 220,

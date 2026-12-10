@@ -184,3 +184,11 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - Zones: rows 0–3 Player 1, rows 9–12 Player 2, rows 4–8 shared. A guardian in row 4 or 8 reaches both a player's own lane and the merged lane.
 - Each lane is now 29 tiles (was 15); the merged stretch is 11 tiles (was 3).
 - Solo also uses this map, so Twin Bridges is easier there: enemies spend about twice as long under fire. HP and wave numbers were not retuned; needs a hand playtest.
+
+## 2026-12-11 — Twin Bridges: straight middle lane as the border
+
+**Changed** (owner direction: the merged lane should be a straight line; players must not build across the other player's side; a tree on the middle so nobody builds there)
+- The merged lane is now one straight line along row 6 (8 tiles), from the left join to the jars.
+- That lane is the border. Player 1 owns every row above it, Player 2 every row below. There is no shared ground on this map; the one free tile on the row holds a tree.
+- Rows 4–5 (Player 1) and 7–8 (Player 2) still reach both the player's own lane and the merged lane.
+- Each lane is 25 tiles. Not retuned; needs a hand playtest.

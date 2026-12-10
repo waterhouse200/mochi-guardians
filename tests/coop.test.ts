@@ -29,15 +29,17 @@ describe('co-op maps', () => {
         expect(def.lanes[1][0][1]).toBeGreaterThan(ROWS / 2);
         for (const [, y] of map.lanes[0].cells) if (!z.sharedRows.includes(y)) expect(y).toBeLessThan(ROWS / 2);
         for (const [, y] of map.lanes[1].cells) if (!z.sharedRows.includes(y)) expect(y).toBeGreaterThan(ROWS / 2);
-        // The merged stretch is longer than a third of each lane.
+        // The merged stretch is a straight line, and it is the border: nothing on it can be built on.
         const merged = map.lanes[0].cells.filter(([x, y]) => map.lanes[1].cells.some(([a, b]) => a === x && b === y)).length;
-        expect(merged).toBeGreaterThanOrEqual(10);
+        expect(merged).toBe(COLS - 1);
+        for (let x = 0; x < COLS; x++) for (const y of z.sharedRows) expect(map.buildable(x, y)).toBe(false);
       }
       const count = [0, 0, 0];
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map.buildable(x, y)) count[g.zone(x, y)]++;
       expect(count[0]).toBeGreaterThanOrEqual(8);
       expect(count[0]).toBe(count[1]);
-      expect(count[2]).toBeGreaterThanOrEqual(5);
+      if (def.coop!.split === 'cols') expect(count[2]).toBeGreaterThanOrEqual(5);
+      else expect(count[2]).toBe(0);
     });
 });
 

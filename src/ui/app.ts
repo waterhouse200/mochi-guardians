@@ -179,7 +179,7 @@ export function startApp(): Game {
       const pick = o === null ? 'Pick a guardian for this pad.'
         : o === 2 ? `<span class="pp ps">Shared</span> Centre pad: the cost is split between you.`
           : `<span class="pp p${o + 1}">P${o + 1}</span> Player ${o + 1}'s side: Player ${o + 1} pays.`;
-      body += `<div class="hint">${s ? pick : (g.coop ? 'Tap a pad on your side, or the shared centre' : 'Tap a pad to build · tap a guardian to upgrade') + perks}</div>`;
+      body += `<div class="hint">${s ? pick : (g.coop ? (g.map.def.coop?.split === 'rows' ? 'Tap a pad on your side of the middle lane' : 'Tap a pad on your side, or the shared centre') : 'Tap a pad to build · tap a guardian to upgrade') + perks}</div>`;
     }
     const waveBtn = `<button id="waveBtn" ${g.phase === 'build' && !g.pendingPerks ? 'data-a="next"' : 'disabled'}>${waveBtnText()}</button>`;
     const forge = g.mode === 'challenge'
