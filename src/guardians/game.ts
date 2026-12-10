@@ -210,11 +210,13 @@ export class Game {
     return p === 1 && this.coop ? this.gold2 : this.gold;
   }
 
-  /** Co-op: whose ground a tile is. Left of centre is Player 1's, right is Player 2's, the centre and the merged stretch are shared. */
+  /** Co-op: whose ground a tile is. Player 1 has the left (or top), Player 2 the right (or bottom); the centre and the merged stretch are shared. */
   zone(x: number, y: number): Owner {
     if (!this.coop) return 0;
     const z = this.map.def.coop;
-    if (!z || z.sharedCols.includes(x) || y >= z.sharedFromRow) return 2;
+    if (!z) return 2;
+    if (z.split === 'rows') return z.sharedRows.includes(y) ? 2 : y < ROWS / 2 ? 0 : 1;
+    if (z.sharedCols.includes(x) || y >= z.sharedFromRow) return 2;
     return x < COLS / 2 ? 0 : 1;
   }
 

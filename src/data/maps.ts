@@ -17,10 +17,11 @@ export interface MapDef {
   /** If set, only these tiles are buildable. */
   pads?: Pt[];
   /**
-   * Co-op layout: lane 0 and everything left of centre is Player 1's, lane 1 and the right is Player 2's.
-   * Tiles in `sharedCols`, and every row from `sharedFromRow` down (where the lanes have merged), are shared.
+   * Co-op layout. `split: 'cols'`: lane 0 and everything left of centre is Player 1's, lane 1 and the right is Player 2's;
+   * tiles in `sharedCols`, and every row from `sharedFromRow` down (where the lanes have merged), are shared.
+   * `split: 'rows'`: Player 1 has the top, Player 2 the bottom, and the rows in `sharedRows` (the merged lane) are shared.
    */
-  coop?: { sharedCols: number[]; sharedFromRow: number };
+  coop?: { split: 'cols'; sharedCols: number[]; sharedFromRow: number } | { split: 'rows'; sharedRows: number[] };
 }
 
 export const MAPS: Record<MapId, MapDef> = {
@@ -32,13 +33,15 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   twin: {
     id: 'twin', name: 'Twin Bridges', gold: 220,
+    // One lane across the top, one across the bottom. Each bends back toward the middle, then they merge
+    // and wind through the centre band, so guardians in rows 4 and 8 reach both a player's lane and the shared one.
     lanes: [
-      [[0, 1], [3, 1], [3, 9], [4, 9], [4, 12]],
-      [[8, 1], [5, 1], [5, 9], [4, 9], [4, 12]],
+      [[0, 1], [7, 1], [7, 3], [1, 3], [1, 6], [3, 6], [3, 5], [5, 5], [5, 7], [7, 7], [7, 6], [8, 6]],
+      [[0, 11], [7, 11], [7, 9], [1, 9], [1, 6], [3, 6], [3, 5], [5, 5], [5, 7], [7, 7], [7, 6], [8, 6]],
     ],
-    trees: [[0, 12], [8, 12], [0, 6], [8, 6], [4, 0]],
-    rocks: [[4, 3], [4, 6]],
-    coop: { sharedCols: [4], sharedFromRow: 10 },
+    trees: [[8, 0], [8, 12], [0, 5], [0, 7]],
+    rocks: [[8, 4], [8, 8]],
+    coop: { split: 'rows', sharedRows: [4, 5, 6, 7, 8] },
   },
   cross: {
     id: 'cross', name: 'Crossroads', gold: 220,
@@ -63,7 +66,7 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     trees: [[0, 12], [8, 12], [0, 8], [8, 8]],
     rocks: [[4, 0]],
-    coop: { sharedCols: [4], sharedFromRow: 10 },
+    coop: { split: 'cols', sharedCols: [4], sharedFromRow: 10 },
   },
 };
 

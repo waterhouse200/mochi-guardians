@@ -100,7 +100,7 @@ export function startApp(): Game {
     const pv = wavePreview(g.waveDef(n), n, laneCount);
     box.innerHTML = waveChips(pv)
       + (pv.label ? `<span class="tag ${pv.label === 'boss' ? 'red' : ''}">${pv.label}</span>` : '')
-      + (laneCount > 1 && !g.coop ? `<span class="muted">60% ${pv.heavy === 0 ? 'left' : 'right'}</span>` : '');
+      + (laneCount > 1 && !g.coop ? `<span class="muted">60% ${g.map.entrances[0][0] === g.map.entrances[1][0] ? (pv.heavy === 0 ? 'top' : 'bottom') : pv.heavy === 0 ? 'left' : 'right'}</span>` : '');
     $('pvDetail').innerHTML = `<div><b>Wave ${n}${pv.label ? ' · ' + pv.label : ''}</b></div>` + pv.entries.map(({ id, count }) => {
       const b = ENEMIES[id];
       const weak = BEATEN_BY[b.el];

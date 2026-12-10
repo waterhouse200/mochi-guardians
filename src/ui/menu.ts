@@ -292,7 +292,7 @@ export function createMenu(d: MenuDeps) {
       <small class="muted">${sheetMode === 'challenge' ? 'First waves' : 'All 10 waves'} — plan your counters</small>
       <div class="waveList">${waves.map((w) => `<div class="waveRow"><b>${w.n}</b>${waveChips(w)}${w.label ? `<span class="tag ${w.label === 'boss' ? 'red' : ''}">${w.label}</span>` : ''}</div>`).join('')}</div>
       <button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start</button>
-      ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the left lane, <span class="pp p2">P2</span> the right. You build on your own side with your own Sugar and earn from your own lane. The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.</p>` : ''}`;
+      ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the ${MAPS[sheetMap].coop?.split === 'rows' ? 'top' : 'left'} lane, <span class="pp p2">P2</span> the ${MAPS[sheetMap].coop?.split === 'rows' ? 'bottom' : 'right'}. You build on your own side with your own Sugar and earn from your own lane. The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));
     paintPortraits($('sheetBox'), clock);
   }

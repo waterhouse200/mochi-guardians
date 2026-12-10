@@ -176,3 +176,11 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - Chart: three stat tiles, gold/silver/bronze places, team portraits on each run.
 - Rewards: calendar as tiles with a wide Day 7, quests, milestones as a track.
 - No numbers changed.
+
+## 2026-12-11 — Twin Bridges redrawn
+
+**Changed** (owner direction: on a tall phone, split co-op players top and bottom instead of left and right; bend the lanes so guardians can hit both; make the merged lane longer)
+- Player 1's lane runs across the top and Player 2's across the bottom. Each bends back toward the middle, they merge on the left, and the merged lane winds through the centre to the jars on the right.
+- Zones: rows 0–3 Player 1, rows 9–12 Player 2, rows 4–8 shared. A guardian in row 4 or 8 reaches both a player's own lane and the merged lane.
+- Each lane is now 29 tiles (was 15); the merged stretch is 11 tiles (was 3).
+- Solo also uses this map, so Twin Bridges is easier there: enemies spend about twice as long under fire. HP and wave numbers were not retuned; needs a hand playtest.

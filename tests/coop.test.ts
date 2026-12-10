@@ -15,13 +15,24 @@ describe('co-op maps', () => {
       const def = MAPS[id], map = loadMap(def);
       expect(def.lanes.length).toBe(2);
       expect(def.coop).toBeDefined();
-      expect(def.lanes[0][0][0]).toBeLessThan(COLS / 2);
-      expect(def.lanes[1][0][0]).toBeGreaterThan(COLS / 2);
       expect(map.exits[0]).toEqual(map.exits[1]);
-      // Before the merge row, lane 0 stays left of the shared column and lane 1 right of it.
-      for (const [x, y] of map.lanes[0].cells) if (y < def.coop!.sharedFromRow - 1) expect(x).toBeLessThan(4);
-      for (const [x, y] of map.lanes[1].cells) if (y < def.coop!.sharedFromRow - 1) expect(x).toBeGreaterThan(4);
-      const g = new Game(id, 1, { coop: true });
+      const z = def.coop!, g = new Game(id, 1, { coop: true });
+      if (z.split === 'cols') {
+        expect(def.lanes[0][0][0]).toBeLessThan(COLS / 2);
+        expect(def.lanes[1][0][0]).toBeGreaterThan(COLS / 2);
+        // Before the merge row, lane 0 stays left of the shared column and lane 1 right of it.
+        for (const [x, y] of map.lanes[0].cells) if (y < z.sharedFromRow - 1) expect(x).toBeLessThan(4);
+        for (const [x, y] of map.lanes[1].cells) if (y < z.sharedFromRow - 1) expect(x).toBeGreaterThan(4);
+      } else {
+        // Player 1 enters at the top, Player 2 at the bottom; outside the shared band each lane stays in its own half.
+        expect(def.lanes[0][0][1]).toBeLessThan(ROWS / 2);
+        expect(def.lanes[1][0][1]).toBeGreaterThan(ROWS / 2);
+        for (const [, y] of map.lanes[0].cells) if (!z.sharedRows.includes(y)) expect(y).toBeLessThan(ROWS / 2);
+        for (const [, y] of map.lanes[1].cells) if (!z.sharedRows.includes(y)) expect(y).toBeGreaterThan(ROWS / 2);
+        // The merged stretch is longer than a third of each lane.
+        const merged = map.lanes[0].cells.filter(([x, y]) => map.lanes[1].cells.some(([a, b]) => a === x && b === y)).length;
+        expect(merged).toBeGreaterThanOrEqual(10);
+      }
       const count = [0, 0, 0];
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map.buildable(x, y)) count[g.zone(x, y)]++;
       expect(count[0]).toBeGreaterThanOrEqual(8);
