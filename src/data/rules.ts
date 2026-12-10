@@ -33,6 +33,8 @@ export const RULES = {
   evasiveDodge: 0.2,
   bossStunMul: 0.5,
   tipRadius: 2,
+  /** After a stun ends the enemy cannot be stunned again for this long (stops stun-lock). */
+  stunImmunity: 0.8,
   /** Extra-target search radius around the primary target, by target count. */
   multiRadius: { 2: 1.2, 3: 0.7 } as Record<number, number>,
 

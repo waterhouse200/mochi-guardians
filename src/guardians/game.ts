@@ -1,13 +1,17 @@
 // Guardians simulation. No DOM, no canvas: the UI reads this state and calls its actions.
 import { elMult, totalMult } from '../core/elements';
 import { makeRng, type Rng } from '../core/rng';
+import { CHALLENGE, type PerkDef } from '../data/challenge';
+import type { Element } from '../data/elements';
 import { ENEMIES, type Enemy, type EnemyId } from '../data/enemies';
 import { COLS, MAPS, ROWS, type MapId } from '../data/maps';
 import { RULES, type Tier } from '../data/rules';
 import { TOWERS, type TowerId } from '../data/towers';
 import { loadMap, type LoadedMap } from './map';
 import { applyAuras, branchOf, canTarget, stats, upCost, type Stats, type TowerInst } from './towers';
-import { buildQueue, heavyLane, type QueueItem } from './waves';
+import type { WaveDef } from '../data/waves';
+import { challengeHp, challengeWave, forgeCost, rollPerks } from './challenge';
+import { buildQueue, heavyLane, soloWave, type QueueItem } from './waves';
 
 export interface EnemyInst extends Enemy {
   type: EnemyId;
@@ -22,6 +26,8 @@ export interface EnemyInst extends Enemy {
   slow: number;
   slowAmt: number;
   stun: number;
+  /** Seconds left before it can be stunned again. */
+  stunImm: number;
   mist: number;
   burnT: number;
   burnDps: number;
@@ -39,13 +45,54 @@ export interface Coin { x: number; y: number; vx: number; vy: number; t: number;
 export interface Smoke { x: number; y: number; t: number; life: number; r: number }
 export type Sel = { tower: TowerInst } | { x: number; y: number } | null;
 
+export type Mode = 'solo' | 'challenge';
+
+/** Permanent bonuses brought in from the menu. */
+export interface MetaBonus {
+  /** Base damage rank (0..10). */
+  rank: number;
+  /** Per-character bonus from stars (0.02 = +2%). */
+  char: Partial<Record<TowerId, number>>;
+}
+
+/** Run-only bonuses from perks. All additive. */
+export interface Mods {
+  dmg: number;
+  rate: number;
+  range: number;
+  reward: number;
+  air: number;
+  ground: number;
+  stun: number;
+  enemySpeed: number;
+  el: Record<Element, number>;
+}
+
+const freshMods = (): Mods => ({
+  dmg: 0, rate: 0, range: 0, reward: 0, air: 0, ground: 0, stun: 0, enemySpeed: 0,
+  el: { earth: 0, water: 0, fire: 0, wood: 0, neutral: 0 },
+});
+
 interface HitOpts { splash?: boolean; crit?: number; burn?: number; frost?: boolean; slow?: number }
 
 export class Game {
   mapKey: MapId;
   map!: LoadedMap;
+  mode: Mode;
+  meta: MetaBonus;
   level = 1;
   tier: Tier = 'easy';
+  mods: Mods = freshMods();
+  /** Sugar Forge level (Challenge only). */
+  forgeLvl = 0;
+  /** Perk choices waiting for the player; the next wave cannot start until one is picked. */
+  pendingPerks: PerkDef[] | null = null;
+  perksTaken: PerkDef[] = [];
+  kills = 0;
+  /** Guardian types built at any point in this run. */
+  used = new Set<TowerId>();
+  /** Screen-shake timer for the renderer. */
+  shake = 0;
 
   gold = 0;
   jars: number = RULES.jars;
@@ -79,8 +126,10 @@ export class Game {
   /** Called when the panel / preview need a full re-render. */
   onChange: () => void = () => {};
 
-  constructor(mapKey: MapId = 'meadow', seed: number = Date.now()) {
+  constructor(mapKey: MapId = 'meadow', seed: number = Date.now(), opts: { mode?: Mode; meta?: MetaBonus } = {}) {
     this.mapKey = mapKey;
+    this.mode = opts.mode ?? 'solo';
+    this.meta = opts.meta ?? { rank: 0, char: {} };
     this.rng = makeRng(seed);
     this.reset(mapKey);
   }
@@ -95,20 +144,79 @@ export class Game {
     this.spawned = {};
     this.spawnT = 0; this.hpMul = 1; this.gap = 0.8; this.sel = null; this.speed = 1;
     this.over = false; this.won = false; this.stars = 0; this.bubbleCd = 0; this.heavy = 0;
+    this.mods = freshMods(); this.forgeLvl = 0; this.pendingPerks = null; this.perksTaken = [];
+    this.kills = 0; this.used = new Set(); this.shake = 0;
+    this.onChange();
+  }
+
+  get maxWaves(): number {
+    return this.mode === 'challenge' ? CHALLENGE.waves : RULES.wavesPerLevel;
+  }
+
+  /** Waves fully cleared so far. */
+  get cleared(): number {
+    return this.phase === 'wave' ? this.wave - 1 : this.wave;
+  }
+
+  waveDef(n: number): WaveDef {
+    return this.mode === 'challenge' ? challengeWave(n) : soloWave(n);
+  }
+
+  /** Tower stats with every bonus applied: aura, meta rank, character stars, perks, forge. */
+  statsOf(t: TowerInst): Stats {
+    const s = stats(t), el = TOWERS[t.type].el, cb = this.meta.char[t.type] ?? 0, m = this.mods;
+    s.dmg *= (1 + RULES.rankDmg * this.meta.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + CHALLENGE.forge.dmg * this.forgeLvl);
+    s.rate *= 1 + m.rate;
+    s.range += m.range;
+    s.stun *= 1 + m.stun;
+    if (s.gen) s.gen /= 1 + cb;
+    return s;
+  }
+
+  get forgeCost(): number {
+    return forgeCost(this.forgeLvl);
+  }
+
+  /** Sugar Forge: the late-game Sugar sink. +5% damage for every guardian, for this run. */
+  forge(): boolean {
+    if (this.mode !== 'challenge' || this.over || this.gold < this.forgeCost) return false;
+    this.gold -= this.forgeCost;
+    this.forgeLvl++;
+    this.addFloat(COLS / 2, ROWS / 2, 'Forge +' + Math.round(CHALLENGE.forge.dmg * this.forgeLvl * 100) + '% damage', '#ffd27a', 1.2, true);
+    this.onChange();
+    return true;
+  }
+
+  pickPerk(i: number): void {
+    const p = this.pendingPerks?.[i];
+    if (!p) return;
+    const m = p.mod;
+    this.mods.dmg += m.dmg ?? 0; this.mods.rate += m.rate ?? 0; this.mods.range += m.range ?? 0;
+    this.mods.reward += m.reward ?? 0; this.mods.air += m.air ?? 0; this.mods.ground += m.ground ?? 0;
+    this.mods.stun += m.stun ?? 0; this.mods.enemySpeed += m.enemySpeed ?? 0;
+    if (m.el) this.mods.el[m.el.el] += m.el.v;
+    if (m.jars) this.jars = Math.min(RULES.jars, this.jars + m.jars);
+    if (m.sugar) this.gold += m.sugar;
+    this.perksTaken.push(p);
+    this.pendingPerks = null;
+    this.countdown = RULES.autoStart;
+    this.addFloat(COLS / 2, ROWS / 2, p.name + '!', '#ffd27a', 1.4, true);
     this.onChange();
   }
 
   // ---------- actions ----------
 
   startWave(): void {
-    if (this.phase !== 'build' || this.over) return;
+    if (this.phase !== 'build' || this.over || this.pendingPerks || this.wave >= this.maxWaves) return;
     this.countdown = -1;
     this.wave++;
-    this.queue = buildQueue(this.wave, this.map.lanes.length, this.rng);
+    this.queue = buildQueue(this.waveDef(this.wave), this.wave, this.map.lanes.length, this.rng);
     this.heavy = heavyLane(this.wave, this.map.lanes.length);
     this.spawned = {};
     this.gap = Math.max(RULES.spawnGap.min, RULES.spawnGap.base - this.wave * RULES.spawnGap.perWave);
-    this.hpMul = Math.pow(RULES.hpPerWave, this.wave - 1) * Math.pow(RULES.hpPerLevel, this.level - 1) * RULES.tierHp[this.tier];
+    this.hpMul = this.mode === 'challenge'
+      ? challengeHp(this.wave)
+      : Math.pow(RULES.hpPerWave, this.wave - 1) * Math.pow(RULES.hpPerLevel, this.level - 1) * RULES.tierHp[this.tier];
     this.spawnT = 0;
     this.phase = 'wave';
     this.onChange();
@@ -124,6 +232,7 @@ export class Game {
     const t: TowerInst = { type, x, y, lvl: 0, branch: null, cd: 0, spent: b.cost, angle: 0, squash: 0, buff: null };
     this.gold -= b.cost;
     this.towers.push(t);
+    this.used.add(type);
     this.sel = { tower: t };
     this.addFloat(x + 0.5, y, 'placed!', '#f3eee4', 0.6);
     this.onChange();
@@ -197,15 +306,17 @@ export class Game {
     this.spawned[q.type] = (this.spawned[q.type] || 0) + 1;
     this.enemies.push({
       ...b, type: q.type, lane: q.lane, hp, maxHp: hp, rw, x: wps[0][0], y: wps[0][1], wp: 1, dist: 0,
-      slow: 0, slowAmt: RULES.slowFactor, stun: 0, mist: 0, burnT: 0, burnDps: 0, frost: 0, dead: false, flash: 0, bubble: 0,
+      slow: 0, slowAmt: RULES.slowFactor, stun: 0, stunImm: 0, mist: 0, burnT: 0, burnDps: 0, frost: 0, dead: false, flash: 0, bubble: 0,
       bob: this.rng.next() * 6, smokeT: this.rng.next() * 0.3,
     });
+    if (b.boss) this.shake = 0.6;
   }
 
   update(dt: number): void {
     if (this.over) return;
     this.clock += dt;
     this.bubbleCd = Math.max(0, this.bubbleCd - dt);
+    this.shake = Math.max(0, this.shake - dt);
 
     if (this.phase === 'build' && this.countdown > 0) {
       this.countdown -= dt;
@@ -221,8 +332,12 @@ export class Game {
         const bonus = RULES.waveBonusBase + this.wave * RULES.waveBonusPerWave;
         this.gold += bonus;
         this.addFloat(COLS / 2, ROWS / 2, '+' + bonus + ' wave bonus', '#ffd27a', 1.6, true);
-        if (this.wave >= RULES.wavesPerLevel) this.endGame(true);
-        else this.countdown = RULES.autoStart;
+        if (this.wave >= this.maxWaves) this.endGame(true);
+        else if (this.mode === 'challenge' && this.wave % CHALLENGE.perkEvery === 0) {
+          // The countdown waits while the player chooses a perk.
+          this.pendingPerks = rollPerks(this.rng, (p) => !(p.mod.jars && this.jars >= RULES.jars));
+          this.countdown = -1;
+        } else this.countdown = RULES.autoStart;
         this.onChange();
       }
     }
@@ -232,11 +347,13 @@ export class Game {
     for (const e of this.enemies) {
       e.slow = Math.max(0, e.slow - dt); e.mist = Math.max(0, e.mist - dt); e.frost = Math.max(0, e.frost - dt);
       e.flash = Math.max(0, e.flash - dt); e.bubble = Math.max(0, e.bubble - dt);
+      if (e.stun <= 0) e.stunImm = Math.max(0, e.stunImm - dt);
       if (e.burnT > 0) {
         e.burnT -= dt; e.hp -= e.burnDps * dt;
         if (e.hp <= 0 && !e.dead) {
           e.dead = true;
-          if (e.rw) { this.gold += e.rw; this.coins.push({ x: e.x, y: e.y, vx: 0, vy: -1, t: 0.7, life: 0.8 }); }
+          this.kills++;
+          if (e.rw) { this.gold += this.bounty(e); this.coins.push({ x: e.x, y: e.y, vx: 0, vy: -1, t: 0.7, life: 0.8 }); }
           continue;
         }
       }
@@ -249,7 +366,7 @@ export class Game {
       }
       if (e.stun > 0) { e.stun -= dt; continue; }
       const wps = this.map.lanes[e.lane].wp;
-      let rem = e.sp * Math.min(e.slow > 0 ? e.slowAmt : 1, e.mist > 0 ? RULES.mistFactor : 1) * dt;
+      let rem = e.sp * Math.max(CHALLENGE.minEnemySpeed, 1 + this.mods.enemySpeed) * Math.min(e.slow > 0 ? e.slowAmt : 1, e.mist > 0 ? RULES.mistFactor : 1) * dt;
       while (rem > 0 && e.wp < wps.length) {
         const [tx, ty] = wps[e.wp], dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
         if (d <= rem) { e.x = tx; e.y = ty; rem -= d; e.dist += d; e.wp++; }
@@ -264,6 +381,7 @@ export class Game {
         } else if (!e.noLeak) {
           const lost = e.jars || 1;
           this.jars -= lost;
+          this.shake = Math.max(this.shake, 0.3);
           this.addFloat(ex[0] + 0.5, ex[1] + 0.5, '-' + lost + ' jar', '#ff8c9a', 1.2, true);
           if (this.jars <= 0) { this.jars = 0; this.endGame(false); }
         }
@@ -273,7 +391,7 @@ export class Game {
 
     for (const t of this.towers) {
       t.squash = Math.max(0, t.squash - dt * 3);
-      const b = TOWERS[t.type], st = stats(t);
+      const b = TOWERS[t.type], st = this.statsOf(t);
       const cx = t.x + 0.5, cy = t.y + 0.5;
       if (b.gen) {
         // Sugar Mill produces only while a wave runs.
@@ -300,7 +418,10 @@ export class Game {
           t.cd = 1 / st.rate; t.squash = 0.8;
           for (const e of hits) {
             this.hit(e, st.dmg, t, { splash: true });
-            if (!e.dead) e.stun = Math.max(e.stun, e.boss ? st.stun * RULES.bossStunMul : st.stun);
+            if (!e.dead && e.stunImm <= 0) {
+              e.stun = Math.max(e.stun, e.boss ? st.stun * RULES.bossStunMul : st.stun);
+              e.stunImm = RULES.stunImmunity;
+            }
           }
           this.floats.push({ x: cx, y: cy, ring: true, r: st.range, t: 0.35, life: 0.35, color: b.color });
         }
@@ -316,7 +437,7 @@ export class Game {
     }
 
     for (const p of this.proj) {
-      const e = p.tgt, sp = stats(p.t);
+      const e = p.tgt, sp = this.statsOf(p.t);
       if (e.dead && !sp.splash) { p.done = true; continue; }
       const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy), step = p.sp * dt;
       if (d <= step || d < 0.1) { p.done = true; this.impact(p, sp); }
@@ -365,7 +486,7 @@ export class Game {
       this.addFloat(e.x, e.y - 0.4, 'miss', '#8d8a99', 0.5);
       return;
     }
-    let d = dmg * totalMult(el, e.el, e.trait);
+    let d = dmg * totalMult(el, e.el, e.trait) * (1 + (e.air ? this.mods.air : this.mods.ground));
     const isCrit = !!o.crit && this.rng.next() < o.crit;
     if (isCrit) d *= RULES.critMul;
     if (e.frost > 0 && e.slow > 0) d *= RULES.frostbiteMul;
@@ -380,27 +501,40 @@ export class Game {
     );
     if (e.hp <= 0 && !e.dead) {
       e.dead = true;
+      this.kills++;
       if (e.rw) {
-        this.gold += e.rw;
+        this.gold += this.bounty(e);
         const n = e.cute ? 8 : Math.min(5, 2 + Math.floor(e.rw / 5));
         for (let i = 0; i < n; i++)
           this.coins.push({ x: e.x, y: e.y, vx: (this.rng.next() - 0.5) * 2, vy: -1 - this.rng.next(), t: 0.6 + this.rng.next() * 0.2, life: 0.8 });
+        // Tip Jars do not stack: only the best one in reach pays.
+        let tipper: TowerInst | null = null, tip = 0;
         for (const t of this.towers) {
-          const tip = stats(t).tip;
-          if (tip && Math.hypot(e.x - t.x - 0.5, e.y - t.y - 0.5) <= RULES.tipRadius) {
-            this.gold += tip;
-            this.addFloat(t.x + 0.5, t.y, '+' + tip, '#f6c86a', 0.6);
-          }
+          const v = stats(t).tip;
+          if (v > tip && Math.hypot(e.x - t.x - 0.5, e.y - t.y - 0.5) <= RULES.tipRadius) { tip = v; tipper = t; }
+        }
+        if (tipper) {
+          this.gold += tip;
+          this.addFloat(tipper.x + 0.5, tipper.y, '+' + tip, '#f6c86a', 0.6);
         }
       }
       if (e.homeGold) this.addFloat(e.x, e.y - 0.6, 'oh no…', '#ffb6c9', 1.2, true);
     }
   }
 
+  private bounty(e: EnemyInst): number {
+    return Math.round(e.rw * (1 + this.mods.reward));
+  }
+
+  /** Give up the run (used by the menu's quit button). */
+  quit(): void {
+    if (!this.over) this.endGame(false);
+  }
+
   private endGame(won: boolean): void {
     this.over = true;
     this.won = won;
-    this.stars = won ? (this.jars >= RULES.stars.three ? 3 : this.jars >= RULES.stars.two ? 2 : 1) : 0;
+    this.stars = won && this.mode === 'solo' ? (this.jars >= RULES.stars.three ? 3 : this.jars >= RULES.stars.two ? 2 : 1) : 0;
     this.onChange();
   }
 

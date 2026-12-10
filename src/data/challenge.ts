@@ -1,0 +1,78 @@
+// Non-stop Challenge: 200 generated waves, a perk pick every 5, and the Sugar Forge as the late-game sink.
+import type { Element } from './elements';
+import type { EnemyId } from './enemies';
+
+export const CHALLENGE = {
+  waves: 200,
+  /** Everyone faces the same 200 waves, so builds can be compared. */
+  seed: 20261210,
+  /** HP multiplier = 1 + lin·(n−1) + quad·(n−1)². About ×2.8 at wave 10, ×18 at 50, ×56 at 100, ×191 at 200. */
+  hp: { lin: 0.16, quad: 0.004 },
+  /** Wave size in "weight" units: base + perWave·n, capped. */
+  budget: { base: 8, perWave: 0.35, max: 36 },
+  /** How much of the budget one unit uses. */
+  weight: { crumb: 1, rush: 1, leafbun: 1, dumpling: 3, rockcake: 3.5, bat: 1.2, ghost: 1.2 } as Partial<Record<EnemyId, number>>,
+  /** First wave each type can appear on. */
+  unlock: { crumb: 1, rush: 2, leafbun: 3, bat: 4, dumpling: 5, rockcake: 6, ghost: 7 } as Partial<Record<EnemyId, number>>,
+  /** A wave is one type, or a main type plus one secondary. Never more than two. */
+  secondaryChance: 0.55,
+  secondaryShare: 0.35,
+  /** Positions inside each block of ten waves. */
+  bountyAt: 4,
+  puffAt: 5,
+  airRaidAt: 7,
+  bossEvery: 10,
+  /** One extra boss per this many waves. */
+  extraBossEvery: 50,
+  escortShare: 0.6,
+  perkEvery: 5,
+  perkChoices: 3,
+  /** Sugar Forge: spend Sugar for a permanent (this run) damage boost. cost = base × growth^level. */
+  forge: { base: 150, growth: 1.22, dmg: 0.05 },
+  minEnemySpeed: 0.5,
+} as const;
+
+export interface PerkMod {
+  /** All-damage bonus (0.12 = +12%). */
+  dmg?: number;
+  rate?: number;
+  /** Flat range in tiles. */
+  range?: number;
+  /** Kill Sugar bonus. */
+  reward?: number;
+  air?: number;
+  ground?: number;
+  el?: { el: Element; v: number };
+  stun?: number;
+  /** Enemy speed change (−0.06 = 6% slower). */
+  enemySpeed?: number;
+  /** Instant effects. */
+  jars?: number;
+  sugar?: number;
+}
+
+export interface PerkDef {
+  id: string;
+  name: string;
+  desc: string;
+  /** Element glyph colour used on the card, or 'gold'. */
+  tone: Element | 'gold' | 'jar';
+  mod: PerkMod;
+}
+
+export const PERKS: PerkDef[] = [
+  { id: 'sharp', name: 'Sharp Sticks', desc: '+12% damage for every guardian', tone: 'gold', mod: { dmg: 0.12 } },
+  { id: 'quick', name: 'Quick Paws', desc: '+10% attack speed for every guardian', tone: 'gold', mod: { rate: 0.1 } },
+  { id: 'reach', name: 'Long Reach', desc: '+0.3 range for every guardian', tone: 'gold', mod: { range: 0.3 } },
+  { id: 'sweet', name: 'Sweet Tooth', desc: '+20% Sugar from kills', tone: 'gold', mod: { reward: 0.2 } },
+  { id: 'windfall', name: 'Windfall', desc: '+150 Sugar right now', tone: 'gold', mod: { sugar: 150 } },
+  { id: 'patch', name: 'Jar Patch', desc: 'Restore 3 Snack Jars', tone: 'jar', mod: { jars: 3 } },
+  { id: 'skynet', name: 'Sky Net', desc: '+30% damage to Air enemies', tone: 'water', mod: { air: 0.3 } },
+  { id: 'pound', name: 'Ground Pound', desc: '+20% damage to Land enemies', tone: 'earth', mod: { ground: 0.2 } },
+  { id: 'sticky', name: 'Sticky Floor', desc: 'All enemies move 6% slower', tone: 'wood', mod: { enemySpeed: -0.06 } },
+  { id: 'daze', name: 'Dizzy Spell', desc: 'Stuns last 25% longer', tone: 'earth', mod: { stun: 0.25 } },
+  { id: 'surge-fire', name: 'Fire Surge', desc: '+30% damage for Fire guardians', tone: 'fire', mod: { el: { el: 'fire', v: 0.3 } } },
+  { id: 'surge-water', name: 'Water Surge', desc: '+30% damage for Water guardians', tone: 'water', mod: { el: { el: 'water', v: 0.3 } } },
+  { id: 'surge-earth', name: 'Earth Surge', desc: '+30% damage for Earth guardians', tone: 'earth', mod: { el: { el: 'earth', v: 0.3 } } },
+  { id: 'surge-neutral', name: 'Plain Power', desc: '+20% damage for Neutral guardians', tone: 'neutral', mod: { el: { el: 'neutral', v: 0.2 } } },
+];

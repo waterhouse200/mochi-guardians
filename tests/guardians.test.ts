@@ -7,7 +7,7 @@ import { TOWERS, type TowerId } from '../src/data/towers';
 import { WAVES } from '../src/data/waves';
 import { Game } from '../src/guardians/game';
 import { applyAuras, stats, upCost, type TowerInst } from '../src/guardians/towers';
-import { buildQueue, wavePreview } from '../src/guardians/waves';
+import { buildQueue, soloWave, wavePreview } from '../src/guardians/waves';
 
 const DT = 0.05;
 const run = (g: Game, seconds: number) => { for (let t = 0; t < seconds; t += DT) g.update(DT); };
@@ -60,9 +60,9 @@ describe('wave preview equals spawned composition', () => {
     it(`${MAPS[mapKey].name}: all 10 waves, queue and lane split`, () => {
       const lanes = MAPS[mapKey].lanes.length;
       for (let n = 1; n <= WAVES.length; n++) {
-        const pv = wavePreview(n, lanes);
+        const pv = wavePreview(soloWave(n), n, lanes);
         const want = Object.fromEntries(pv.entries.map((e) => [e.id, e.count]));
-        const q = buildQueue(n, lanes, makeRng(n * 7 + 1));
+        const q = buildQueue(soloWave(n), n, lanes, makeRng(n * 7 + 1));
         expect(count(q.map((x) => x.type))).toEqual(want);
         if (lanes > 1) {
           const heavy = q.filter((x) => x.lane === pv.heavy).length;
@@ -79,7 +79,7 @@ describe('wave preview equals spawned composition', () => {
   it('what actually spawns in a live game matches the preview', () => {
     const g = new Game('twin', 42);
     for (let n = 1; n <= 3; n++) {
-      const pv = wavePreview(g.wave + 1, g.map.lanes.length);
+      const pv = wavePreview(g.waveDef(g.wave + 1), g.wave + 1, g.map.lanes.length);
       g.startWave();
       expect(g.heavy).toBe(pv.heavy);
       let guard = 0;

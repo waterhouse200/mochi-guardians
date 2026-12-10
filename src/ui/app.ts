@@ -1,23 +1,38 @@
-// Guardians screen: HUD · map strip (dev) · wave preview strip · board · loadout row + wave button.
+// App shell: menu ⇄ level. The level screen is HUD · wave strip · board · loadout row + wave button.
 import './styles.css';
+import { makeRng } from '../core/rng';
+import { CHALLENGE } from '../data/challenge';
 import { BEATEN_BY, EL_COLOR, GLYPH } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
-import { MAPS, MAP_ORDER, type MapId } from '../data/maps';
+import type { MapId } from '../data/maps';
+import { META } from '../data/meta';
 import { RULES } from '../data/rules';
 import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
-import { Game } from '../guardians/game';
+import { Game, type Mode } from '../guardians/game';
 import { draw, fitView, type View } from '../guardians/render';
-import { auraOf, branchOf, stats, upCost } from '../guardians/towers';
+import { auraOf, branchOf, upCost } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
+import { metaBonus, recordRun, touchDay } from '../meta/meta';
+import { loadMeta, saveMeta } from '../meta/save';
+import { IC } from './icons';
+import { createMenu, rewardHtml, waveChips } from './menu';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export function startApp(): Game {
   const cv = $<HTMLCanvasElement>('c');
   const ctx = cv.getContext('2d')!;
+  const meta = loadMeta(localStorage);
+  const save = () => saveMeta(localStorage, meta);
+  touchDay(meta, Date.now()); save();
+  const metaRng = makeRng(Date.now() >>> 0);
+
   const g = new Game('meadow');
   let view: View = fitView(360, 520);
-  let toastT = 0;
+  let toastT = 0, bannerT = 0, playing = false, recorded = false, quitArm = 0;
+
+  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun });
 
   // The canvas fills the whole play area; the board is scaled to fit and centred inside it.
   function resize() {
@@ -34,80 +49,113 @@ export function startApp(): Game {
     $('toast').textContent = msg; $('toast').classList.add('on'); toastT = 2;
   }
 
+  // ---------- screens ----------
+  function startRun(mode: Mode, map: MapId) {
+    g.mode = mode;
+    g.meta = metaBonus(meta);
+    g.reset(map);
+    g.speed = 1; $('speedBtn').textContent = '1×';
+    recorded = false; playing = true; quitArm = 0;
+    hud.gold = hud.jars = hud.wave = -1;
+    menu.hide();
+    $('game').hidden = false;
+    $('end').classList.remove('show'); $('perk').classList.remove('show'); $('pvDetail').classList.remove('on');
+    $('waveMax').textContent = String(g.maxWaves);
+    resize(); renderAll();
+    toast(mode === 'challenge' ? 'How deep can you go?' : g.map.def.name);
+  }
+  function toMenu(tab?: 'home' | 'rewards') {
+    playing = false;
+    $('game').hidden = true;
+    $('end').classList.remove('show'); $('perk').classList.remove('show');
+    touchDay(meta, Date.now());
+    menu.show(tab);
+  }
+
   // ---------- HUD ----------
   const hud = { gold: -1, jars: -1, wave: -1 };
+  function bump(id: string) {
+    const el = $(id).parentElement!;
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  }
   function updateHud() {
     if (hud.gold !== g.gold) { hud.gold = g.gold; $('gold').textContent = String(g.gold); refreshAfford(); }
-    if (hud.jars !== g.jars) { hud.jars = g.jars; $('jars').textContent = String(g.jars); }
+    if (hud.jars !== g.jars) { if (hud.jars > g.jars) bump('jars'); hud.jars = g.jars; $('jars').textContent = String(g.jars); }
     if (hud.wave !== g.wave) { hud.wave = g.wave; $('wave').textContent = String(g.wave); }
   }
 
-  function renderMaps() {
-    $('maps').innerHTML = MAP_ORDER.map((k) => {
-      const m = MAPS[k];
-      return `<button data-m="${k}" class="${k === g.mapKey ? 'on' : ''}">${m.name}${m.lanes.length > 1 ? ' · 2 lanes' : ''}</button>`;
-    }).join('');
-  }
-
-  // ---------- wave preview ----------
+  // ---------- wave strip and banner ----------
   function renderPreview() {
     const n = g.phase === 'wave' ? g.wave : g.wave + 1;
     const box = $('pvItems');
-    $('preview').querySelector('.lbl')!.textContent = g.phase === 'wave' ? 'Now:' : 'Next:';
-    if (n > RULES.wavesPerLevel) { box.innerHTML = '<span class="lbl">All waves cleared</span>'; $('pvDetail').innerHTML = ''; return; }
+    $('preview').querySelector('.lbl')!.textContent = g.phase === 'wave' ? 'Now' : 'Next';
+    if (n > g.maxWaves) { box.innerHTML = '<span class="muted">All waves cleared</span>'; $('pvDetail').innerHTML = ''; return; }
     const laneCount = g.map.lanes.length;
-    const pv = wavePreview(n, laneCount);
-    box.innerHTML = pv.entries.map(({ id, count }) => {
-      const b = ENEMIES[id];
-      const col = b.cute ? b.color : EL_COLOR[b.el];
-      return `<span class="pv" style="--c:${col}"><i>${b.cute ? '♥' : GLYPH[b.el]}</i><b>×${count}</b><small>${b.boss ? 'BOSS' : b.air ? 'air' : 'gnd'}</small></span>`;
-    }).join('') + (laneCount > 1 ? `<span class="lbl" style="margin-left:4px">60% ${pv.heavy === 0 ? 'left' : 'right'} lane</span>` : '');
-    $('pvDetail').innerHTML = `<div><b>Wave ${n}${pv.label ? ' — ' + pv.label : ''}</b></div>` + pv.entries.map(({ id, count }) => {
+    const pv = wavePreview(g.waveDef(n), n, laneCount);
+    box.innerHTML = waveChips(pv)
+      + (pv.label ? `<span class="tag ${pv.label === 'boss' ? 'red' : ''}">${pv.label}</span>` : '')
+      + (laneCount > 1 ? `<span class="muted">60% ${pv.heavy === 0 ? 'left' : 'right'}</span>` : '');
+    $('pvDetail').innerHTML = `<div><b>Wave ${n}${pv.label ? ' · ' + pv.label : ''}</b></div>` + pv.entries.map(({ id, count }) => {
       const b = ENEMIES[id];
       const weak = BEATEN_BY[b.el];
-      const counter = weak ? `weak to ${GLYPH[weak]} ${weak}` : 'no element edge';
-      return `<div>${count}× ${b.name} · ${GLYPH[b.el]} ${b.el} · ${b.air ? 'air' : 'ground'}${b.cute ? '' : ' · ' + counter}${b.tdesc ? ' · ' + b.tdesc : ''}</div>`;
+      const counter = weak ? `weak to ${GLYPH[weak]} ${cap(weak)}` : 'no element edge';
+      return `<div>${count}× ${b.name} · ${GLYPH[b.el]} ${cap(b.el)} · ${b.air ? 'Air' : 'Land'}${b.cute ? '' : ' · ' + counter}${b.tdesc ? ' · ' + b.tdesc : ''}</div>`;
     }).join('');
+  }
+  function showBanner() {
+    const pv = wavePreview(g.waveDef(g.wave), g.wave, g.map.lanes.length);
+    const parts = pv.entries.filter((e) => !e.cute).map((e) =>
+      `<span style="color:${EL_COLOR[e.el]}">${GLYPH[e.el]} ${cap(e.el)}</span> <em>${e.air ? 'Air' : 'Land'}</em>`);
+    const B = $('banner');
+    B.innerHTML = `<small>${pv.label === 'boss' ? 'Boss wave' : pv.label === 'air raid' ? 'Air raid' : 'Wave'}</small><b>${g.wave}</b><div>${parts.join('<i>+</i>')}</div>`;
+    B.classList.toggle('boss', pv.label === 'boss');
+    B.classList.remove('on'); void B.offsetWidth; B.classList.add('on');
+    bannerT = 2.2;
   }
 
   // ---------- bottom panel ----------
   function waveBtnText(): string {
     if (g.phase === 'wave') return `Wave ${g.wave} · ${g.enemies.length + g.queue.length} left`;
+    if (g.pendingPerks) return 'Choose a perk';
     if (g.wave === 0) return 'Start wave 1';
-    return `Send wave ${g.wave + 1} now (auto in ${g.countdown > 0 ? Math.ceil(g.countdown) : 0}s)`;
+    return `Send wave ${g.wave + 1} (auto in ${g.countdown > 0 ? Math.ceil(g.countdown) : 0}s)`;
   }
 
   function renderPanel() {
     const P = $('panel');
-    if (g.over) { P.innerHTML = '<div class="hint">Game over.</div>'; return; }
+    if (g.over) { P.innerHTML = '<div class="hint">Run over.</div>'; return; }
     let body = '';
     const s = g.sel;
     if (s && 'tower' in s) {
-      const t = s.tower, b = TOWERS[t.type], cost = upCost(t), st = stats(t), br = branchOf(t);
-      let line = `${GLYPH[b.el]} ${b.el} · ${b.tg} · dmg ${st.dmg.toFixed(1)} · ${st.rate.toFixed(2)}/s · range ${st.range.toFixed(1)}`
-        + `${st.splash ? ' · splash ' + st.splash.toFixed(1) : ''}${st.multi > 1 ? ` · ${st.multi} targets` : ''}${b.pulse ? ' · stun ' + st.stun + 's' : ''}${t.buff ? ' · ✨buffed' : ''}`;
+      const t = s.tower, b = TOWERS[t.type], cost = upCost(t), st = g.statsOf(t), br = branchOf(t);
+      const tg = b.tg === 'both' ? 'Air + Land' : b.tg === 'air' ? 'Air only' : b.tg === 'none' ? 'no attack' : 'Land only';
+      let line = `${GLYPH[b.el]} ${cap(b.el)} · ${tg} · dmg ${st.dmg.toFixed(1)} · ${st.rate.toFixed(2)}/s · range ${st.range.toFixed(1)}`
+        + `${st.splash ? ' · splash ' + st.splash.toFixed(1) : ''}${st.multi > 1 ? ` · ${st.multi} targets` : ''}${b.pulse ? ' · stun ' + st.stun.toFixed(1) + 's' : ''}${t.buff ? ' · buffed' : ''}`;
       const a = auraOf(t);
-      if (a) line = `aura +${Math.round(a.d * 100)}% dmg, +${Math.round(a.r * 100)}% speed · radius ${a.rad}`;
-      if (b.gen) line = `+${st.genAmt} sugar every ${st.gen}s while a wave runs${st.tip ? ` · +${st.tip} per kill within ${RULES.tipRadius} tiles` : ''} · no attack`;
-      if (st.mist) line = `mist: 30% slow to everything within ${st.range.toFixed(1)} · no shots`;
-      body = `<div class="row"><div class="card"><b style="color:${b.color === '#4a4652' ? '#c9c2d2' : b.color}">${b.name} · Lv${t.lvl + 1}${br ? ' ' + br.name : ''}</b><small>${line}</small></div>`;
-      if (t.lvl === 0) body += `<button class="btn2" data-a="up" data-cost="${cost}">Upgrade<small>🍬${cost}</small></button>`;
+      if (a) line = `Aura +${Math.round(a.d * 100)}% damage, +${Math.round(a.r * 100)}% speed · radius ${a.rad}. Auras do not stack.`;
+      if (b.gen) line = `+${st.genAmt} Sugar every ${st.gen.toFixed(1)}s while a wave runs${st.tip ? ` · +${st.tip} per kill within ${RULES.tipRadius} tiles (one Tip Jar pays per kill)` : ''}`;
+      if (st.mist) line = `Mist: 30% slow to everything within ${st.range.toFixed(1)} · no shots`;
+      body = `<div class="row"><div class="info"><b style="color:${b.color === '#4a4652' ? '#c9c2d2' : b.color}">${b.name}${br ? ' · ' + br.name : ''} <span class="goldText">${'★'.repeat(t.lvl + 1)}</span></b><small>${line}</small></div>`;
+      if (t.lvl === 0) body += `<button class="btn2" data-a="up" data-cost="${cost}">Upgrade<small>${IC.sugar}${cost}</small></button>`;
       else if (t.lvl === 1) {
         body += b.branches.map((B, i) =>
-          `<button class="btn2" data-a="branch" data-b="${i === 0 ? 'a' : 'b'}" data-cost="${cost}" style="min-width:0;flex:1"><b style="font-size:12px">${B.name}</b><small style="color:var(--muted)">${B.desc}</small><small>🍬${cost}</small></button>`).join('');
+          `<button class="btn2" data-a="branch" data-b="${i === 0 ? 'a' : 'b'}" data-cost="${cost}" style="min-width:0;flex:1"><b style="font-size:12px">${B.name}</b><small class="muted">${B.desc}</small><small>${IC.sugar}${cost}</small></button>`).join('');
       } else body += `<button class="btn2" disabled>MAX</button>`;
-      body += `<button class="btn2" data-a="sell">Sell<small>🍬${t.spent}</small></button></div>`;
+      body += `<button class="btn2" data-a="sell">Sell<small>${IC.sugar}${t.spent}</small></button></div>`;
     } else {
       body = '<div class="row">' + LOADOUT.map((k) => {
         const b = TOWERS[k];
-        const tg = b.tg === 'both' ? 'G+A' : b.tg === 'air' ? 'AIR' : b.tg === 'none' ? 'ECO' : 'GND';
-        return `<button class="slot ${s ? 'ready' : ''}" data-a="build" data-t="${k}" data-cost="${b.cost}" style="--c:${b.color}"><span class="tg">${tg}</span><span class="dot">${GLYPH[b.el]}</span><b>${b.name}</b><small>🍬${b.cost}</small></button>`;
+        const tg = b.tg === 'both' ? 'A+L' : b.tg === 'air' ? 'AIR' : b.tg === 'none' ? 'ECO' : 'LAND';
+        return `<button class="slot ${s ? 'ready' : ''}" data-a="build" data-t="${k}" data-cost="${b.cost}" style="--c:${b.color}"><span class="tg">${tg}</span><span class="dot">${GLYPH[b.el]}</span><b>${b.name}</b><small>${IC.sugar}${b.cost}</small></button>`;
       }).join('') + '</div>';
-      body += `<div class="hint">${s ? 'Pick a guardian for this pad.' : 'Tap a pad to build · tap a guardian to upgrade'}</div>`;
+      const perks = g.perksTaken.length ? ` · ${g.perksTaken.length} perk${g.perksTaken.length > 1 ? 's' : ''}` : '';
+      body += `<div class="hint">${s ? 'Pick a guardian for this pad.' : 'Tap a pad to build · tap a guardian to upgrade' + perks}</div>`;
     }
-    const waveBtn = `<button id="waveBtn" ${g.phase === 'build' ? 'data-a="next"' : 'disabled'}>${waveBtnText()}</button>`;
+    const waveBtn = `<button id="waveBtn" ${g.phase === 'build' && !g.pendingPerks ? 'data-a="next"' : 'disabled'}>${waveBtnText()}</button>`;
+    const forge = g.mode === 'challenge'
+      ? `<button id="forgeBtn" class="btn2" data-a="forge" data-cost="${g.forgeCost}" title="Sugar Forge: +5% damage for every guardian">${IC.forge}<small>+${Math.round(CHALLENGE.forge.dmg * 100)}% · ${g.forgeCost}</small></button>` : '';
     const loadout = !(s && 'tower' in s);
-    P.innerHTML = `<div class="top${loadout ? ' loadout' : ''}">${body}</div><div class="row" style="margin-top:6px">${waveBtn}</div>`;
+    P.innerHTML = `<div class="top${loadout ? ' loadout' : ''}">${body}</div><div class="row" style="margin-top:6px">${waveBtn}${forge}</div>`;
     lastWaveText = waveBtnText();
     refreshAfford();
   }
@@ -123,19 +171,49 @@ export function startApp(): Game {
     if (nb) nb.textContent = txt;
   }
 
+  // ---------- perk pick ----------
+  function renderPerk() {
+    const open = !!g.pendingPerks && !g.over;
+    $('perk').classList.toggle('show', open);
+    if (!open) return;
+    $('perkSub').textContent = `Wave ${g.wave} cleared. Pick one bonus for the rest of this run.`;
+    $('perkCards').innerHTML = g.pendingPerks!.map((p, i) => {
+      const c = p.tone === 'gold' ? 'var(--gold)' : p.tone === 'jar' ? 'var(--jar)' : EL_COLOR[p.tone];
+      const mark = p.tone === 'gold' ? IC.bolt : p.tone === 'jar' ? IC.jar : `<span class="glyph">${GLYPH[p.tone]}</span>`;
+      return `<button class="perkCard" data-i="${i}" style="--c:${c};animation-delay:${i * 70}ms"><span class="mark">${mark}</span><span class="grow"><b>${p.name}</b><small>${p.desc}</small></span></button>`;
+    }).join('');
+  }
+
+  // ---------- results ----------
   function renderEnd() {
     if (!g.over) { $('end').classList.remove('show'); return; }
-    $('endTitle').textContent = g.won ? 'Shop safe!' : 'The shop was eaten';
-    $('endStars').textContent = g.won ? '★'.repeat(g.stars) + '☆'.repeat(3 - g.stars) : '';
-    $('endBody').innerHTML = g.won
-      ? `${g.map.def.name} · ${g.jars} jars left · ${g.towers.length} guardians<br>Star Candy +${g.starCandy} (meta not in this slice)`
-      : `${g.map.def.name} · reached wave ${g.wave}. Check the preview: match element and ground/air.`;
+    if (recorded) return;
+    recorded = true;
+    const waves = g.cleared;
+    const sum = recordRun(meta, { mode: g.mode, map: g.mapKey, wave: waves, won: g.won, stars: g.stars, kills: g.kills, used: [...g.used] }, Date.now(), metaRng);
+    save();
+    const ribbon = $('endRibbon');
+    ribbon.textContent = sum.newBest ? 'New best!' : sum.firstClear ? 'First clear!' : '';
+    ribbon.classList.toggle('on', !!ribbon.textContent);
+    if (g.mode === 'challenge') {
+      const tier = META.tiers.find((t) => t.wave > meta.bestWave);
+      $('endTitle').textContent = g.won ? 'All 200 waves cleared!' : `You held for ${waves} wave${waves === 1 ? '' : 's'}`;
+      $('endStars').textContent = '';
+      $('endBody').innerHTML = `<div class="stat3"><div><b>${g.kills}</b><small>defeated</small></div><div><b>${g.perksTaken.length}</b><small>perks</small></div><div><b>${g.forgeLvl}</b><small>forge</small></div></div>`
+        + `<p class="muted">${sum.place ? `#${sum.place} on your chart. ` : ''}${tier ? `${tier.wave - meta.bestWave} more wave${tier.wave - meta.bestWave === 1 ? '' : 's'} to ${tier.name}.` : 'Legend tier reached.'}</p>`;
+    } else {
+      $('endTitle').textContent = g.won ? 'Village safe!' : 'The jars were eaten';
+      $('endStars').innerHTML = g.won ? '★'.repeat(g.stars) + `<span>${'★'.repeat(3 - g.stars)}</span>` : '';
+      $('endBody').innerHTML = `<p class="muted">${g.won ? `${g.map.def.name} · ${g.jars} of ${RULES.jars} jars left` : `${g.map.def.name} · fell on wave ${g.wave}. Check the strip: match the element and Air or Land.`}</p>`;
+    }
+    $('endLoot').innerHTML = rewardHtml(sum.reward);
+    $('perk').classList.remove('show'); $('banner').classList.remove('on'); $('toast').classList.remove('on');
     $('end').classList.add('show');
   }
 
-  function renderAll() { renderMaps(); renderPreview(); renderPanel(); renderEnd(); updateHud(); }
+  function renderAll() { renderPreview(); renderPanel(); renderPerk(); renderEnd(); updateHud(); }
   g.onToast = toast;
-  g.onChange = () => { renderPreview(); renderPanel(); renderEnd(); };
+  g.onChange = () => { if (playing) { renderPreview(); renderPanel(); renderPerk(); renderEnd(); } };
 
   // ---------- input ----------
   $('panel').addEventListener('click', (ev) => {
@@ -143,6 +221,7 @@ export function startApp(): Game {
     if (!b || b.disabled) return;
     const a = b.dataset.a, s = g.sel, t = s && 'tower' in s ? s.tower : null;
     if (a === 'next') g.startWave();
+    else if (a === 'forge') g.forge();
     else if (a === 'build') {
       if (!s || 'tower' in s) { toast('Tap a grass pad first'); return; }
       g.build(s.x, s.y, b.dataset.t as TowerId);
@@ -151,13 +230,9 @@ export function startApp(): Game {
     else if (a === 'sell' && t) g.sell(t);
     updateHud();
   });
-  $('maps').addEventListener('click', (ev) => {
-    const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-m]');
-    if (!b || b.dataset.m === g.mapKey) return;
-    g.reset(b.dataset.m as MapId);
-    $('speedBtn').textContent = '1×'; $('pvDetail').classList.remove('on');
-    renderAll();
-    toast(g.map.def.name + ' — fresh start');
+  $('perkCards').addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-i]');
+    if (b) { g.pickPerk(+b.dataset.i!); updateHud(); }
   });
   cv.addEventListener('pointerdown', (ev) => {
     const r = cv.getBoundingClientRect();
@@ -167,25 +242,44 @@ export function startApp(): Game {
     g.speed = g.speed === 1 ? 2 : g.speed === 2 ? 3 : 1;
     $('speedBtn').textContent = g.speed + '×';
   });
+  $('quitBtn').addEventListener('click', () => {
+    if (g.wave === 0) { toMenu('home'); return; }
+    if (quitArm > 0) { g.quit(); return; }
+    quitArm = 3;
+    toast('Tap again to end the run and collect rewards');
+  });
   $('helpBtn').addEventListener('click', () => $('help').classList.add('show'));
   $('closeHelp').addEventListener('click', () => $('help').classList.remove('show'));
   $('preview').addEventListener('click', () => $('pvDetail').classList.toggle('on'));
-  $('restartBtn').addEventListener('click', () => { g.reset(); $('speedBtn').textContent = '1×'; renderAll(); });
+  $('collectBtn').addEventListener('click', () => toMenu('home'));
+  $('againBtn').addEventListener('click', () => startRun(g.mode, g.mapKey));
   new ResizeObserver(resize).observe($('wrap'));
 
   // ---------- loop ----------
-  let last = performance.now();
+  let last = performance.now(), lastWave = 0;
   function loop(now: number) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
-    if (!$('help').classList.contains('show')) for (let i = 0; i < g.speed; i++) g.update(dt);
-    updateHud(); refreshWaveBtn();
-    draw(ctx, g, view);
+    if (playing) {
+      if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
+      if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('on'); }
+      if (quitArm > 0) quitArm -= dt;
+      const paused = $('help').classList.contains('show') || !!g.pendingPerks;
+      if (!paused) for (let i = 0; i < g.speed; i++) g.update(dt);
+      if (g.wave !== lastWave) { lastWave = g.wave; if (g.wave > 0 && g.phase === 'wave' && !g.over) showBanner(); }
+      updateHud(); refreshWaveBtn();
+      // Screen shake on boss arrival and lost jars.
+      const k = g.shake > 0 ? g.shake * 10 : 0;
+      cv.style.transform = k ? `translate(${(Math.sin(now / 17) * k).toFixed(1)}px,${(Math.cos(now / 13) * k).toFixed(1)}px)` : '';
+      draw(ctx, g, view);
+    }
     requestAnimationFrame(loop);
   }
-  $('waveMax').textContent = String(RULES.wavesPerLevel);
-  resize(); renderAll();
+
+  $('quitBtn').innerHTML = IC.back;
+  $('sugarIc').innerHTML = IC.sugar;
+  $('jarIc').innerHTML = IC.jar;
+  menu.show('home');
   requestAnimationFrame(loop);
   return g;
 }

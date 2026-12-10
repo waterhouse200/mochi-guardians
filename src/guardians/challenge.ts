@@ -1,0 +1,62 @@
+import { makeRng, type Rng } from '../core/rng';
+import { CHALLENGE, PERKS, type PerkDef } from '../data/challenge';
+import { ENEMIES, type EnemyId } from '../data/enemies';
+import type { WaveDef } from '../data/waves';
+
+const C = CHALLENGE;
+
+export function challengeHp(n: number): number {
+  return 1 + C.hp.lin * (n - 1) + C.hp.quad * (n - 1) * (n - 1);
+}
+
+function unlocked(n: number, air: boolean | null): EnemyId[] {
+  return (Object.keys(C.unlock) as EnemyId[]).filter((k) => C.unlock[k]! <= n && (air === null || ENEMIES[k].air === air));
+}
+
+function count(budget: number, id: EnemyId, min: number): number {
+  return Math.max(min, Math.round(budget / (C.weight[id] ?? 1)));
+}
+
+/** Wave `n` of the Challenge (1..200). Same for every player; never more than two enemy types. */
+export function challengeWave(n: number): WaveDef {
+  const rng = makeRng(C.seed + n * 7919);
+  const pick = (ids: EnemyId[]) => ids[rng.int(ids.length)];
+  const budget = Math.min(C.budget.max, C.budget.base + C.budget.perWave * n);
+  const slot = n % 10;
+
+  if (slot === 0) {
+    const escort = pick(unlocked(n, null));
+    return [['glutton', 1 + Math.floor(n / C.extraBossEvery)], [escort, count(budget * C.escortShare, escort, 4)]];
+  }
+  if (slot === C.airRaidAt) {
+    const fliers = unlocked(n, true);
+    const main = pick(fliers);
+    const other = fliers.find((k) => k !== main);
+    if (!other) return [[main, count(budget, main, 4)]];
+    return [[main, count(budget * (1 - C.secondaryShare), main, 4)], [other, count(budget * C.secondaryShare, other, 2)]];
+  }
+  const ground = unlocked(n, false);
+  if (slot === C.bountyAt) {
+    const main = pick(ground);
+    return [[main, count(budget, main, 4)], ['bunny', 1 + Math.floor(n / 40)]];
+  }
+  if (slot === C.puffAt) {
+    const main = pick(ground);
+    return [[main, count(budget, main, 4)], ['puff', 1]];
+  }
+  const all = unlocked(n, null);
+  const main = pick(all);
+  const rest = all.filter((k) => k !== main);
+  if (!rest.length || rng.next() >= C.secondaryChance) return [[main, count(budget, main, 4)]];
+  const sec = pick(rest);
+  return [[main, count(budget * (1 - C.secondaryShare), main, 3)], [sec, count(budget * C.secondaryShare, sec, 2)]];
+}
+
+/** Three different perks to choose from. */
+export function rollPerks(rng: Rng, allow: (p: PerkDef) => boolean = () => true): PerkDef[] {
+  return rng.shuffle(PERKS.filter(allow)).slice(0, C.perkChoices);
+}
+
+export function forgeCost(level: number): number {
+  return Math.round(C.forge.base * Math.pow(C.forge.growth, level));
+}

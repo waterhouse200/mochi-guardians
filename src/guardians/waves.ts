@@ -1,7 +1,8 @@
 import type { Rng } from '../core/rng';
+import type { Element } from '../data/elements';
 import { ENEMIES, type EnemyId } from '../data/enemies';
 import { RULES } from '../data/rules';
-import { WAVES, WAVE_LABEL } from '../data/waves';
+import { WAVES, type WaveDef } from '../data/waves';
 
 export interface QueueItem {
   type: EnemyId;
@@ -12,9 +13,13 @@ export interface WavePreview {
   /** 1-based wave number. */
   n: number;
   label?: string;
-  entries: { id: EnemyId; count: number }[];
+  entries: { id: EnemyId; count: number; el: Element; air: boolean; boss: boolean; cute: boolean }[];
   /** Lane index that gets the 60% share (always 0 on single-lane maps). */
   heavy: number;
+}
+
+export function soloWave(n: number): WaveDef {
+  return WAVES[n - 1];
 }
 
 /** The heavy lane flips every wave on two-lane maps. */
@@ -22,30 +27,40 @@ export function heavyLane(n: number, laneCount: number): number {
   return n % 2 === 0 && laneCount > 1 ? 1 : 0;
 }
 
-/** Exactly what wave `n` will spawn. The UI shows this; buildQueue spawns it. */
-export function wavePreview(n: number, laneCount: number): WavePreview {
+function labelOf(def: WaveDef): string | undefined {
+  if (def.some(([k]) => ENEMIES[k].boss)) return 'boss';
+  const fighters = def.filter(([k]) => !ENEMIES[k].cute);
+  if (fighters.length && fighters.every(([k]) => ENEMIES[k].air)) return 'air raid';
+  return undefined;
+}
+
+/** Exactly what the wave will spawn. The UI shows this; buildQueue spawns it. */
+export function wavePreview(def: WaveDef, n: number, laneCount: number): WavePreview {
   return {
     n,
-    label: WAVE_LABEL[n],
-    entries: WAVES[n - 1].map(([id, count]) => ({ id, count })),
+    label: labelOf(def),
+    entries: def.map(([id, count]) => {
+      const b = ENEMIES[id];
+      return { id, count, el: b.el, air: b.air, boss: !!b.boss, cute: !!b.cute };
+    }),
     heavy: heavyLane(n, laneCount),
   };
 }
 
-/** Spawn order for wave `n`: shuffled, specials at 40%, boss first, 60/40 lane split. */
-export function buildQueue(n: number, laneCount: number, rng: Rng): QueueItem[] {
+/** Spawn order: shuffled, specials at 40%, bosses first, 60/40 lane split. */
+export function buildQueue(def: WaveDef, n: number, laneCount: number, rng: Rng): QueueItem[] {
   const list: EnemyId[] = [];
   const specials: EnemyId[] = [];
-  let boss: EnemyId | null = null;
-  for (const [k, c] of WAVES[n - 1])
+  const bosses: EnemyId[] = [];
+  for (const [k, c] of def)
     for (let i = 0; i < c; i++) {
-      if (ENEMIES[k].boss) boss = k;
+      if (ENEMIES[k].boss) bosses.push(k);
       else if (ENEMIES[k].cute) specials.push(k);
       else list.push(k);
     }
   rng.shuffle(list);
   for (const s of specials) list.splice(Math.floor(list.length * RULES.specialInsertAt), 0, s);
-  if (boss) list.unshift(boss);
+  list.unshift(...bosses);
   const heavy = heavyLane(n, laneCount);
   const { cycle, heavy: heavyShare } = RULES.laneSplit;
   return list.map((type, i) => {

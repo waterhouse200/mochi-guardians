@@ -38,3 +38,25 @@ No balance numbers changed.
 No balance numbers changed. Owner request: each Lv3 branch must look different, no branch name on the board, stars under the guardian for level.
 - Removed the branch name label and the square level pips; one to three gold stars sit under each guardian.
 - Every branch now has its own prop: Pip longbow / three arrows, Taro stone mallets / fourth stomper, Ichi muzzle flame / fat barrel, Mimi ice crystal / cloud puffs, Goma tall red kite / two kites, Wabi blue lantern with sparks / big red lantern with flame, Mitsu big jam jar / jar with hopping coin.
+
+## 2026-12-10 — Menu, 200-wave Challenge, rewards
+
+**Changed**
+- Wave rule (owner direction): a wave is one enemy type, or two at most. Level 1 waves rewritten in `src/data/waves.ts`; the strip, the banner and the pre-run sheet state element and Air/Land for each type.
+- New mode: Challenge, 200 generated waves (`src/data/challenge.ts`), same for every player. Boss every 10, air raid on every 7th of ten, Sugar Bunny on the 4th, Lost Puff on the 5th.
+- HP scaling for the Challenge is 1 + 0.16(n−1) + 0.004(n−1)², not the brief's ×1.10 per wave. Reason: ×1.10 compounds to about 190 million× by wave 200, which no build can meet.
+- Perk pick (1 of 3) after every 5th cleared wave; the 20 s timer waits for the pick.
+- Sugar Forge: spend Sugar for +5% damage per level (150, ×1.22 each). Reason: with every pad built and upgraded there was nothing left to spend on.
+- Tip Jar no longer stacks: one kill pays one tip (the best Tip Jar in reach). Reason: several Tip Jars around one kill zone paid +3 each per kill and outran every cost.
+- Stun immunity 0.8 s after a stun ends. Reason: two or more Taro Tremor/Quake held ground enemies still for the whole lane.
+- Menu with five tabs (Mochi, Upgrades, Home, Chart, Rewards): Daily Surprise every 20 h, 7-day login calendar, three daily quests, Challenge milestones, base damage ranks (+4% × 10), fragments for character stars (+2% each, +8% cap, in place of Mastery).
+- Save is localStorage for now.
+
+**Measured (scripted player, branch A only, first perk always, no Lost Puff taps)**
+- Challenge on Meadow: clears 57–59 waves, Forge level 13–14.
+- Level 1 with the new waves: Meadow 3 stars; Twin Bridges 1–2; Crossroads 1–2; Canyon 2.
+
+**Open**
+- Chart is this device only; tier rows are targets, not players.
+- Co-op is a "Coming soon" card: same-device or online is not decided.
+- Not tested on a real Android phone.

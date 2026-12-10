@@ -1,0 +1,40 @@
+// Out-of-level progression: Star Candy, fragments, daily rewards, milestones. First-pass numbers.
+export const META = {
+  /** Base damage ranks: +4% each, cap +40%. Cost of rank r (1-based) = baseCost × growth^(r−1). */
+  rank: { max: 10, baseCost: 20, growth: 1.3, dmg: 0.04 },
+  /** Character stars from fragments. need[i] = fragments to go from star i+1 to i+2. Bonus caps at +8% (BRIEF §1 pillar 5). */
+  star: { need: [10, 20, 40, 80], bonus: [0, 0.02, 0.04, 0.06, 0.08] },
+  /** Daily Surprise chest. */
+  chest: { hours: 20, candy: [20, 40] as [number, number], frags: [3, 6] as [number, number] },
+  /** 7-login calendar. Advances once per calendar day you open the game; loops after day 7. */
+  calendar: [
+    { candy: 20 }, { candy: 30 }, { frags: 5 }, { candy: 40 }, { frags: 8 }, { candy: 60 }, { candy: 100, frags: 10 },
+  ] as { candy?: number; frags?: number }[],
+  /** Daily quests, reset each calendar day. */
+  quests: [
+    { id: 'waves', name: 'Clear 15 waves', target: 15, candy: 20 },
+    { id: 'kills', name: 'Defeat 150 Spoiled', target: 150, candy: 20 },
+    { id: 'reach', name: 'Reach wave 15 in the Challenge', target: 15, candy: 30, frags: 3 },
+  ] as { id: 'waves' | 'kills' | 'reach'; name: string; target: number; candy: number; frags?: number }[],
+  /** One-time Challenge milestones. */
+  milestones: [
+    { wave: 10, candy: 30 },
+    { wave: 25, candy: 60, frags: 5 },
+    { wave: 50, candy: 120, frags: 10 },
+    { wave: 100, candy: 300, frags: 20 },
+    { wave: 150, candy: 500, frags: 30 },
+    { wave: 200, candy: 1000, frags: 50 },
+  ] as { wave: number; candy: number; frags?: number }[],
+  /** Chart target tiers (not other players). */
+  tiers: [
+    { name: 'Bronze', wave: 25, color: '#c48a4a' },
+    { name: 'Silver', wave: 50, color: '#c9d2dc' },
+    { name: 'Gold', wave: 100, color: '#ffd27a' },
+    { name: 'Legend', wave: 200, color: '#ff8c9a' },
+  ],
+  /** Solo: first clear of a map pays base + perStar × stars; replays pay 25%. */
+  solo: { base: 40, perStar: 10, replay: 0.25 },
+  /** Challenge: per 5 waves cleared. Fragments go to guardians used in the run. */
+  challenge: { candyPer5: 15, fragsPer5: 1 },
+  chartSize: 20,
+} as const;
