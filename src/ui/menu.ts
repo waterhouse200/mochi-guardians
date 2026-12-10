@@ -55,13 +55,6 @@ export function createMenu(d: MenuDeps) {
   let sheetMode: Mode = 'challenge', sheetMap: MapId = 'meadow', sheetCoop = false;
   let clock = 0, raf = 0, last = 0, visible = false, lastSecond = -1;
 
-  const TABS: { id: Tab; label: string; icon: string }[] = [
-    { id: 'mochi', label: 'Mochi', icon: IC.mochi },
-    { id: 'upgrades', label: 'Upgrades', icon: IC.up },
-    { id: 'home', label: 'Home', icon: IC.home },
-    { id: 'chart', label: 'Chart', icon: IC.trophy },
-    { id: 'rewards', label: 'Rewards', icon: IC.gift },
-  ];
 
   // ---------- pieces ----------
   function chestLeft(): string {
@@ -75,34 +68,53 @@ export function createMenu(d: MenuDeps) {
     return LOADOUT.filter((k) => { const n = fragNeed(s, k); return n !== null && s.frags[k] >= n; }).length;
   }
 
+  const LINES = ["Let's go!", 'Snack time!', 'We got this!', 'One more run?', 'Guard the jars!', 'Squish them!'];
+  let hopAt = -9, bubbleUntil = 0;
+
+  function railBtn(id: Tab, label: string, icon: string, dot: boolean): string {
+    return `<button class="railBtn" data-tab="${id}">${icon}<span>${label}</span>${dot ? '<i class="ndot on"></i>' : ''}</button>`;
+  }
+
+  /** Home: the team in the village, menus down both sides, and the last run in the middle. */
   function home(): string {
-    const ready = chestReady(s, d.now()), tier = nextTier();
+    const now = d.now(), ready = chestReady(s, now), tier = nextTier(), L = s.last, claim = claimableCount(s, now);
     const soloStars = MAP_ORDER.reduce((a, k) => a + (s.solo[k] ?? 0), 0);
     const goal = tier ? tier.wave : CHALLENGE.waves;
+    let title = 'Start here', sub = 'Level 1 on Meadow: 10 waves to learn the ropes.', btn = 'Play', bar = '';
+    if (L) {
+      title = `${L.coop ? 'Co-op · ' : ''}${L.mode === 'challenge' ? '200-Wave Challenge' : 'Level 1'} · ${MAPS[L.map].name}`;
+      btn = 'Continue';
+      if (L.mode === 'challenge') {
+        sub = `Last run reached wave ${L.wave}. Best: wave ${s.bestWave}.`;
+        bar = `<div class="bar"><i style="width:${Math.min(100, (s.bestWave / goal) * 100)}%"></i></div><small class="muted">${tier ? `${tier.name} tier at wave ${tier.wave}` : 'All tiers reached'}</small>`;
+      } else sub = L.won ? `Cleared with ${'★'.repeat(L.stars)}. Go for 3 stars, or try the next map.` : `You fell on wave ${L.wave + 1} of ${RULES.wavesPerLevel}. Try again?`;
+    }
     return `
-      <div class="hero"><canvas id="crew"></canvas><div class="heroText"><b>Snack Village needs you</b><small>The Spoiled are coming. How deep can you go?</small></div></div>
-
-      <button class="card chestCard ${ready ? 'ready' : ''}" data-act="chest">
-        <span class="chestIc">${IC.chest}</span>
-        <span class="grow"><b>Daily Surprise</b><small id="chestSub">${ready ? 'Ready to open!' : 'Next one in ' + chestLeft()}</small></span>
-        <span class="pill ${ready ? 'gold' : ''}">${ready ? 'Open' : 'Wait'}</span>
-      </button>
-
-      <div class="card mode big">
-        <div class="modeHead"><span class="tag gold">Main event</span><b>200-Wave Challenge</b>
-          <small>Non-stop waves. Boss every 10. A perk every 5. Find the build that goes deepest.</small></div>
-        <div class="bar"><i style="width:${Math.min(100, (s.bestWave / goal) * 100)}%"></i></div>
-        <div class="row between"><small>Best: <b>wave ${s.bestWave}</b></small><small>${tier ? `${tier.name} at wave ${tier.wave}` : 'All tiers reached'}</small></div>
-        <button class="primary xl" data-act="play" data-mode="challenge">Play</button>
-      </div>
-
-      <div class="row gap">
-        <button class="card mode small" data-act="play" data-mode="solo">
-          <b>Solo</b><small>Level 1 · 10 waves</small><small class="goldText">★ ${soloStars}/12</small>
-        </button>
-        <button class="card mode small" data-act="play" data-mode="challenge" data-coop="1">
-          <b>Co-op</b><small>A lane each, merging in the centre</small><small><span class="pp p1">P1</span> + <span class="pp p2">P2</span></small>
-        </button>
+      <div class="scene" data-act="hop">
+        <i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="hill h1"></i><i class="hill h2"></i>
+        <div class="rail left">
+          ${railBtn('mochi', 'Mochi', IC.mochi, upgradable() > 0)}
+          ${railBtn('upgrades', 'Upgrades', IC.up, (rankCost(s) ?? Infinity) <= s.candy)}
+        </div>
+        <div class="rail right">
+          <button class="railBtn chest ${ready ? 'ready' : ''}" data-act="chest">${IC.chest}<span id="chestSub">${ready ? 'Open!' : chestLeft()}</span>${ready ? '<i class="ndot on"></i>' : ''}</button>
+          ${railBtn('rewards', 'Rewards', IC.gift, claim > 0)}
+          ${railBtn('chart', 'Chart', IC.trophy, false)}
+        </div>
+        <div class="bubble" id="bubble"></div>
+        <canvas id="crew"></canvas>
+        <div class="resume">
+          <small class="tag gold">${L ? 'Where you left off' : 'New here?'}</small>
+          <b>${title}</b>
+          <small>${sub}</small>
+          ${bar}
+          <button class="primary xl" data-act="resume">${btn}</button>
+        </div>
+        <div class="modes">
+          <button data-act="play" data-mode="challenge"><b>Challenge</b><small>Best wave ${s.bestWave}</small></button>
+          <button data-act="play" data-mode="solo"><b>Solo</b><small>★ ${soloStars}/12</small></button>
+          <button data-act="play" data-mode="challenge" data-coop="1"><b>Co-op</b><small><span class="pp p1">P1</span>+<span class="pp p2">P2</span></small></button>
+        </div>
       </div>`;
   }
 
@@ -195,10 +207,10 @@ export function createMenu(d: MenuDeps) {
     $('streak').textContent = s.streak.count > 1 ? `${s.streak.count}-day streak` : 'Defend the Snack Jars';
     const claim = claimableCount(s, d.now());
     $('giftDot').classList.toggle('on', claim > 0);
-    const dots: Partial<Record<Tab, boolean>> = { rewards: claim > 0, home: chestReady(s, d.now()), mochi: upgradable() > 0, upgrades: (rankCost(s) ?? Infinity) <= s.candy };
-    $('tabs').innerHTML = TABS.map((t) => `<button class="${t.id === tab ? 'on' : ''}" data-tab="${t.id}">${t.icon}<span>${t.label}</span>${dots[t.id] ? '<i class="ndot on"></i>' : ''}</button>`).join('');
     const body = $('tabBody');
-    body.innerHTML = tab === 'home' ? home() : tab === 'mochi' ? mochi() : tab === 'upgrades' ? upgrades() : tab === 'chart' ? chart() : rewards();
+    // Pages open from the side rails on Home and close with the back button.
+    const back = `<button class="backBtn" data-tab="home">${IC.back}<span>Home</span></button>`;
+    body.innerHTML = tab === 'home' ? home() : back + (tab === 'mochi' ? mochi() : tab === 'upgrades' ? upgrades() : tab === 'chart' ? chart() : rewards());
     body.dataset.tab = tab;
     paint();
   }
@@ -206,7 +218,9 @@ export function createMenu(d: MenuDeps) {
     paintPortraits($('tabBody'), clock);
     if ($('sheet').classList.contains('show')) paintPortraits($('sheetBox'), clock);
     const crew = document.getElementById('crew') as HTMLCanvasElement | null;
-    if (crew) paintCrew(crew, clock);
+    if (crew) paintCrew(crew, clock, s.loadout, hopAt);
+    const bub = document.getElementById('bubble');
+    if (bub && bub.classList.contains('on') && clock > bubbleUntil) bub.classList.remove('on');
   }
 
   function showReward(title: string, r: Reward) {
@@ -267,10 +281,24 @@ export function createMenu(d: MenuDeps) {
   });
   $('giftBtn').addEventListener('click', () => { tab = 'rewards'; render(); });
   $('tabBody').addEventListener('click', (ev) => {
+    const nav = (ev.target as HTMLElement).closest<HTMLElement>('button[data-tab]');
+    if (nav) { tab = nav.dataset.tab as Tab; $('tabBody').scrollTop = 0; render(); return; }
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-act]');
     if (!b || b.disabled) return;
     const act = b.dataset.act, now = d.now();
     if (act === 'play') openSheet(b.dataset.mode as Mode, !!b.dataset.coop);
+    else if (act === 'resume') {
+      const L = s.last;
+      if (L) sheetMap = L.map;
+      openSheet(L ? L.mode : 'solo', L ? L.coop : false);
+    } else if (act === 'hop') {
+      // Tap the village: the team hops and one of them cheers.
+      hopAt = clock; bubbleUntil = clock + 1.4;
+      const bub = $('bubble');
+      bub.textContent = LINES[Math.floor(Math.random() * LINES.length)];
+      bub.style.left = 22 + Math.random() * 46 + '%';
+      bub.classList.add('on');
+    }
     else if (act === 'chest') {
       if (chestReady(s, now)) got('Daily Surprise!', openChest(s, now, d.rng));
       else { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
@@ -316,8 +344,8 @@ export function createMenu(d: MenuDeps) {
       const sub = document.getElementById('chestSub');
       if (sub) {
         // Re-render once when the chest becomes ready so the card switches state.
-        if (chestReady(s, d.now()) && sub.textContent !== 'Ready to open!') render();
-        else if (!chestReady(s, d.now())) sub.textContent = 'Next one in ' + chestLeft();
+        if (chestReady(s, d.now()) && sub.textContent !== 'Open!') render();
+        else if (!chestReady(s, d.now())) sub.textContent = chestLeft();
       }
     }
     raf = requestAnimationFrame(loop);

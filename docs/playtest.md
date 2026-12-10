@@ -157,3 +157,12 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - Every Spoiled has its own outlined silhouette, face and markings (crumb chunk, boulder, loaf, pleated dumpling, ragged ghost, bat with scalloped wings, chilli, and so on). Bosses: Glutton wide with a bib, Scorch flame-drop with horns, Slurp jelly dome, Gourd two-ball gourd, Colossus block, Kite diamond.
 - Each Lv3 path now changes the guardian's body shape (for example Pip: pointed cap / diamond / loaf; Kuri: boulder / spiky chunk). Markings and face stay, so the guardian is still recognisable.
 - Drawing only; no numbers changed.
+
+## 2026-12-11 — Home screen as a scene
+
+**Changed** (owner direction: home and menu should feel like a game lobby: menus at the sides, not tabs at the bottom, and the middle shows where the player left off)
+- Bottom tab bar removed. Home is one scene: sky, hills, drifting clouds and the player's current team standing in the village. Tap the scene and the team hops and cheers.
+- Side rails: Mochi and Upgrades on the left; Daily Surprise (with countdown), Rewards and Chart on the right. Each opens as a page with a Home back button. Red dots still mark things to claim.
+- Middle card "Where you left off": last mode and map, how far the last run got, progress to the next tier, and one Continue button that reopens the pre-run sheet on that mode and map. New players see "Start here" (Level 1 on Meadow).
+- Challenge, Solo and Co-op sit in a row at the bottom.
+- The save now records the last run played (`last`). No balance numbers changed.

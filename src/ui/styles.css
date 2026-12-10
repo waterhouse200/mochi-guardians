@@ -264,3 +264,32 @@ button.xl{width:100%;padding:13px;font-size:17px;border-radius:14px;margin-top:1
 .sc{padding:1px 4px;font-size:11px;gap:2px}
 .sc i{font-size:8px;letter-spacing:0}
 #panel .btn2[data-a="up"],#panel .btn2[data-a="sell"]{min-width:58px}
+
+/* ---------- home scene: side rails, team in the middle, last run ---------- */
+#tabs{display:none}
+#tabBody[data-tab="home"]{padding:0;overflow:hidden}
+.scene{position:relative;height:100%;overflow:hidden;background:linear-gradient(180deg,#2c4a78 0%,#5f93c4 34%,#9ccbe6 46%,#5c9a4a 46.2%,#3f6f37 100%)}
+.cloud{position:absolute;width:90px;height:26px;border-radius:20px;background:rgba(255,255,255,.75);box-shadow:26px -10px 0 2px rgba(255,255,255,.75),52px 0 0 -2px rgba(255,255,255,.75);animation:drift 38s linear infinite}
+.cloud.c1{top:7%;left:-20%}.cloud.c2{top:17%;left:-30%;transform:scale(.7);animation-duration:54s;animation-delay:-20s}.cloud.c3{top:27%;left:-25%;transform:scale(.5);opacity:.7;animation-duration:70s;animation-delay:-45s}
+@keyframes drift{to{translate:150vw 0}}
+.hill{position:absolute;border-radius:50%;background:#4d8a45}
+.hill.h1{left:-20%;top:38%;width:80%;height:22%;background:#4a8443}.hill.h2{right:-25%;top:40%;width:85%;height:20%;background:#5a9a4e}
+#crew{position:absolute;left:40px;right:40px;top:25%;width:calc(100% - 80px);height:27%;z-index:1}
+.bubble{position:absolute;top:22%;z-index:3;background:#fff;color:#2a2430;font-weight:700;font-size:13px;padding:5px 10px;border-radius:14px 14px 14px 2px;opacity:0;scale:.6;transition:opacity .15s,scale .15s;pointer-events:none}
+.bubble.on{opacity:1;scale:1}
+.rail{position:absolute;top:12px;display:flex;flex-direction:column;gap:10px;z-index:4}
+.rail.left{left:8px}.rail.right{right:8px}
+.railBtn{position:relative;width:58px;height:58px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
+  background:linear-gradient(#3a3648,#25232d);border:1px solid #5a5570;box-shadow:0 4px 0 #17161d,0 6px 12px rgba(0,0,0,.35);font-size:10px;font-weight:700;color:#f3eee4}
+.railBtn:active{translate:0 3px;box-shadow:0 1px 0 #17161d}
+.railBtn .ic{width:24px;height:24px}
+.railBtn.chest.ready{border-color:var(--gold);animation:pulse 1.2s infinite;color:var(--gold)}
+.resume{position:absolute;left:14px;right:14px;bottom:84px;z-index:4;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:18px;
+  background:linear-gradient(160deg,#3a2d4f,#24222c 70%);border:1px solid #c9962e;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.resume b{font-size:17px}.resume small{font-size:12.5px}.resume .tag{align-self:flex-start}
+.resume .primary{margin-top:6px}
+.modes{position:absolute;left:14px;right:14px;bottom:14px;z-index:4;display:flex;gap:8px}
+.modes button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;border-radius:14px;background:rgba(27,26,34,.88);border:1px solid #5a5570}
+.modes b{font-size:13px}.modes small{font-size:11px;color:var(--muted)}
+.backBtn{display:inline-flex;align-items:center;gap:4px;padding:6px 12px 6px 6px;margin:2px 0 4px;border-radius:999px;font-size:13px;font-weight:700}
+.backBtn .ic{width:18px;height:18px}

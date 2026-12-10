@@ -54,6 +54,8 @@ export interface MetaState {
   streak: { count: number; lastDay: string };
   /** Guardians brought into a level (RULES.loadoutSize of them). */
   loadout: TowerId[];
+  /** The last run played, so Home can offer to pick it up again. */
+  last: { mode: 'solo' | 'challenge'; map: MapId; coop: boolean; wave: number; won: boolean; stars: number } | null;
 }
 
 const perChar = (v: number) => Object.fromEntries(LOADOUT.map((k) => [k, v])) as Record<TowerId, number>;
@@ -63,7 +65,7 @@ export function newMeta(): MetaState {
     v: 1, candy: 0, rank: 0, frags: perChar(0), stars: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
-    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT],
+    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null,
   };
 }
 
@@ -255,6 +257,7 @@ export interface RunSummary {
 
 export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): RunSummary {
   touchDay(s, now);
+  s.last = { mode: run.mode, map: run.map, coop: !!run.coop, wave: run.wave, won: run.won, stars: run.stars };
   const reward = emptyReward();
   let newBest = false, place = 0, firstClear = false;
 

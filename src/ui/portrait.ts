@@ -32,18 +32,20 @@ export function paintPortraits(root: HTMLElement, clock: number): void {
 }
 
 /** Home banner: the whole crew bobbing in a row. */
-export function paintCrew(cv: HTMLCanvasElement, clock: number): void {
+export function paintCrew(cv: HTMLCanvasElement, clock: number, ids: TowerId[] = LOADOUT, hopAt = -9): void {
   const w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return;
   const ctx = prep(cv, w, h);
   // Bigger than the spacing so the crew overlaps a little, like a group photo.
-  const n = LOADOUT.length, step = w / (n + 0.4), cell = Math.min(step * 1.5, h * 0.62);
+  const n = Math.max(1, ids.length), step = w / (n + 0.4), cell = Math.min(step * 1.5, h * 0.62);
   const ox = (w - step * (n - 1) - cell) / 2, oy = h - cell * 1.12;
   ctx.save(); ctx.translate(ox, oy);
-  LOADOUT.forEach((id, i) => {
+  ids.forEach((id, i) => {
     const b = TOWERS[id];
+    // A tap makes them hop one after another.
+    const t = clock - hopAt - i * 0.07, hop = t > 0 && t < 0.5 ? Math.sin((t / 0.5) * Math.PI) * 0.45 : 0;
     drawMochi(ctx, { kind: 'guardian', id, el: b.el, color: b.color, aura: !!b.aura, lvl: 0, branch: null },
-      { cell, clock: clock + i * 0.37, x: (i * step) / cell, y: Math.abs(Math.sin(clock * 2 + i * 0.9)) * -0.08, angle: -0.6 });
+      { cell, clock: clock + i * 0.37, x: (i * step) / cell, y: Math.abs(Math.sin(clock * 2 + i * 0.9)) * -0.08 - hop, angle: -0.6, squash: hop > 0 ? -0.4 * hop : 0 });
   });
   ctx.restore();
 }
