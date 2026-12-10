@@ -52,8 +52,9 @@ export function startApp(): Game {
   }
 
   // ---------- screens ----------
-  function startRun(mode: Mode, map: MapId, coop = false) {
+  function startRun(mode: Mode, map: MapId, coop = false, stage = 1) {
     g.mode = mode;
+    g.stage = stage;
     g.coop = coop;
     g.loadout = [...meta.loadout];
     $('game').classList.toggle('coop', coop); $('gold2Stat').hidden = !coop;
@@ -67,7 +68,7 @@ export function startApp(): Game {
     $('end').classList.remove('show'); $('perk').classList.remove('show'); $('pvDetail').classList.remove('on');
     $('waveMax').textContent = String(g.maxWaves);
     resize(); renderAll();
-    toast(coop ? 'Pink side: Player 1 · Blue side: Player 2' : mode === 'challenge' ? 'How deep can you go?' : g.map.def.name);
+    toast(coop ? 'Pink side: Player 1 · Blue side: Player 2' : mode === 'challenge' ? 'How deep can you go?' : `Stage ${stage} · ${g.theme.name}`);
   }
   function toMenu(tab?: 'home' | 'rewards') {
     playing = false;
@@ -256,7 +257,7 @@ export function startApp(): Game {
     if (recorded) return;
     recorded = true;
     const waves = g.cleared;
-    const sum = recordRun(meta, { mode: g.mode, map: g.mapKey, wave: waves, won: g.won, stars: g.stars, kills: g.kills, used: [...g.used], coop: g.coop }, Date.now(), metaRng);
+    const sum = recordRun(meta, { mode: g.mode, map: g.mapKey, wave: waves, won: g.won, stars: g.stars, kills: g.kills, used: [...g.used], coop: g.coop, stage: g.stage }, Date.now(), metaRng);
     save();
     const ribbon = $('endRibbon');
     ribbon.textContent = sum.newBest ? 'New best!' : sum.firstClear ? 'First clear!' : '';
@@ -320,7 +321,7 @@ export function startApp(): Game {
   $('closeHelp').addEventListener('click', () => $('help').classList.remove('show'));
   $('preview').addEventListener('click', () => $('pvDetail').classList.toggle('on'));
   $('collectBtn').addEventListener('click', () => toMenu('home'));
-  $('againBtn').addEventListener('click', () => startRun(g.mode, g.mapKey, g.coop));
+  $('againBtn').addEventListener('click', () => startRun(g.mode, g.mapKey, g.coop, g.stage));
   new ResizeObserver(resize).observe($('wrap'));
 
   // ---------- loop ----------

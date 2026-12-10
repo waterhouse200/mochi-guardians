@@ -24,6 +24,7 @@ export function loadMeta(store: Store): MetaState {
       quests: { ...base.quests, ...data.quests },
       streak: { ...base.streak, ...data.streak },
       loadout: cleanLoadout(data.loadout),
+      stages: Array.isArray(data.stages) ? data.stages.filter((n) => typeof n === 'number') : [],
     };
   } catch {
     return base;

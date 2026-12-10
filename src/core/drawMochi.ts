@@ -42,6 +42,8 @@ export interface MochiState {
   y: number;
   squash?: number;
   angle?: number;
+  /** Guardian: leave out the level bars (menus). */
+  bare?: boolean;
   /** Hero: ability is ready. */
   ready?: boolean;
   /** Enemy: colour of the shield ring. */
@@ -613,6 +615,7 @@ function drawGuardian(ctx: Ctx, u: GuardianUnit, s: MochiState) {
     ctx.fillStyle = '#ffd27a';
     ctx.beginPath(); ctx.moveTo(cx - r * 0.95, cy - r * 1.5); ctx.lineTo(cx - r * 0.15, cy - r * 1.25 + Math.sin(clock * 5) * r * 0.08); ctx.lineTo(cx - r * 0.95, cy - r * 1.0); ctx.closePath(); ctx.fill();
   }
+  if (s.bare) return;
   // Five bars under the guardian, one lit per level.
   const n = 5, bw = cell * 0.12, gap = cell * 0.03, bh = cell * 0.07, x0 = cx - (n * bw + (n - 1) * gap) / 2, by = ty + cell - bh - 2;
   for (let i = 0; i < n; i++) {

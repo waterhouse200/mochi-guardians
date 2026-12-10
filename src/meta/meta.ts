@@ -30,6 +30,8 @@ export interface RunResult {
   kills: number;
   used: TowerId[];
   coop?: boolean;
+  /** Journey stage played (solo). */
+  stage?: number;
 }
 
 export interface MetaState {
@@ -56,6 +58,8 @@ export interface MetaState {
   loadout: TowerId[];
   /** The last run played, so Home can offer to pick it up again. */
   last: { mode: 'solo' | 'challenge'; map: MapId; coop: boolean; wave: number; won: boolean; stars: number } | null;
+  /** Journey: best stars per cleared stage, in order. The next stage to play is `stages.length + 1`. */
+  stages: number[];
 }
 
 const perChar = (v: number) => Object.fromEntries(LOADOUT.map((k) => [k, v])) as Record<TowerId, number>;
@@ -65,7 +69,7 @@ export function newMeta(): MetaState {
     v: 1, candy: 0, rank: 0, frags: perChar(0), stars: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
-    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null,
+    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null, stages: [],
   };
 }
 
@@ -265,7 +269,15 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
   s.quests.kills += run.kills;
 
   if (run.mode === 'solo') {
-    if (run.won) {
+    if (run.won && run.stage && !run.coop) {
+      if (run.stage <= s.stages.length + 1) {
+        const prev = s.stages[run.stage - 1];
+        firstClear = prev === undefined;
+        const full = META.solo.base + META.solo.perStar * run.stars;
+        reward.candy += firstClear ? full : Math.round(full * META.solo.replay);
+        if (prev === undefined || run.stars > prev) { s.stages[run.stage - 1] = run.stars; newBest = !firstClear; }
+      }
+    } else if (run.won) {
       const prev = s.solo[run.map];
       firstClear = prev === undefined;
       const full = META.solo.base + META.solo.perStar * run.stars;

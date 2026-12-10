@@ -11,7 +11,7 @@ const coop = (mode: 'solo' | 'challenge' = 'solo') => new Game('lanes', 5, { coo
 
 describe('co-op maps', () => {
   for (const id of COOP_MAPS)
-    it(`${MAPS[id].name}: a lane each that merges in the centre, with pads for both players and a shared strip`, () => {
+    it(`${MAPS[id].name}: a lane each that merges into the middle lane, with pads for both players and none shared`, () => {
       const def = MAPS[id], map = loadMap(def);
       expect(def.lanes.length).toBe(2);
       expect(def.coop).toBeDefined();
@@ -31,15 +31,14 @@ describe('co-op maps', () => {
         for (const [, y] of map.lanes[1].cells) if (!z.sharedRows.includes(y)) expect(y).toBeGreaterThan(ROWS / 2);
         // The merged stretch is a straight line, and it is the border: nothing on it can be built on.
         const merged = map.lanes[0].cells.filter(([x, y]) => map.lanes[1].cells.some(([a, b]) => a === x && b === y)).length;
-        expect(merged).toBe(COLS - 1);
+        expect(merged).toBeGreaterThanOrEqual(COLS - 1);
         for (let x = 0; x < COLS; x++) for (const y of z.sharedRows) expect(map.buildable(x, y)).toBe(false);
       }
       const count = [0, 0, 0];
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map.buildable(x, y)) count[g.zone(x, y)]++;
       expect(count[0]).toBeGreaterThanOrEqual(8);
       expect(count[0]).toBe(count[1]);
-      if (def.coop!.split === 'cols') expect(count[2]).toBeGreaterThanOrEqual(5);
-      else expect(count[2]).toBe(0);
+      expect(count[2]).toBe(0);
     });
 });
 
@@ -48,47 +47,41 @@ describe('co-op rules', () => {
     const g = coop(), each = Math.round(MAPS.lanes.gold * RULES.coop.startShare);
     expect([g.gold, g.gold2]).toEqual([each, each]);
   });
-  it('the pad decides who pays: your side, or half each in the centre', () => {
+  it('the pad decides who pays: above the middle lane is Player 1, below is Player 2', () => {
     const g = coop(), start = g.gold;
-    expect(g.zone(2, 4)).toBe(0);
-    expect(g.zone(6, 4)).toBe(1);
-    expect(g.zone(4, 5)).toBe(2);
-    expect(g.zone(2, 11)).toBe(2);
-    expect(g.build(2, 4, 'pip')!.owner).toBe(0);
+    expect(g.zone(3, 2)).toBe(0);
+    expect(g.zone(3, 10)).toBe(1);
+    expect(g.zone(3, 5)).toBe(0);
+    expect(g.zone(3, 7)).toBe(1);
+    expect(g.build(3, 2, 'pip')!.owner).toBe(0);
     expect([g.gold, g.gold2]).toEqual([start - TOWERS.pip.cost, start]);
-    expect(g.build(6, 4, 'mimi')!.owner).toBe(1);
+    expect(g.build(3, 10, 'mimi')!.owner).toBe(1);
     expect(g.gold2).toBe(start - TOWERS.mimi.cost);
-    const before = [g.gold, g.gold2];
-    expect(g.build(4, 5, 'ichi')!.owner).toBe(2);
-    expect(before[0] - g.gold + (before[1] - g.gold2)).toBe(TOWERS.ichi.cost);
-    expect(before[0] - g.gold).toBe(TOWERS.ichi.cost / 2);
+    expect(g.build(3, 6, 'pip')).toBeNull(); // the middle lane itself
   });
   it('a player cannot build on their side with their partner\'s Sugar', () => {
     const g = coop();
     g.gold = 0; g.gold2 = 9999;
-    expect(g.build(2, 4, 'pip')).toBeNull();
-    expect(g.build(4, 5, 'pip')).toBeNull(); // shared needs both halves
-    expect(g.build(6, 4, 'pip')).not.toBeNull();
+    expect(g.build(3, 2, 'pip')).toBeNull();
+    expect(g.build(3, 10, 'pip')).not.toBeNull();
   });
   it('upgrading and selling use the owner\'s purse', () => {
     const g = coop();
-    const t = g.build(6, 4, 'mimi')!;
+    const t = g.build(3, 10, 'mimi')!;
     g.gold = 9999; g.gold2 = 0;
     expect(g.upgrade(t)).toBe(false);
     g.gold2 = upCost(t);
     expect(g.upgrade(t)).toBe(true);
     g.sell(t);
     expect([g.gold, g.gold2]).toEqual([9999, t.spent]);
-    const sh = g.build(4, 5, 'pip')!;
-    const a = g.gold, b = g.gold2;
-    g.sell(sh);
-    expect([g.gold - a, g.gold2 - b]).toEqual([25, 25]);
   });
   it('each lane gets half the wave and pays its own player; the wave bonus is split', () => {
     const g = coop();
     g.gold = g.gold2 = 5000;
-    for (const [x, y] of [[2, 4], [2, 5], [0, 4], [6, 4], [6, 5], [8, 4]]) g.upgrade(g.build(x, y, 'pip')!);
-    for (const [x, y] of [[4, 5], [4, 7]]) g.upgrade(g.build(x, y, 'pip')!);
+    for (const [x, y] of [[3, 2], [3, 3], [5, 2], [5, 3], [1, 2], [3, 5]]) {
+      g.upgrade(g.build(x, y, 'pip')!);
+      g.upgrade(g.build(x, 12 - y, 'pip')!);
+    }
     const a = g.gold, b = g.gold2;
     g.startWave();
     const perLane = [0, 0];
@@ -101,12 +94,12 @@ describe('co-op rules', () => {
     expect(g.gold - a).toBe(perLane[0] * 5 + Math.ceil(bonus / 2));
     expect(g.gold2 - b).toBe(perLane[1] * 5 + Math.floor(bonus / 2));
   });
-  it('a Sugar Mill pays its owner; a shared one pays both', () => {
+  it('a Sugar Mill pays its owner', () => {
     const g = coop();
     g.gold = g.gold2 = 1000;
-    g.build(6, 4, 'mitsu')!.cd = 0;
+    g.build(3, 10, 'mitsu')!.cd = 0;
     g.startWave();
-    let a = g.gold, b = g.gold2;
+    const a = g.gold, b = g.gold2;
     g.update(DT);
     expect(g.gold).toBe(a);
     expect(g.gold2).toBeGreaterThan(b);

@@ -9,11 +9,11 @@ import { auraOf, stats, type TowerInst } from './towers';
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
 
-function drawTree(ctx: Ctx, x: number, y: number, cell: number) {
+function drawTree(ctx: Ctx, x: number, y: number, cell: number, crown: [string, string] = ['#2f6b3a', '#3f8a4a']) {
   const cx = x * cell + cell / 2, cy = y * cell + cell / 2;
   ctx.fillStyle = '#5a3b22'; ctx.fillRect(cx - cell * 0.06, cy, cell * 0.12, cell * 0.3);
-  ctx.fillStyle = '#2f6b3a'; ctx.beginPath(); ctx.arc(cx, cy - cell * 0.05, cell * 0.3, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#3f8a4a'; ctx.beginPath(); ctx.arc(cx - cell * 0.1, cy - cell * 0.15, cell * 0.2, 0, TAU); ctx.fill();
+  ctx.fillStyle = crown[0]; ctx.beginPath(); ctx.arc(cx, cy - cell * 0.05, cell * 0.3, 0, TAU); ctx.fill();
+  ctx.fillStyle = crown[1]; ctx.beginPath(); ctx.arc(cx - cell * 0.1, cy - cell * 0.15, cell * 0.2, 0, TAU); ctx.fill();
 }
 
 function drawRock(ctx: Ctx, x: number, y: number, cell: number) {
@@ -143,25 +143,26 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
   ctx.clearRect(0, 0, view.w, view.h);
 
   // Grass continues past the board so the field fills the whole screen.
+  const th = g.theme;
   const mx = Math.ceil(ox / cell), my = Math.ceil(oy / cell);
   ctx.save();
   ctx.translate(ox, oy);
   for (let y = -my; y < ROWS + my; y++)
     for (let x = -mx; x < COLS + mx; x++) {
       if (x >= 0 && x < COLS && y >= 0 && y < ROWS) continue;
-      ctx.fillStyle = (x + y) % 2 ? '#3f6634' : '#446d38';
+      ctx.fillStyle = th.rim[(x + y) & 1 ? 0 : 1];
       ctx.fillRect(x * cell - 0.5, y * cell - 0.5, cell + 1, cell + 1);
     }
 
   for (let y = 0; y < ROWS; y++)
     for (let x = 0; x < COLS; x++) {
       const k = map.tileKind(x, y);
-      ctx.fillStyle = k === 'path' ? ((x + y) % 2 ? '#8a7558' : '#927c5e') : ((x + y) % 2 ? '#4f7a3f' : '#558444');
+      ctx.fillStyle = (k === 'path' ? th.path : th.grass)[(x + y) & 1 ? 0 : 1];
       ctx.fillRect(x * cell - 0.5, y * cell - 0.5, cell + 1, cell + 1);
       if (k === 'pad') {
         ctx.fillStyle = 'rgba(0,0,0,.08)';
         ctx.beginPath(); ctx.ellipse(x * cell + cell / 2, y * cell + cell * 0.62, cell * 0.36, cell * 0.22, 0, 0, TAU); ctx.fill();
-      } else if (k === 'tree') drawTree(ctx, x, y, cell);
+      } else if (k === 'tree') drawTree(ctx, x, y, cell, th.tree);
       else if (k === 'rock') drawRock(ctx, x, y, cell);
     }
 

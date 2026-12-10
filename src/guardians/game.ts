@@ -12,6 +12,8 @@ import { loadMap, type LoadedMap } from './map';
 import { applyAuras, branchOf, canTarget, stats, upCost, type BranchKey, type Stats, type TowerInst, type Owner } from './towers';
 import type { WaveDef } from '../data/waves';
 import { challengeHp, challengeWave, forgeCost, rollPerks } from './challenge';
+import { stageHp, stageWave } from './stages';
+import { STAGES, THEMES, stageInfo, type Theme } from '../data/stages';
 import { buildQueue, heavyLane, soloWave, type QueueItem } from './waves';
 
 export interface EnemyInst extends Enemy {
@@ -96,6 +98,8 @@ export class Game {
   mode: Mode;
   meta: MetaBonus;
   level = 1;
+  /** Journey stage (1..100). Solo only; picks the waves, the world's look and the extra HP. */
+  stage = 1;
   tier: Tier = 'easy';
   mods: Mods = freshMods();
   /** Sugar Forge level (Challenge only). */
@@ -167,6 +171,7 @@ export class Game {
     this.mapKey = mapKey;
     this.map = loadMap(MAPS[mapKey]);
     this.gold = this.map.def.gold; this.gold2 = 0; this.oddTo = 0;
+    if (this.mode === 'solo' && !this.coop) this.gold += Math.round(STAGES.sugarPerStage * (this.stage - 1));
     if (this.coop) this.gold = this.gold2 = Math.round(this.map.def.gold * RULES.coop.startShare);
     this.jars = RULES.jars;
     this.wave = 0; this.phase = 'build'; this.countdown = -1;
@@ -192,7 +197,7 @@ export class Game {
   }
 
   waveDef(n: number): WaveDef {
-    return this.mode === 'challenge' ? challengeWave(n) : soloWave(n);
+    return this.mode === 'challenge' ? challengeWave(n) : this.coop ? soloWave(n) : stageWave(this.stage, n);
   }
 
   /** Tower stats with every bonus applied: aura, meta rank, character stars, perks, forge. */
@@ -208,6 +213,11 @@ export class Game {
 
   purse(p: 0 | 1): number {
     return p === 1 && this.coop ? this.gold2 : this.gold;
+  }
+
+  /** The world the board is drawn in. */
+  get theme(): Theme {
+    return this.mode === 'solo' && !this.coop ? stageInfo(this.stage).theme : THEMES[0];
   }
 
   /** Co-op: whose ground a tile is. Player 1 has the left (or top), Player 2 the right (or bottom); the centre and the merged stretch are shared. */
@@ -314,7 +324,7 @@ export class Game {
     this.gap = Math.max(RULES.spawnGap.min, RULES.spawnGap.base - this.wave * RULES.spawnGap.perWave);
     this.hpMul = this.mode === 'challenge'
       ? challengeHp(this.wave)
-      : Math.pow(RULES.hpPerWave, this.wave - 1) * Math.pow(RULES.hpPerLevel, this.level - 1) * RULES.tierHp[this.tier];
+      : Math.pow(RULES.hpPerWave, this.wave - 1) * Math.pow(RULES.hpPerLevel, this.level - 1) * RULES.tierHp[this.tier] * (this.coop ? 1 : stageHp(this.stage));
     this.spawnT = 0;
     this.phase = 'wave';
     this.onChange();

@@ -192,3 +192,16 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - That lane is the border. Player 1 owns every row above it, Player 2 every row below. There is no shared ground on this map; the one free tile on the row holds a tree.
 - Rows 4–5 (Player 1) and 7–8 (Player 2) still reach both the player's own lane and the merged lane.
 - Each lane is 25 tiles. Not retuned; needs a hand playtest.
+
+## 2026-12-11 — Journey of 100 stages, Twin Lanes split, home and style pass
+
+**Changed** (owner direction: a level map of steps 1 to 100 where mazes repeat but the environment, theme and enemies change; Twin Lanes top and bottom like Twin Bridges; no level bars on the home screen; mochi walking about on the home screen; nicer top bar and backgrounds; clearer wording than "Need 10 more"; tidy the in-level build bar)
+- Journey: 100 stages in 10 worlds of 10 (`src/data/stages.ts`). The four solo mazes rotate; each world has its own board colours, favoured elements and boss. Stage 1 is still the hand-made Level 1. Clearing a stage opens the next; stars are kept per stage. This replaces the old per-map Solo list.
+- Stage waves are generated (`src/guardians/stages.ts`): two types at most, bounty on wave 4, Lost Puff on 5, air raid on 7, world boss on 10, 75% of waves from the world's elements.
+- First-pass numbers, in the table: +2% enemy HP per stage, wave size +0.03 per stage (cap 30), +4 starting Sugar per stage.
+- Scripted bot with no meta upgrades: 3 stars on stages 2, 5 and 10; 1 star on 35; loses on wave 10 at stage 20, wave 9 at 50, wave 6 at 75, wave 7 at 100. Needs hand playtesting; later stages are meant to need upgrades.
+- Twin Lanes: Player 1 zigzags across the top, Player 2 across the bottom, meeting in one straight lane along the middle, which is the border. No map has shared ground now; the shared-guardian code is still there but unused.
+- Home: the team strolls and jumps around the hill in the current world's colours, without level bars. The middle card is the journey: five steps around the current stage and one Play button. Challenge and Co-op sit below.
+- New Stage Map page with all 100 steps. One top bar everywhere (game name on Home; Home button and page name on pages). Framed column and softer backdrop on wide screens.
+- Mochi page: "Collect N more fragments to upgrade X to N★" instead of "Need N more".
+- In-level panel is centred at phone width so build cards no longer stretch or clip on a wide screen.

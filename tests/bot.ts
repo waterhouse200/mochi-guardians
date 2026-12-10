@@ -20,8 +20,9 @@ function bestPad(g: Game, range: number): [number, number] | null {
   return best;
 }
 
-export function botPlay(mapKey: MapId, seed: number, mode: Mode = 'solo'): Game {
+export function botPlay(mapKey: MapId, seed: number, mode: Mode = 'solo', stage = 1): Game {
   const g = new Game(mapKey, seed, { mode, hero: 'momo' });
+  if (stage !== 1) { g.stage = stage; g.reset(mapKey); }
   let next = 0;
   const spend = () => {
     for (let guard = 0; guard < 50; guard++) {

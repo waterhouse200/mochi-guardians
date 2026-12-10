@@ -57,16 +57,16 @@ export const MAPS: Record<MapId, MapDef> = {
     lanes: [[[0, 3], [7, 3], [7, 9], [0, 9]]],
     pads: [[2, 2], [5, 2], [8, 4], [8, 8], [3, 5], [5, 5], [3, 7], [5, 7], [2, 10], [5, 10]],
   },
-  // Co-op: one winding lane each, a shared centre strip between them, merging for the last stretch.
+  // Co-op: Player 1 zigzags across the top, Player 2 across the bottom, and the two meet in one straight lane
+  // along row 6. That lane is the border; nobody builds across it. Rows 5 and 7 reach both a player's lane and the merged one.
   lanes: {
     id: 'lanes', name: 'Twin Lanes', gold: 240,
     lanes: [
-      [[0, 1], [3, 1], [3, 3], [1, 3], [1, 6], [3, 6], [3, 9], [4, 9], [4, 12]],
-      [[8, 1], [5, 1], [5, 3], [7, 3], [7, 6], [5, 6], [5, 9], [4, 9], [4, 12]],
+      [[8, 1], [6, 1], [6, 4], [4, 4], [4, 1], [2, 1], [2, 4], [0, 4], [0, 6], [8, 6]],
+      [[8, 11], [6, 11], [6, 8], [4, 8], [4, 11], [2, 11], [2, 8], [0, 8], [0, 6], [8, 6]],
     ],
-    trees: [[0, 12], [8, 12], [0, 8], [8, 8]],
-    rocks: [[4, 0]],
-    coop: { split: 'cols', sharedCols: [4], sharedFromRow: 10 },
+    trees: [[8, 3], [8, 9], [0, 0], [0, 12]],
+    coop: { split: 'rows', sharedRows: [6] },
   },
 };
 

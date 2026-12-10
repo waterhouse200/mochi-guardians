@@ -1,0 +1,64 @@
+// The journey: 100 stages in 10 worlds. A stage is 10 waves on one maze, in one world's look, against that world's Spoiled.
+// Mazes repeat; what changes from world to world is the environment, the enemy mix and the boss.
+import type { Element } from './elements';
+import type { EnemyId } from './enemies';
+import { MAP_ORDER, type MapId } from './maps';
+
+export interface Theme {
+  id: string;
+  name: string;
+  /** Checkerboard pairs: buildable ground, lane, and the field around the board. */
+  grass: [string, string];
+  path: [string, string];
+  rim: [string, string];
+  /** Tree crown: shade and light. */
+  tree: [string, string];
+  /** Menu sky for this world, top to horizon. */
+  sky: [string, string];
+  /** Elements this world's Spoiled favour. */
+  els: Element[];
+  boss: EnemyId;
+}
+
+export const THEMES: Theme[] = [
+  { id: 'meadow', name: 'Snack Meadow', grass: ['#4f7a3f', '#558444'], path: ['#8a7558', '#927c5e'], rim: ['#3f6634', '#446d38'], tree: ['#2f6b3a', '#3f8a4a'], sky: ['#4f86bd', '#a5d2ea'], els: ['neutral', 'wood'], boss: 'glutton' },
+  { id: 'shore', name: 'Sugar Shore', grass: ['#cdb57c', '#d6bf88'], path: ['#a37f56', '#ab875e'], rim: ['#4a9db5', '#52a7bf'], tree: ['#2f8a5a', '#55ab72'], sky: ['#3fa0c8', '#c2ecf2'], els: ['water', 'neutral'], boss: 'slurp' },
+  { id: 'grove', name: 'Matcha Grove', grass: ['#3f6b45', '#467550'], path: ['#6b5a45', '#74624c'], rim: ['#2c4f36', '#31563b'], tree: ['#1f5a35', '#2f7a48'], sky: ['#3d7a6a', '#b4dcb8'], els: ['wood', 'earth'], boss: 'gourd' },
+  { id: 'oven', name: 'Ember Oven', grass: ['#6b4a3a', '#735242'], path: ['#3a2f33', '#42363a'], rim: ['#4a3028', '#52362e'], tree: ['#a8452a', '#d8703a'], sky: ['#8a3a2f', '#f0a45a'], els: ['fire', 'earth'], boss: 'scorch' },
+  { id: 'peak', name: 'Frosted Peak', grass: ['#c4d8e4', '#d0e2ec'], path: ['#8696ac', '#8fa0b5'], rim: ['#a4bdcf', '#aec6d7'], tree: ['#3f7486', '#6398a8'], sky: ['#6d93c4', '#e4f1f8'], els: ['water', 'neutral'], boss: 'slurp' },
+  { id: 'quarry', name: 'Rock Cake Quarry', grass: ['#8a8474', '#928c7c'], path: ['#5e5648', '#665e50'], rim: ['#6e695c', '#767164'], tree: ['#566a48', '#72865c'], sky: ['#7a7f8c', '#d8d2c2'], els: ['earth', 'neutral'], boss: 'colossus' },
+  { id: 'market', name: 'Moonlit Market', grass: ['#3a4468', '#404a70'], path: ['#6a6488', '#726c90'], rim: ['#2a3254', '#2f375a'], tree: ['#2a4a6a', '#3a6088'], sky: ['#1c2350', '#6a5a9a'], els: ['neutral', 'fire'], boss: 'kite' },
+  { id: 'marsh', name: 'Mouldy Marsh', grass: ['#56683a', '#5e7040'], path: ['#4a5a52', '#52625a'], rim: ['#40502e', '#475734'], tree: ['#3a5a2a', '#55783a'], sky: ['#4a6a52', '#c2d49a'], els: ['wood', 'water'], boss: 'gourd' },
+  { id: 'cloud', name: 'Candy Cloud', grass: ['#e3a6c1', '#eab1ca'], path: ['#f0dfba', '#f5e7ca'], rim: ['#c588ad', '#ce92b6'], tree: ['#8364c4', '#a384dc'], sky: ['#b47ad0', '#ffd6e6'], els: ['neutral', 'water', 'fire'], boss: 'kite' },
+  { id: 'core', name: 'Spoiled Core', grass: ['#4a2f52', '#52355a'], path: ['#2a2030', '#32263a'], rim: ['#38223f', '#3f2847'], tree: ['#8a2a4a', '#b8406a'], sky: ['#2a1438', '#a03a6a'], els: ['neutral', 'wood', 'water', 'fire', 'earth'], boss: 'glutton' },
+];
+
+export const STAGES = {
+  count: 100,
+  perWorld: 10,
+  /** Mazes in rotation. */
+  mazes: MAP_ORDER,
+  seed: 20261211,
+  /** Enemy HP grows by this much per stage on top of the per-wave growth. First-pass value. */
+  hpPerStage: 0.02,
+  /** Extra starting Sugar per stage, so later stages open with more than one guardian. */
+  sugarPerStage: 4,
+  /** Wave size in the Challenge's weight units: base + perWave·wave + perStage·stage, capped. */
+  budget: { base: 7, perWave: 1.8, perStage: 0.03, max: 30 },
+  /** Enemy types unlock as in the Challenge, at "wave" = stage × this + wave. */
+  unlockPerStage: 2,
+  /** How often a wave ignores the world's favoured elements. */
+  offTheme: 0.25,
+  bountyAt: 4,
+  puffAt: 5,
+  airRaidAt: 7,
+  bossAt: 10,
+  escortShare: 0.6,
+} as const;
+
+export interface StageInfo { n: number; world: number; theme: Theme; map: MapId }
+
+export function stageInfo(n: number): StageInfo {
+  const world = Math.floor((n - 1) / STAGES.perWorld);
+  return { n, world, theme: THEMES[world % THEMES.length], map: STAGES.mazes[(n - 1) % STAGES.mazes.length] };
+}

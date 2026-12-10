@@ -1,11 +1,12 @@
 // Menu: Mochi · Upgrades · Home · Chart · Rewards, plus the pre-run sheet and the reward pop-up.
 import type { Rng } from '../core/rng';
-import { CHALLENGE } from '../data/challenge';
 import { EL_COLOR, GLYPH } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
 import { COOP_MAPS, MAPS, MAP_ORDER, type MapId } from '../data/maps';
 import { META } from '../data/meta';
 import { RULES } from '../data/rules';
+import { STAGES, THEMES, stageInfo } from '../data/stages';
+import { stageWave } from '../guardians/stages';
 import { HEROES } from '../data/heroes';
 import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
 import { challengeWave } from '../guardians/challenge';
@@ -16,16 +17,16 @@ import {
   fragNeed, milestoneReady, openChest, questReady, rankCost, toggleLoadout, upgradeChar, type MetaState, type Reward,
 } from '../meta/meta';
 import { IC } from './icons';
-import { paintCrew, paintMiniMap, paintPortraits, portraitHtml } from './portrait';
+import { paintMiniMap, paintPortraits, paintVillage, portraitHtml } from './portrait';
 
-type Tab = 'mochi' | 'upgrades' | 'home' | 'chart' | 'rewards';
+type Tab = 'mochi' | 'upgrades' | 'home' | 'chart' | 'rewards' | 'stages';
 
 export interface MenuDeps {
   state: MetaState;
   rng: Rng;
   now: () => number;
   save: () => void;
-  onPlay: (mode: Mode, map: MapId, coop: boolean) => void;
+  onPlay: (mode: Mode, map: MapId, coop: boolean, stage: number) => void;
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -52,7 +53,7 @@ export function rewardHtml(r: Reward): string {
 export function createMenu(d: MenuDeps) {
   const s = d.state;
   let tab: Tab = 'home';
-  let sheetMode: Mode = 'challenge', sheetMap: MapId = 'meadow', sheetCoop = false;
+  let sheetMode: Mode = 'challenge', sheetMap: MapId = 'meadow', sheetCoop = false, sheetStage = 1;
   let clock = 0, raf = 0, last = 0, visible = false, lastSecond = -1;
 
 
@@ -61,37 +62,37 @@ export function createMenu(d: MenuDeps) {
     const ms = Math.max(0, s.chestAt - d.now()), h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000), sec = Math.floor((ms % 60000) / 1000);
     return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(sec).padStart(2, '0')}s`;
   }
-  function nextTier() {
-    return META.tiers.find((t) => t.wave > s.bestWave) ?? null;
-  }
   function upgradable(): number {
     return LOADOUT.filter((k) => { const n = fragNeed(s, k); return n !== null && s.frags[k] >= n; }).length;
   }
 
-  const LINES = ["Let's go!", 'Snack time!', 'We got this!', 'One more run?', 'Guard the jars!', 'Squish them!'];
+  const LINES = ["Let's go!", 'Snack time!', 'We got this!', 'One more run?', 'Guard the jars!', 'Squish them!', 'Wheee!', 'Tag, you are it!'];
   let hopAt = -9, bubbleUntil = 0;
 
   function railBtn(id: Tab, label: string, icon: string, dot: boolean): string {
     return `<button class="railBtn" data-tab="${id}">${icon}<span>${label}</span>${dot ? '<i class="ndot on"></i>' : ''}</button>`;
   }
 
-  /** Home: the team in the village, menus down both sides, and the last run in the middle. */
+  /** The stage to play next (the last one once everything is cleared). */
+  const curStage = () => Math.min(STAGES.count, s.stages.length + 1);
+  const elGlyphs = (els: readonly (keyof typeof GLYPH)[]) => els.map((e) => `<i style="color:${EL_COLOR[e]}">${GLYPH[e]}</i>`).join(' ');
+
+  /** One step on the journey: a cleared stage shows its stars, the current one glows, later ones are locked. */
+  function step(n: number): string {
+    const cur = curStage(), stars = s.stages[n - 1], open = n <= cur;
+    const cls = stars !== undefined ? 'done' : n === cur ? 'cur' : 'lock';
+    return `<button class="step ${cls}${n === cur ? ' here' : ''}" data-act="stage" data-n="${n}" ${open ? '' : 'disabled'}>
+      <b>${open ? n : IC.lock}</b>${stars !== undefined ? `<small>${'★'.repeat(stars)}</small>` : n % STAGES.perWorld === 0 ? '<small>Boss</small>' : ''}</button>`;
+  }
+
+  /** Home: the team playing in the current world, menus down both sides, and the journey in the middle. */
   function home(): string {
-    const now = d.now(), ready = chestReady(s, now), tier = nextTier(), L = s.last, claim = claimableCount(s, now);
-    const soloStars = MAP_ORDER.reduce((a, k) => a + (s.solo[k] ?? 0), 0);
-    const goal = tier ? tier.wave : CHALLENGE.waves;
-    let title = 'Start here', sub = 'Level 1 on Meadow: 10 waves to learn the ropes.', btn = 'Play', bar = '';
-    if (L) {
-      title = `${L.coop ? 'Co-op · ' : ''}${L.mode === 'challenge' ? '200-Wave Challenge' : 'Level 1'} · ${MAPS[L.map].name}`;
-      btn = 'Continue';
-      if (L.mode === 'challenge') {
-        sub = `Last run reached wave ${L.wave}. Best: wave ${s.bestWave}.`;
-        bar = `<div class="bar"><i style="width:${Math.min(100, (s.bestWave / goal) * 100)}%"></i></div><small class="muted">${tier ? `${tier.name} tier at wave ${tier.wave}` : 'All tiers reached'}</small>`;
-      } else sub = L.won ? `Cleared with ${'★'.repeat(L.stars)}. Go for 3 stars, or try the next map.` : `You fell on wave ${L.wave + 1} of ${RULES.wavesPerLevel}. Try again?`;
-    }
+    const now = d.now(), ready = chestReady(s, now), claim = claimableCount(s, now);
+    const cur = curStage(), info = stageInfo(cur), th = info.theme, doneAll = s.stages.length >= STAGES.count;
+    const from = Math.max(1, Math.min(STAGES.count - 4, cur - 2));
     return `
-      <div class="scene" data-act="hop">
-        <i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="hill h1"></i><i class="hill h2"></i>
+      <div class="scene" data-act="hop" style="--s1:${th.sky[0]};--s2:${th.sky[1]};--g1:${th.grass[1]};--g2:${th.rim[0]}">
+        <i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="hill h1"></i><i class="hill h2"></i>
         <div class="rail left">
           ${railBtn('mochi', 'Mochi', IC.mochi, upgradable() > 0)}
           ${railBtn('upgrades', 'Upgrades', IC.up, (rankCost(s) ?? Infinity) <= s.candy)}
@@ -103,19 +104,32 @@ export function createMenu(d: MenuDeps) {
         </div>
         <div class="bubble" id="bubble"></div>
         <canvas id="crew"></canvas>
-        <div class="resume">
-          <small class="tag gold">${L ? 'Where you left off' : 'New here?'}</small>
-          <b>${title}</b>
-          <small>${sub}</small>
-          ${bar}
-          <button class="primary xl" data-act="resume">${btn}</button>
+        <div class="journey">
+          <div class="row between"><small class="tag gold">World ${info.world + 1} · ${th.name}</small><button class="linkBtn" data-tab="stages">All 100 stages ›</button></div>
+          <div class="steps">${Array.from({ length: 5 }, (_, i) => step(from + i)).join('<i class="link"></i>')}</div>
+          <b>Stage ${cur} · ${MAPS[info.map].name}</b>
+          <small>${doneAll ? 'Every stage cleared. Replay any stage for more stars.' : `10 waves · Spoiled here: ${elGlyphs(th.els)} · Boss: ${ENEMIES[th.boss].name}`}</small>
+          <button class="primary xl" data-act="stage" data-n="${cur}">Play stage ${cur}</button>
         </div>
         <div class="modes">
-          <button data-act="play" data-mode="challenge"><b>Challenge</b><small>Best wave ${s.bestWave}</small></button>
-          <button data-act="play" data-mode="solo"><b>Solo</b><small>★ ${soloStars}/12</small></button>
+          <button data-act="play" data-mode="challenge"><b>200-Wave Challenge</b><small>Best wave ${s.bestWave}</small></button>
           <button data-act="play" data-mode="challenge" data-coop="1"><b>Co-op</b><small><span class="pp p1">P1</span>+<span class="pp p2">P2</span></small></button>
         </div>
       </div>`;
+  }
+
+  /** The whole journey: ten worlds of ten stages, each world in its own colours. */
+  function stages(): string {
+    const cur = curStage();
+    return THEMES.map((th, w) => {
+      const first = w * STAGES.perWorld + 1, got = s.stages.slice(first - 1, first - 1 + STAGES.perWorld).reduce((a, b) => a + b, 0);
+      const open = first <= cur;
+      return `<section class="world ${open ? '' : 'shut'}" id="world-${w}" style="--s1:${th.sky[0]};--s2:${th.sky[1]};--g:${th.grass[0]};--p:${th.path[1]}">
+        <div class="row between"><b>World ${w + 1} · ${th.name}</b><small>★ ${got}/${STAGES.perWorld * 3}</small></div>
+        <small>Spoiled here: ${elGlyphs(th.els)} · Boss: ${ENEMIES[th.boss].name}</small>
+        <div class="trail">${Array.from({ length: STAGES.perWorld }, (_, i) => step(first + i)).join('')}</div>
+      </section>`;
+    }).join('') + '<p class="foot">Each stage is 10 waves. Mazes repeat; the world, the Spoiled and the boss change every 10 stages. Clear a stage to open the next.</p>';
   }
 
   let selChar: TowerId = LOADOUT[0];
@@ -140,10 +154,10 @@ export function createMenu(d: MenuDeps) {
             ? `<div class="bar full"><i style="width:100%"></i></div><small class="goldText">Max power +${pct(charBonus(s, k))}</small>`
             : `<div class="bar"><i style="width:${Math.min(100, (have / need) * 100)}%"></i></div>
                <div class="row between"><small>${IC.frag} ${have}/${need} fragments</small><small class="muted">power +${pct(charBonus(s, k))}</small></div>`}
-          <div class="row gap">
-            <button class="chunky ${inTeam ? 'onTeam' : ''}" data-act="team" data-id="${k}">${inTeam ? IC.check + ' On team' : 'Add to team'}</button>
-            ${need === null ? '' : `<button class="chunky ${can ? 'primary' : ''}" data-act="star" data-id="${k}" ${can ? '' : 'disabled'}>${can ? 'Upgrade to ' + (stars + 1) + '★' : 'Need ' + (need - have) + ' more'}</button>`}
-          </div>
+          ${need === null ? '' : can
+            ? `<button class="chunky wide primary" data-act="star" data-id="${k}">Upgrade to ${stars + 1}★</button>`
+            : `<small class="muted">Collect ${need - have} more fragment${need - have === 1 ? '' : 's'} to upgrade ${b.name} to ${stars + 1}★.</small>`}
+          <button class="chunky wide ${inTeam ? 'onTeam' : ''}" data-act="team" data-id="${k}">${inTeam ? IC.check + ' On your team: tap to take out' : 'Add to your team'}</button>
         </div>
       </div>
       <div class="row between secHead"><b>All guardians</b><small class="muted">Team ${s.loadout.length}/${RULES.loadoutSize}</small></div>
@@ -203,7 +217,9 @@ export function createMenu(d: MenuDeps) {
     const today = calReady ? s.cal.claimed % META.calendar.length : -1;
     const done = calReady && s.cal.claimed >= META.calendar.length ? 0 : s.cal.claimed;
     const prize = (candy?: number, frags?: number) => `${candy ? `${IC.candy} ${candy}` : ''}${frags ? ` ${IC.frag} ${frags}` : ''}`;
+    const n = claimableCount(s, now);
     return `
+      <button class="chunky wide ${n ? 'primary' : ''}" data-act="claimAll" ${n ? '' : 'disabled'}>${n ? `Claim all (${n})` : 'Nothing to claim right now'}</button>
       <div class="row between secHead"><b>Login calendar</b><small class="muted">One gift each day you play</small></div>
       <div class="cal">${META.calendar.map((c, i) => `<button class="day ${i < done ? 'done' : ''} ${i === today ? 'today' : ''} ${i === META.calendar.length - 1 ? 'big' : ''}" ${i === today ? 'data-act="cal"' : 'disabled'}>
           <small>Day ${i + 1}</small>${c.candy ? IC.candy : IC.frag}<b>${c.candy ?? c.frags}${c.candy && c.frags ? '+' : ''}</b>${i < done ? `<span class="tick">${IC.check}</span>` : ''}</button>`).join('')}</div>
@@ -228,23 +244,25 @@ export function createMenu(d: MenuDeps) {
   // ---------- render ----------
   function render() {
     $('mCandy').textContent = String(s.candy);
-    $('streak').textContent = s.streak.count > 1 ? `${s.streak.count}-day streak` : 'Defend the Snack Jars';
     const claim = claimableCount(s, d.now());
     $('giftDot').classList.toggle('on', claim > 0);
     const body = $('tabBody');
-    // Pages open from the side rails on Home and close with the back button.
-    const HEAD: Record<Exclude<Tab, 'home'>, [string, string]> = { mochi: ['Your Mochi', IC.mochi], upgrades: ['Upgrades', IC.up], chart: ['Chart', IC.trophy], rewards: ['Rewards', IC.gift] };
-    const back = tab === 'home' ? '' : `<div class="pageHead"><button class="railBtn" data-tab="home">${IC.back}<span>Home</span></button><h2>${HEAD[tab][1]} ${HEAD[tab][0]}</h2>`
-      + (tab === 'rewards' ? `<button class="chunky ${claim ? 'primary' : ''}" data-act="claimAll" ${claim ? '' : 'disabled'}>Claim all${claim ? ' (' + claim + ')' : ''}</button>` : '') + '</div>';
-    body.innerHTML = tab === 'home' ? home() : back + (tab === 'mochi' ? mochi() : tab === 'upgrades' ? upgrades() : tab === 'chart' ? chart() : rewards());
+    // One top bar: the game's name on Home, a Home button and the page name everywhere else.
+    const HEAD: Record<Exclude<Tab, 'home'>, [string, string]> = { mochi: ['Your Mochi', IC.mochi], upgrades: ['Upgrades', IC.up], chart: ['Chart', IC.trophy], rewards: ['Rewards', IC.gift], stages: ['Stage Map', IC.land] };
+    $('brand').innerHTML = tab === 'home'
+      ? `<b class="logo">Mochi Guardians</b><small>${s.streak.count > 1 ? `${s.streak.count}-day streak` : 'Defend the Snack Jars'}</small>`
+      : `<button class="railBtn" data-tab="home">${IC.back}<span>Home</span></button><b class="pageName">${HEAD[tab][1]} ${HEAD[tab][0]}</b>`;
+    $('menu').dataset.tab = tab;
+    body.innerHTML = tab === 'home' ? home() : tab === 'mochi' ? mochi() : tab === 'upgrades' ? upgrades() : tab === 'chart' ? chart() : tab === 'stages' ? stages() : rewards();
     body.dataset.tab = tab;
+    if (tab === 'stages') document.getElementById('world-' + stageInfo(curStage()).world)?.scrollIntoView({ block: 'center' });
     paint();
   }
   function paint() {
     paintPortraits($('tabBody'), clock);
     if ($('sheet').classList.contains('show')) paintPortraits($('sheetBox'), clock);
     const crew = document.getElementById('crew') as HTMLCanvasElement | null;
-    if (crew) paintCrew(crew, clock, s.loadout, hopAt);
+    if (crew) paintVillage(crew, clock, s.loadout, hopAt);
     const bub = document.getElementById('bubble');
     if (bub && bub.classList.contains('on') && clock > bubbleUntil) bub.classList.remove('on');
   }
@@ -258,10 +276,12 @@ export function createMenu(d: MenuDeps) {
     d.save(); render(); showReward(title, r);
   }
 
-  function openSheet(mode: Mode, coop: boolean) {
-    sheetMode = mode; sheetCoop = coop;
+  const isStage = () => sheetMode === 'solo' && !sheetCoop;
+  function openSheet(mode: Mode, coop: boolean, stage = sheetStage) {
+    sheetMode = mode; sheetCoop = coop; sheetStage = stage;
     const list = coop ? COOP_MAPS : MAP_ORDER;
-    if (!list.includes(sheetMap)) sheetMap = list[0];
+    if (isStage()) sheetMap = stageInfo(stage).map;
+    else if (!list.includes(sheetMap)) sheetMap = list[0];
     renderSheet();
     $('sheet').classList.add('show');
   }
@@ -275,12 +295,12 @@ export function createMenu(d: MenuDeps) {
   function renderSheet() {
     const lanes = MAPS[sheetMap].lanes.length;
     const count = sheetMode === 'challenge' ? 6 : RULES.wavesPerLevel;
-    const waves = Array.from({ length: count }, (_, i) => wavePreview(sheetMode === 'challenge' ? challengeWave(i + 1) : soloWave(i + 1), i + 1, lanes));
+    const waves = Array.from({ length: count }, (_, i) => wavePreview(sheetMode === 'challenge' ? challengeWave(i + 1) : isStage() ? stageWave(sheetStage, i + 1) : soloWave(i + 1), i + 1, lanes));
     $('sheetBox').innerHTML = `
-      <div class="row between"><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : 'Solo · Level 1'}</h3><button class="iconbtn" data-close aria-label="Close">${IC.back}</button></div>
+      <div class="row between"><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3><button class="iconbtn" data-close aria-label="Close">${IC.back}</button></div>
       ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
-      <small class="muted">Pick a map</small>
-      <div class="maps">${(sheetCoop ? COOP_MAPS : MAP_ORDER).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>
+      ${isStage() ? `<div class="stageLine"><canvas class="mini" data-mini="${sheetMap}" style="width:54px;height:78px"></canvas><div><b>${MAPS[sheetMap].name} maze</b><small class="muted">World ${stageInfo(sheetStage).world + 1} · boss on wave 10: ${ENEMIES[stageInfo(sheetStage).theme.boss].name}</small>${s.stages[sheetStage - 1] !== undefined ? `<small class="goldText">Best: ${'★'.repeat(s.stages[sheetStage - 1])}</small>` : ''}</div></div>` : `<small class="muted">Pick a map</small>
+      <div class="maps">${(sheetCoop ? COOP_MAPS : MAP_ORDER).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
       <div class="row between"><small class="muted">Your team: tap to swap</small><small class="${s.loadout.length === RULES.loadoutSize ? 'goldText' : 'muted'}">${s.loadout.length}/${RULES.loadoutSize}</small></div>
       <div class="team">${LOADOUT.map((k) => {
         const b = TOWERS[k], on = s.loadout.includes(k);
@@ -306,6 +326,7 @@ export function createMenu(d: MenuDeps) {
     render();
   });
   $('giftBtn').addEventListener('click', () => { tab = 'rewards'; render(); });
+  $('brand').addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button[data-tab]')) { tab = 'home'; render(); } });
   $('tabBody').addEventListener('click', (ev) => {
     const nav = (ev.target as HTMLElement).closest<HTMLElement>('button[data-tab]');
     if (nav) { tab = nav.dataset.tab as Tab; $('tabBody').scrollTop = 0; render(); return; }
@@ -313,11 +334,7 @@ export function createMenu(d: MenuDeps) {
     if (!b || b.disabled) return;
     const act = b.dataset.act, now = d.now();
     if (act === 'play') openSheet(b.dataset.mode as Mode, !!b.dataset.coop);
-    else if (act === 'resume') {
-      const L = s.last;
-      if (L) sheetMap = L.map;
-      openSheet(L ? L.mode : 'solo', L ? L.coop : false);
-    } else if (act === 'hop') {
+    else if (act === 'stage') openSheet('solo', false, +b.dataset.n!); else if (act === 'hop') {
       // Tap the village: the team hops and one of them cheers.
       hopAt = clock; bubbleUntil = clock + 1.4;
       const bub = $('bubble');
@@ -353,7 +370,7 @@ export function createMenu(d: MenuDeps) {
     }
     const sm = t.closest<HTMLElement>('[data-smode]');
     if (sm) { sheetMode = sm.dataset.smode as Mode; renderSheet(); return; }
-    if (t.closest('[data-act="start"]') && s.loadout.length) { $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop); }
+    if (t.closest('[data-act="start"]') && s.loadout.length) { $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1); }
   });
   $('reward').addEventListener('click', () => $('reward').classList.remove('show'));
 
