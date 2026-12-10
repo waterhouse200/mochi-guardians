@@ -85,8 +85,39 @@ function blob(ctx: Ctx, x: number, y: number, r: number, color: string, o: { squ
   ctx.restore();
 }
 
-type Shape = 'round' | 'berry' | 'drop' | 'rice' | 'cube' | 'pot' | 'bush' | 'nut' | 'block' | 'snow' | 'bun';
-type FaceKind = 'happy' | 'spoiled' | 'cute' | 'dot' | 'fierce' | 'cool' | 'sparkle' | 'sleepy';
+type Shape = 'round' | 'berry' | 'drop' | 'rice' | 'cube' | 'pot' | 'bush' | 'nut' | 'block' | 'snow' | 'bun' | 'crumb' | 'rock' | 'ghost' | 'loaf' | 'diamond';
+type FaceKind = 'happy' | 'spoiled' | 'cute' | 'dot' | 'fierce' | 'cool' | 'sparkle' | 'sleepy' | 'grumpy' | 'derp' | 'fang' | 'manic';
+
+/** One silhouette and one expression per Spoiled. `wings` keeps the generic flier wings. */
+const FOE: Record<string, { shape: Shape; face: FaceKind; dy?: number; k?: number; wings?: boolean }> = {
+  crumb: { shape: 'crumb', face: 'derp' },
+  rush: { shape: 'crumb', face: 'manic' },
+  leafbun: { shape: 'round', face: 'grumpy', dy: 0.1 },
+  dumpling: { shape: 'bun', face: 'spoiled', dy: 0.05 },
+  rockcake: { shape: 'rock', face: 'grumpy' },
+  crust: { shape: 'loaf', face: 'grumpy', dy: 0.2, k: 0.9 },
+  spark: { shape: 'berry', face: 'manic', dy: -0.2, k: 0.85 },
+  hare: { shape: 'drop', face: 'fang', dy: 0.2, k: 0.9 },
+  bat: { shape: 'round', face: 'fang', wings: true },
+  ghost: { shape: 'ghost', face: 'derp', dy: -0.15 },
+  ray: { shape: 'pot', face: 'grumpy', dy: 0.1, k: 0.85 },
+  spore: { shape: 'bush', face: 'derp', dy: 0.15, k: 0.85 },
+  toad: { shape: 'pot', face: 'spoiled', dy: 0.2, k: 0.85 },
+  tortoise: { shape: 'bun', face: 'grumpy', dy: 0.3, k: 0.75 },
+  bunny: { shape: 'round', face: 'cute' },
+  bee: { shape: 'round', face: 'cute' },
+  puff: { shape: 'round', face: 'cute' },
+  glutton: { shape: 'pot', face: 'spoiled', dy: 0.05, k: 1.15 },
+  scorch: { shape: 'drop', face: 'fang', dy: 0.25 },
+  slurp: { shape: 'bun', face: 'manic', dy: 0.1 },
+  gourd: { shape: 'snow', face: 'grumpy', dy: 0.3, k: 0.8 },
+  colossus: { shape: 'cube', face: 'grumpy' },
+  kite: { shape: 'diamond', face: 'fang', k: 0.8 },
+};
+
+function poly(ctx: Ctx, r: number, pts: number[][]) {
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * r, y * r) : ctx.moveTo(x * r, y * r)));
+}
 
 /** One silhouette and one expression per guardian, so they read apart at a glance. dy and k place and scale the face. */
 const LOOK: Record<string, { shape: Shape; face: FaceKind; dy: number; k: number }> = {
@@ -101,6 +132,28 @@ const LOOK: Record<string, { shape: Shape; face: FaceKind; dy: number; k: number
   sobe: { shape: 'block', face: 'cool', dy: -0.45, k: 0.85 },
   yuki: { shape: 'snow', face: 'dot', dy: -0.6, k: 0.62 },
   yomo: { shape: 'bun', face: 'sleepy', dy: 0, k: 1 },
+};
+
+/** The body each Lv3 path changes into (a, b, c), so a split is visible in the silhouette, not only the item. */
+const PATH_SHAPE: Record<string, Shape[]> = {
+  pip: ['nut', 'diamond', 'loaf'],
+  taro: ['rock', 'crumb'],
+  ichi: ['drop', 'pot'],
+  mimi: ['diamond', 'bush'],
+  goma: ['block', 'diamond'],
+  wabi: ['diamond', 'loaf'],
+  mitsu: ['block', 'cube'],
+  macchi: ['rice', 'pot'],
+  kuri: ['rock', 'crumb'],
+  sobe: ['loaf', 'drop'],
+  yuki: ['diamond', 'pot'],
+  yomo: ['bush', 'rice'],
+};
+
+/** Where the face sits on each shape: offset down (in radii) and scale. */
+const FACE_AT: Record<Shape, [number, number]> = {
+  round: [-0.05, 1], berry: [-0.15, 1], drop: [0.18, 0.95], rice: [0.2, 0.9], cube: [0, 1], pot: [0.12, 1], bush: [0.15, 0.95], nut: [0.05, 1],
+  block: [-0.45, 0.85], snow: [-0.6, 0.62], bun: [0, 1], crumb: [0, 0.95], rock: [0, 0.95], ghost: [-0.15, 1], loaf: [0.15, 0.9], diamond: [0, 0.75],
 };
 
 function shapePath(ctx: Ctx, shape: Shape, r: number) {
@@ -127,6 +180,15 @@ function shapePath(ctx: Ctx, shape: Shape, r: number) {
       ctx.arc(0, r * 0.3, r * 0.88, 0, TAU); ctx.moveTo(r * 0.62, -r * 0.6); ctx.arc(0, -r * 0.6, r * 0.62, 0, TAU); break;
     case 'bun': // low dome with a flat base
       ctx.moveTo(-r * 1.18, r * 0.65); ctx.quadraticCurveTo(-r * 1.35, -r * 0.95, 0, -r * 0.95); ctx.quadraticCurveTo(r * 1.35, -r * 0.95, r * 1.18, r * 0.65); ctx.quadraticCurveTo(0, r * 0.95, -r * 1.18, r * 0.65); break;
+    case 'crumb': poly(ctx, r, [[-1, -0.2], [-0.6, -0.9], [0.1, -1.0], [0.8, -0.7], [1.05, 0], [0.7, 0.75], [-0.1, 0.9], [-0.85, 0.6]]); break; // broken-off chunk
+    case 'rock': poly(ctx, r, [[-0.9, -0.5], [-0.3, -1.05], [0.6, -0.95], [1.1, -0.2], [0.95, 0.7], [0.2, 0.9], [-0.8, 0.85], [-1.15, 0.2]]); break; // boulder
+    case 'ghost': // dome with a ragged hem
+      ctx.moveTo(-r, r * 0.6); ctx.lineTo(-r, -r * 0.1); ctx.arc(0, -r * 0.1, r, Math.PI, 0); ctx.lineTo(r, r * 0.6);
+      ctx.quadraticCurveTo(r * 0.83, r * 1.15, r * 0.5, r * 0.65); ctx.quadraticCurveTo(r * 0.25, r * 1.15, 0, r * 0.65);
+      ctx.quadraticCurveTo(-r * 0.25, r * 1.15, -r * 0.5, r * 0.65); ctx.quadraticCurveTo(-r * 0.83, r * 1.15, -r, r * 0.6); break;
+    case 'loaf': // bread loaf
+      ctx.moveTo(-r * 1.05, r * 0.85); ctx.lineTo(-r * 1.05, -r * 0.2); ctx.bezierCurveTo(-r * 1.05, -r * 1.05, r * 1.05, -r * 1.05, r * 1.05, -r * 0.2); ctx.lineTo(r * 1.05, r * 0.85); break;
+    case 'diamond': poly(ctx, r, [[0, -1.3], [1.1, 0], [0, 1.2], [-1.1, 0]]); break;
     default:
       ctx.moveTo(-r, 0); ctx.bezierCurveTo(-r, -r * 1.05, r, -r * 1.05, r, 0); ctx.bezierCurveTo(r, r * 0.85, -r, r * 0.85, -r, 0);
   }
@@ -134,16 +196,17 @@ function shapePath(ctx: Ctx, shape: Shape, r: number) {
 }
 
 /** Guardian body: dark outline, flat fill, a highlight, and the markings that belong to the shape. */
-function body(ctx: Ctx, x: number, y: number, r: number, color: string, shape: Shape, o: { squash?: number; bob?: number } = {}) {
+function body(ctx: Ctx, x: number, y: number, r: number, color: string, shape: Shape, o: { squash?: number; bob?: number; plain?: boolean; outline?: string; mark?: Shape } = {}) {
   const sq = o.squash || 0, bob = o.bob || 0;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(1 + sq * 0.25, 1 - sq * 0.25 - bob * 0.03);
   shapePath(ctx, shape, r);
-  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(3, r * 0.3); ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.strokeStyle = o.outline ?? INK; ctx.lineWidth = Math.max(3, r * 0.3); ctx.lineJoin = 'round'; ctx.stroke();
   ctx.fillStyle = color; ctx.fill();
   ctx.save(); ctx.clip();
-  switch (shape) {
+  const mark = o.plain ? 'round' : o.mark ?? shape;
+  switch (mark) {
     case 'berry': // seeds
       ctx.fillStyle = '#ffe9a8';
       for (const [sx, sy] of [[-0.7, -0.35], [0.7, -0.35], [-0.45, 0.35], [0.45, 0.35], [0, 0.65]]) { ctx.beginPath(); ctx.ellipse(sx * r, sy * r, r * 0.06, r * 0.1, 0, 0, TAU); ctx.fill(); }
@@ -175,7 +238,7 @@ function body(ctx: Ctx, x: number, y: number, r: number, color: string, shape: S
   ctx.restore();
   ctx.fillStyle = 'rgba(255,255,255,.3)';
   ctx.beginPath(); ctx.ellipse(-r * 0.4, shape === 'snow' ? -r * 0.85 : -r * 0.5, r * 0.2, r * 0.12, -0.5, 0, TAU); ctx.fill();
-  if (shape === 'berry') { // leafy cap
+  if (mark === 'berry') { // leafy cap
     ctx.fillStyle = '#4f9a3a'; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
     for (const a of [-0.9, -0.3, 0.3, 0.9]) { ctx.beginPath(); ctx.ellipse(Math.sin(a) * r * 0.45, -r * 0.92 + Math.abs(a) * r * 0.12, r * 0.14, r * 0.34, a, 0, TAU); ctx.fill(); ctx.stroke(); }
   }
@@ -227,6 +290,25 @@ function face(ctx: Ctx, x: number, y: number, r: number, kind: FaceKind) {
       ctx.beginPath(); ctx.arc(-ex, ey, r * 0.17, 0, TAU); ctx.arc(ex, ey, r * 0.17, 0, TAU); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-ex + r * 0.06, ey - r * 0.06, r * 0.07, 0, TAU); ctx.arc(ex + r * 0.06, ey - r * 0.06, r * 0.07, 0, TAU); ctx.fill();
       ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(0, r * 0.22, r * 0.08, 0, TAU); ctx.fill(); cheeks();
+    } else if (kind === 'grumpy') { // heavy brows, frown
+      ctx.beginPath(); ctx.arc(-ex, ey + r * 0.05, r * 0.1, 0, TAU); ctx.arc(ex, ey + r * 0.05, r * 0.1, 0, TAU); ctx.fill();
+      ctx.lineWidth = Math.max(1.5, r * 0.16);
+      ctx.beginPath(); ctx.moveTo(-ex - r * 0.22, ey - r * 0.3); ctx.lineTo(-ex + r * 0.2, ey - r * 0.12); ctx.moveTo(ex + r * 0.22, ey - r * 0.3); ctx.lineTo(ex - r * 0.2, ey - r * 0.12); ctx.stroke();
+      ctx.lineWidth = Math.max(1.2, r * 0.12);
+      ctx.beginPath(); ctx.arc(0, r * 0.5, r * 0.22, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+    } else if (kind === 'derp') { // mismatched eyes, wobbly mouth
+      ctx.fillStyle = '#f3eee4'; ctx.beginPath(); ctx.arc(-ex, ey, r * 0.2, 0, TAU); ctx.arc(ex, ey - r * 0.05, r * 0.13, 0, TAU); ctx.fill();
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-ex + r * 0.04, ey + r * 0.03, r * 0.09, 0, TAU); ctx.arc(ex - r * 0.02, ey - r * 0.05, r * 0.06, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-r * 0.25, r * 0.35); ctx.quadraticCurveTo(-r * 0.1, r * 0.2, 0, r * 0.35); ctx.quadraticCurveTo(r * 0.12, r * 0.5, r * 0.25, r * 0.33); ctx.stroke();
+    } else if (kind === 'fang') { // slit eyes and two fangs
+      ctx.beginPath(); ctx.ellipse(-ex, ey, r * 0.16, r * 0.07, 0.35, 0, TAU); ctx.ellipse(ex, ey, r * 0.16, r * 0.07, -0.35, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#1a1420'; ctx.beginPath(); ctx.ellipse(0, r * 0.32, r * 0.3, r * 0.16, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#f3eee4';
+      for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(k * r * 0.2, r * 0.2); ctx.lineTo(k * r * 0.08, r * 0.2); ctx.lineTo(k * r * 0.14, r * 0.42); ctx.closePath(); ctx.fill(); }
+    } else if (kind === 'manic') { // wide white eyes, pin pupils, toothy grin
+      ctx.fillStyle = '#f3eee4'; ctx.beginPath(); ctx.arc(-ex, ey, r * 0.2, 0, TAU); ctx.arc(ex, ey, r * 0.2, 0, TAU); ctx.fill();
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-ex, ey, r * 0.06, 0, TAU); ctx.arc(ex, ey, r * 0.06, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#f3eee4'; ctx.beginPath(); ctx.arc(0, r * 0.25, r * 0.28, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else { // sleepy: drooping lids
       ctx.beginPath(); ctx.arc(-ex, ey - r * 0.08, r * 0.17, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
       ctx.beginPath(); ctx.arc(ex, ey - r * 0.08, r * 0.17, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
@@ -482,13 +564,14 @@ function drawGuardian(ctx: Ctx, u: GuardianUnit, s: MochiState) {
     ctx.restore();
   }
 
+  const path = u.lvl >= 2 && u.branch ? PATH_SHAPE[u.id]?.['abc'.indexOf(u.branch)] : undefined;
   if (u.id === 'taro') {
     // A little crew of stompers, each with a mallet.
     const sr = r * 0.62, n = 3 + (u.lvl >= 2 && u.branch === 'b' ? 1 : 0);
     const pos = [[-0.5, 0.15], [0.5, 0.15], [0, -0.35], [0, 0.55]];
     for (let i = 0; i < n; i++) {
       const sx = cx + pos[i][0] * r * 1.1, sy = cy + pos[i][1] * r;
-      body(ctx, sx, sy, sr, u.color, 'round', { bob: Math.sin(clock * 4 + i * 2), squash });
+      body(ctx, sx, sy, sr, u.color, path ?? 'round', { bob: Math.sin(clock * 4 + i * 2), squash });
       face(ctx, sx, sy, sr, 'happy');
       ctx.strokeStyle = '#6b4b2a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(sx + sr * 0.6, sy + sr * 0.3); ctx.lineTo(sx + sr * 1.4, sy - sr * 0.6); ctx.stroke();
@@ -504,8 +587,9 @@ function drawGuardian(ctx: Ctx, u: GuardianUnit, s: MochiState) {
       ctx.fillStyle = u.color; ctx.globalAlpha = 0.18 + 0.12 * pulse;
       ctx.beginPath(); ctx.arc(cx, cy, r * 1.7, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
     }
-    body(ctx, cx, cy, r, u.color, look.shape, { bob, squash });
-    face(ctx, cx, cy + r * look.dy, r * look.k, look.face);
+    const at = path ? FACE_AT[path] : [look.dy, look.k];
+    body(ctx, cx, cy, r, u.color, path ?? look.shape, { bob, squash, mark: look.shape });
+    face(ctx, cx, cy + r * at[0], r * at[1], look.face);
     // Items are drawn a third larger than the body they were sized for, so they read on a phone.
     ctx.save(); ctx.translate(cx, cy); ctx.scale(PROP_SCALE, PROP_SCALE);
     prop(ctx, u, r, s.angle || 0, clock);
@@ -569,27 +653,36 @@ function drawEnemy(ctx: Ctx, u: EnemyUnit, s: MochiState) {
   if (s.burning) color = '#e07a3a';
   if (s.flash) color = '#ffffff';
   if (u.boss) { ctx.save(); ctx.shadowColor = '#8a3cff'; ctx.shadowBlur = 16; }
-  blob(ctx, cx, cy, r, color, { stroke: s.slowed ? '#7fb8ff' : null, squash: s.stunned ? 0.5 : 0 });
+  const look = FOE[u.id] ?? { shape: 'round' as Shape, face: (u.cute ? 'cute' : 'spoiled') as FaceKind };
+  if (look.wings) { // scalloped bat wings, behind the body
+    const flap = Math.sin(clock * 14) * r * 0.25;
+    ctx.fillStyle = color; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    for (const k of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(cx + k * r * 0.7, cy - r * 0.2); ctx.lineTo(cx + k * r * 2.0, cy - r * 0.8 + flap);
+      ctx.quadraticCurveTo(cx + k * r * 1.75, cy - r * 0.1, cx + k * r * 1.7, cy + r * 0.35 + flap * 0.5);
+      ctx.quadraticCurveTo(cx + k * r * 1.45, cy, cx + k * r * 1.25, cy + r * 0.45);
+      ctx.quadraticCurveTo(cx + k * r * 1.0, cy + r * 0.1, cx + k * r * 0.7, cy + r * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  if (u.id === 'bunny' || u.id === 'hare' || u.id === 'bat') { // ears, behind the body
+    const long = u.id !== 'bat';
+    ctx.fillStyle = u.id === 'hare' ? '#dff6ff' : color; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    for (const k of [-1, 1]) {
+      ctx.beginPath();
+      if (long) ctx.ellipse(cx + k * r * 0.42, cy - r * 1.25, r * 0.2, r * 0.6, k * 0.2, 0, TAU);
+      else { ctx.moveTo(cx + k * r * 0.2, cy - r * 0.8); ctx.lineTo(cx + k * r * 0.75, cy - r * 1.45); ctx.lineTo(cx + k * r * 0.9, cy - r * 0.5); ctx.closePath(); }
+      ctx.fill(); ctx.stroke();
+    }
+  }
+  body(ctx, cx, cy, r, color, look.shape, { plain: true, outline: s.slowed ? '#7fb8ff' : undefined, squash: s.stunned ? 0.5 : 0 });
   if (u.boss) ctx.restore();
 
-  if (u.air && !u.cute) { // wings
-    ctx.fillStyle = color; ctx.beginPath();
-    ctx.moveTo(cx - r * 0.9, cy); ctx.lineTo(cx - r * 1.6, cy - r * 0.6); ctx.lineTo(cx - r * 1.3, cy + r * 0.3); ctx.closePath();
-    ctx.moveTo(cx + r * 0.9, cy); ctx.lineTo(cx + r * 1.6, cy - r * 0.6); ctx.lineTo(cx + r * 1.3, cy + r * 0.3); ctx.closePath();
-    ctx.fill();
-  }
-  if (u.id === 'bunny') { // ears
-    ctx.fillStyle = color; ctx.beginPath();
-    ctx.ellipse(cx - r * 0.4, cy - r * 1.2, r * 0.18, r * 0.5, 0, 0, TAU);
-    ctx.ellipse(cx + r * 0.4, cy - r * 1.2, r * 0.18, r * 0.5, 0, 0, TAU);
-    ctx.fill();
-  }
   enemyExtras(ctx, u, cx, cy, r, color, clock);
   if (s.shield) {
     ctx.strokeStyle = s.shield; ctx.lineWidth = Math.max(2, r * 0.14); ctx.setLineDash([r * 0.5, r * 0.25]);
     ctx.beginPath(); ctx.arc(cx, cy, r * 1.35, clock * 2, clock * 2 + TAU); ctx.stroke(); ctx.setLineDash([]);
   }
-  face(ctx, cx, cy, r, u.cute ? 'cute' : 'spoiled');
+  face(ctx, cx, cy + r * (look.dy ?? 0), r * (look.k ?? 1), look.face);
 
   if (s.stunned) { // yellow star ring
     ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 2;
@@ -641,9 +734,55 @@ function enemyExtras(ctx: Ctx, u: EnemyUnit, cx: number, cy: number, r: number, 
       ctx.beginPath(); ctx.moveTo(cx - r * 0.8, cy - r * 0.3); ctx.lineTo(cx - r * (1.6 + 0.2 * Math.sin(clock * 12)), cy); ctx.lineTo(cx - r * 0.8, cy + r * 0.3); ctx.closePath(); ctx.fill();
       break;
     }
-    case 'hare': { // long icy ears
-      ctx.fillStyle = '#dff6ff'; ctx.strokeStyle = '#7fb8ff'; ctx.lineWidth = 1.5;
-      for (const k of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + k * r * 0.4, cy - r * 1.3, r * 0.2, r * 0.6, k * 0.2, 0, TAU); ctx.fill(); ctx.stroke(); }
+    case 'hare': { // frost crystals on the brow
+      ctx.fillStyle = '#dff6ff'; ctx.strokeStyle = '#7fb8ff'; ctx.lineWidth = 1;
+      for (const x of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.moveTo(cx + x * r - r * 0.12, cy - r * 0.55); ctx.lineTo(cx + x * r, cy - r * (0.95 - Math.abs(x) * 0.3)); ctx.lineTo(cx + x * r + r * 0.12, cy - r * 0.55); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      break;
+    }
+    case 'crumb': { // crack and loose crumbs
+      ctx.strokeStyle = 'rgba(42,36,48,.55)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx + r * 0.2, cy - r * 0.95); ctx.lineTo(cx + r * 0.05, cy - r * 0.6); ctx.lineTo(cx + r * 0.3, cy - r * 0.45); ctx.stroke();
+      ctx.fillStyle = color;
+      for (const [x, y] of [[-1.25, 0.6], [1.2, 0.75], [-1.0, 0.95]]) { ctx.beginPath(); ctx.arc(cx + x * r, cy + y * r, r * 0.12, 0, TAU); ctx.fill(); }
+      break;
+    }
+    case 'rush': { // sprinkles and speed streaks
+      for (const [x, y, c] of [[-0.4, -0.75, '#ff8c9a'], [0.2, -0.85, '#7fd6ff'], [0.6, -0.5, '#ffd27a'], [-0.7, -0.35, '#9fe0a0']] as [number, number, string][]) { ctx.fillStyle = c; ctx.fillRect(cx + x * r, cy + y * r, r * 0.28, r * 0.11); }
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      for (const y of [-0.4, 0.1, 0.55]) { ctx.beginPath(); ctx.moveTo(cx - r * 1.3, cy + y * r); ctx.lineTo(cx - r * (1.9 + 0.2 * Math.sin(clock * 15 + y)), cy + y * r); ctx.stroke(); }
+      break;
+    }
+    case 'leafbun': { // wilted leaf wrap and mould spots
+      ctx.fillStyle = '#3f6a2a'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.95, cy - r * 0.3); ctx.quadraticCurveTo(cx, cy - r * 1.5, cx + r * 0.95, cy - r * 0.3); ctx.quadraticCurveTo(cx, cy - r * 0.75, cx - r * 0.95, cy - r * 0.3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#b9d48a';
+      for (const [x, y, k] of [[-0.6, 0.45, 0.13], [0.65, 0.3, 0.1], [0.3, 0.65, 0.08]]) { ctx.beginPath(); ctx.arc(cx + x * r, cy + y * r, r * k, 0, TAU); ctx.fill(); }
+      break;
+    }
+    case 'dumpling': { // pleated crest and a drip
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.fillStyle = color;
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.8, cy - r * 0.75);
+      for (let i = 0; i < 5; i++) ctx.quadraticCurveTo(cx - r * 0.64 + i * r * 0.32, cy - r * 1.3, cx - r * 0.48 + i * r * 0.32, cy - r * 0.8);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#9fd0ee'; ctx.beginPath(); ctx.ellipse(cx + r * 1.0, cy + r * (0.75 + 0.1 * Math.sin(clock * 3)), r * 0.1, r * 0.17, 0, 0, TAU); ctx.fill();
+      break;
+    }
+    case 'rockcake': { // raisins and a crack
+      ctx.fillStyle = '#3a2a22';
+      for (const [x, y] of [[-0.6, -0.55], [0.55, -0.6], [0.8, 0.3], [-0.85, 0.4]]) { ctx.beginPath(); ctx.arc(cx + x * r, cy + y * r, r * 0.11, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(42,36,48,.6)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx, cy - r * 1.0); ctx.lineTo(cx - r * 0.12, cy - r * 0.7); ctx.lineTo(cx + r * 0.08, cy - r * 0.5); ctx.stroke();
+      break;
+    }
+    case 'ghost': { // flour puffing off
+      ctx.fillStyle = 'rgba(255,255,255,.6)';
+      for (let i = 0; i < 3; i++) { const t = (clock * 0.8 + i / 3) % 1; ctx.beginPath(); ctx.arc(cx + (i - 1) * r * 0.7, cy + r * (1.1 + t * 0.6), r * 0.13 * (1 - t), 0, TAU); ctx.fill(); }
+      break;
+    }
+    case 'glutton': { // bib and drool
+      ctx.fillStyle = '#f3eee4'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.5, cy + r * 0.55); ctx.lineTo(cx + r * 0.5, cy + r * 0.55); ctx.lineTo(cx, cy + r * 0.95); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#9fd0ee'; ctx.beginPath(); ctx.ellipse(cx + r * 0.45, cy + r * (0.5 + 0.08 * Math.sin(clock * 4)), r * 0.07, r * 0.16, 0, 0, TAU); ctx.fill();
       break;
     }
     case 'ray': { // wide flat fins and a whip tail
@@ -700,7 +839,6 @@ function enemyExtras(ctx: Ctx, u: EnemyUnit, cx: number, cy: number, r: number, 
       break;
     }
     case 'gourd': { // gourd top bulb, curly stem and a white moustache
-      ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(cx, cy - r * 0.95, r * 0.55, r * 0.5, 0, 0, TAU); ctx.fill();
       ctx.strokeStyle = '#3f6a2a'; ctx.lineWidth = Math.max(2, r * 0.12); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(cx, cy - r * 1.4); ctx.quadraticCurveTo(cx + r * 0.5, cy - r * 1.9, cx + r * 0.15, cy - r * 1.95); ctx.stroke();
       ctx.fillStyle = '#5f9a3a'; ctx.beginPath(); ctx.ellipse(cx - r * 0.35, cy - r * 1.5, r * 0.3, r * 0.14, 0.5, 0, TAU); ctx.fill();
@@ -717,7 +855,8 @@ function enemyExtras(ctx: Ctx, u: EnemyUnit, cx: number, cy: number, r: number, 
       break;
     }
     case 'kite': { // diamond kite frame behind the body and a ribbon tail
-      kite(ctx, cx, cy, r * 1.45, 'rgba(239,74,90,.55)');
+      ctx.strokeStyle = 'rgba(42,36,48,.5)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx, cy - r * 1.3); ctx.lineTo(cx, cy + r * 1.2); ctx.moveTo(cx - r * 1.1, cy); ctx.lineTo(cx + r * 1.1, cy); ctx.stroke();
       ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = Math.max(2, r * 0.1); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(cx, cy + r * 1.4);
       for (let i = 1; i <= 4; i++) ctx.lineTo(cx + Math.sin(clock * 5 + i) * r * 0.3, cy + r * (1.4 + i * 0.3));

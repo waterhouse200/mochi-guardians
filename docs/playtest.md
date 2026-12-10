@@ -150,3 +150,10 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 
 **Not changed**
 - Enemies still share one blob body with add-ons. The menu screens were not restyled. No numbers changed.
+
+## 2026-12-11 — Enemy redraw and path shapes
+
+**Changed** (owner direction: redraw the enemies; a Lv3 split must change the guardian's shape, not only its size)
+- Every Spoiled has its own outlined silhouette, face and markings (crumb chunk, boulder, loaf, pleated dumpling, ragged ghost, bat with scalloped wings, chilli, and so on). Bosses: Glutton wide with a bib, Scorch flame-drop with horns, Slurp jelly dome, Gourd two-ball gourd, Colossus block, Kite diamond.
+- Each Lv3 path now changes the guardian's body shape (for example Pip: pointed cap / diamond / loaf; Kuri: boulder / spiky chunk). Markings and face stay, so the guardian is still recognisable.
+- Drawing only; no numbers changed.
