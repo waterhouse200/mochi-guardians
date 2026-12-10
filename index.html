@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Mochi Guardians</title>
+</head>
+<body>
+<div id="hud">
+  <span class="stat" style="color:var(--gold)">🍬 <span id="gold">0</span></span>
+  <span class="stat" style="color:var(--jar)">🫙 <span id="jars">0</span></span>
+  <span class="stat">Wave <span id="wave">0</span>/<span id="waveMax">10</span></span>
+  <span class="sp"></span>
+  <button id="speedBtn">1×</button>
+  <button id="helpBtn" aria-label="Help">?</button>
+</div>
+<div id="maps"></div>
+<div id="preview"><span class="lbl">Next:</span><span id="pvItems"></span></div>
+<div id="pvDetail"></div>
+
+<div id="wrap"><canvas id="c"></canvas><div id="toast"></div></div>
+
+<div id="panel"></div>
+
+<div id="help"><div class="box">
+  <h3>Mochi Guardians — how it works</h3>
+  <p>Keep the Mochi Shop's 20 Snack Jars safe for 10 waves. Tap a grass pad, then a guardian below to build. Trees and rocks are not buildable, and the pads beside each entrance are always blocked. Tap a guardian to upgrade (Lv2), branch (Lv3) or sell for 100%. Waves auto-start after 20 s; sending early gives nothing.</p>
+  <table>
+    <tr><th>Attacker ↓ / Enemy →</th><th>▲Earth</th><th>●Water</th><th>✦Fire</th><th>✿Wood</th><th>○Neutral</th></tr>
+    <tr><td style="color:var(--earth)">▲ Earth</td><td>×1</td><td class="w">×1.5</td><td>×1</td><td class="r">×0.5</td><td>×1</td></tr>
+    <tr><td style="color:var(--water)">● Water</td><td class="r">×0.5</td><td>×1</td><td class="w">×1.5</td><td>×1</td><td>×1</td></tr>
+    <tr><td style="color:var(--fire)">✦ Fire</td><td>×1</td><td class="r">×0.5</td><td>×1</td><td class="w">×1.5</td><td>×1</td></tr>
+    <tr><td style="color:var(--wood)">✿ Wood</td><td class="w">×1.5</td><td>×1</td><td class="r">×0.5</td><td>×1</td><td>×1</td></tr>
+    <tr><td>○ Neutral</td><td>×1</td><td>×1</td><td>×1</td><td>×1</td><td>×1</td></tr>
+  </table>
+  <p><b>Ground / Air.</b> Fliers follow the path. Pip, Mimi and Wabi hit both; Ichi and Taro Tots hit ground only; Goma hits air only.</p>
+  <p><b>Mitsu</b> makes sugar only while a wave is running, so there is nothing to gain by waiting. Each guardian has its own two Lv3 branches. <b>Taro Tots</b> stomp every 2 s: low Earth damage to every ground enemy in a short ring, and a 0.6 s stun (bosses: half). <b>Wabi</b> buffs guardians inside its ring (+10/15/20% damage and speed); two Wabis do not stack.</p>
+  <p><b>Two-lane maps</b> split each wave across both entrances, 60/40, and the heavy side flips every wave; the preview says which. <b>Sugar Bunny</b> pays 40 if killed and costs no jar if it escapes. <b>Lost Puff</b> is going home: tap it to shield it for 3 s; it pays 40 when it reaches the exit and nothing if killed.</p>
+  <p>Hit numbers: <span class="w">green ▲</span> weakness, <span class="r">grey ▼</span> resisted. Blue outline = slowed, yellow ring = stunned.</p>
+  <button id="closeHelp" style="width:100%;margin-top:6px">Close</button>
+</div></div>
+<div id="end"><div class="box"><h2 id="endTitle"></h2><div class="stars" id="endStars"></div><div id="endBody" style="color:var(--muted);font-size:13px"></div><button id="restartBtn" style="width:100%;margin-top:12px;font-weight:700">Play again</button></div></div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

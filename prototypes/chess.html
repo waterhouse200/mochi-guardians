@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Mochi Chess — auto-battler prototype</title>
+<style>
+/* Plan: same palette as Mochi Guardians; board top (enemy) / bottom (you), bench, shop row */
+:root{--bg:#1b1a22;--panel:#26242e;--line:#3a3745;--text:#f3eee4;--muted:#a79f92;--gold:#ffd27a;--hp:#ff8c9a;--ok:#7fd68a;--earth:#c48a4a;--water:#4aa3df;--fire:#ef6b4a;--wood:#6fc26b;--neutral:#d9d2c5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);touch-action:manipulation}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 9px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hud{display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line);font-weight:700;white-space:nowrap;overflow-x:auto}
+#hud .sp{flex:1}
+#hud small{color:var(--muted);font-weight:400}
+#players{display:flex;gap:4px;padding:4px 8px;border-bottom:1px solid var(--line);overflow-x:auto}
+.pl{min-width:60px;flex:1;background:var(--panel);border-radius:8px;padding:3px 5px;font-size:11px}
+.pl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .bar{height:4px;background:#000;border-radius:2px;margin-top:2px}.pl .bar i{display:block;height:4px;border-radius:2px;background:var(--hp)}
+.pl.me{outline:1px solid var(--gold)}.pl.dead{opacity:.35}.pl.foe{outline:1px solid var(--fire)}
+#syn{display:flex;gap:6px;padding:4px 8px;border-bottom:1px solid var(--line);font-size:11px;overflow-x:auto;min-height:26px;color:var(--muted)}
+.sy{background:var(--panel);border-radius:999px;padding:1px 8px;white-space:nowrap}.sy.on{color:var(--gold);border:1px solid var(--gold)}
+</style>
+<div id="hud">
+  <span style="color:var(--gold)">🍬 <span id="gold">0</span></span>
+  <span style="color:var(--hp)">♥ <span id="hp">100</span></span>
+  <span>Lv <span id="lvl">1</span> <small id="xp"></small></span>
+  <span class="sp"></span>
+  <span>Round <span id="round">1</span></span>
+  <span id="phase" style="color:var(--muted)"></span>
+  <button id="helpBtn" style="padding:3px 8px">?</button>
+</div>
+<div id="players"></div>
+<div id="syn"></div>
+
+<style>
+#wrap{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;background:#15141b}
+canvas{display:block;touch-action:none}
+#toast{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(20,18,26,.92);border:1px solid var(--line);border-radius:10px;padding:5px 12px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92%;text-align:center}
+#toast.on{opacity:1}
+</style>
+<div id="wrap"><canvas id="c"></canvas><div id="toast"></div></div>
+
+<style>
+#shop{border-top:1px solid var(--line);padding:6px 8px;background:var(--panel)}
+.row{display:flex;gap:5px;align-items:stretch}
+.sc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border-radius:10px;position:relative}
+.sc .dot{width:26px;height:26px;border-radius:50%;background:var(--c);display:flex;align-items:center;justify-content:center;color:#1b1a22;font-weight:700;font-size:12px}
+.sc b{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sc small{font-size:10px;color:var(--gold)}
+.sc .cls{font-size:9px;color:var(--muted)}
+.sc.sold{visibility:hidden}
+.ctl{display:flex;flex-direction:column;align-items:center;line-height:1.1;min-width:58px;padding:4px}
+.ctl small{color:var(--gold);font-size:10px}
+#ready{flex:1;background:#2a4a33;border-color:#3f7a50;font-weight:700}
+#sell{background:#4a2a2a;border-color:#7a3f3f}
+.hint{color:var(--muted);font-size:11px;padding:3px 2px}
+</style>
+<div id="shop"></div>
+
+<style>
+#help,#end{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:14px;z-index:9}
+#help.show,#end.show{display:flex}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;max-width:440px;width:100%;max-height:90dvh;overflow:auto;font-size:13px}
+.box h3{margin:0 0 6px;font-size:15px}.box p{margin:6px 0;color:var(--muted)}
+.box table{border-collapse:collapse;width:100%;font-size:12px;margin:6px 0}.box td,.box th{border:1px solid var(--line);padding:4px;text-align:left}
+</style>
+<div id="help"><div class="box">
+<h3>Mochi Chess — how it works</h3>
+<p>You and 7 bots each build a team. Every round: buy mochi from your shop, place up to <b>Lv</b> of them on your half of the board, then your board auto-fights another player's board. Lose the fight, lose jars (♥). Last one standing wins.</p>
+<p><b>Shop:</b> 5 offers each round. Reroll 🍬2. Buy XP 🍬4 (+4 XP) to level up: each level lets you field one more mochi and unlocks rarer offers.</p>
+<p><b>Merge:</b> three copies of the same mochi at the same star become one at the next star (×1.8 stats). Copies on the bench count.</p>
+<p><b>Income:</b> 5 per round + 1 per 10 banked (max 5) + streak bonus. Save for interest or spend for power: that is the whole game.</p>
+<table><tr><th>Element synergy (2 / 4)</th><th>Class synergy (2 / 4)</th></tr>
+<tr><td>✦ Fire: attacks burn</td><td>Guard: +20/40% HP</td></tr>
+<tr><td>● Water: attacks slow attack speed</td><td>Shooter: +20/40% attack speed</td></tr>
+<tr><td>▲ Earth: +15/30% armour</td><td>Mage: +25/50% ability damage</td></tr>
+<tr><td>✿ Wood: regen 1/2% HP per s</td><td>Support: abilities charge faster</td></tr>
+<tr><td>○ Neutral: +10/20% attack</td><td></td></tr></table>
+<p>Element matrix from the tower game applies to every hit: Earth beats Water beats Fire beats Wood beats Earth (×1.5 / ×0.5).</p>
+<p><b>Placing:</b> tap a shop card to buy to the bench. Tap a mochi, then a tile on your half (bottom 4 rows) to place it; tap a bench slot to bench it. Guards in front, shooters and mages behind.</p>
+<button id="closeHelp" style="width:100%;margin-top:6px">Close</button></div></div>
+<div id="end"><div class="box" style="text-align:center"><h3 id="endTitle"></h3><p id="endBody"></p><button id="restartBtn" style="width:100%;margin-top:8px;font-weight:700">Play again</button></div></div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const COLS=7,ROWS=8,BENCH=8;
+const EL={earth:'#c48a4a',water:'#4aa3df',fire:'#ef6b4a',wood:'#6fc26b',neutral:'#d9d2c5'};
+const GLYPH={earth:'▲',water:'●',fire:'✦',wood:'✿',neutral:'○'};
+const BEATS={earth:'water',water:'fire',fire:'wood',wood:'earth'};
+function elMult(a,d){if(a==='neutral'||d==='neutral'||a===d)return 1;if(BEATS[a]===d)return 1.5;if(BEATS[d]===a)return 0.5;return 1;}
+const CLS={guard:'🛡',shooter:'🏹',mage:'✨',support:'💚'};
+// cost, element, class, hp, atk, range, attacks/s, ability
+const U={
+  pip:{n:'Pip',cost:1,el:'neutral',cl:'shooter',hp:450,atk:45,rng:3,spd:0.9,ab:'volley',abn:'Volley: 3 arrows'},
+  taro:{n:'Taro Tot',cost:1,el:'earth',cl:'guard',hp:650,atk:40,rng:1,spd:0.7,ab:'stomp',abn:'Stomp: adjacent dmg + stun'},
+  sprout:{n:'Sprout',cost:1,el:'wood',cl:'support',hp:480,atk:30,rng:2,spd:0.8,ab:'heal',abn:'Heal lowest ally 30%'},
+  cinder:{n:'Cinder',cost:1,el:'fire',cl:'mage',hp:420,atk:38,rng:3,spd:0.8,ab:'nuke',abn:'Fireball: big hit + burn'},
+  bluebelle:{n:'Bluebelle',cost:2,el:'water',cl:'mage',hp:520,atk:48,rng:3,spd:0.8,ab:'nova',abn:'Frost nova: area dmg + slow'},
+  dollop:{n:'Dollop',cost:2,el:'neutral',cl:'support',hp:560,atk:32,rng:2,spd:0.8,ab:'shield',abn:'Shield lowest ally'},
+  boulder:{n:'Boulder Bun',cost:2,el:'earth',cl:'guard',hp:900,atk:50,rng:1,spd:0.65,ab:'taunt',abn:'Taunt + armour'},
+  chilli:{n:'Chilli Puff',cost:2,el:'fire',cl:'shooter',hp:520,atk:60,rng:3,spd:0.7,ab:'splash',abn:'Splash shot'},
+  sesame:{n:'Sesame',cost:3,el:'neutral',cl:'shooter',hp:600,atk:90,rng:4,spd:0.75,ab:'snipe',abn:'Snipe: huge hit on weakest'},
+  mossy:{n:'Mossy',cost:3,el:'wood',cl:'support',hp:700,atk:40,rng:2,spd:0.8,ab:'healall',abn:'Heal all allies 15%'},
+  dewdrop:{n:'Dewdrop',cost:3,el:'water',cl:'guard',hp:1100,atk:60,rng:1,spd:0.7,ab:'selfshield',abn:'Tide shell: self shield'},
+  glow:{n:'Glow',cost:3,el:'neutral',cl:'mage',hp:620,atk:55,rng:3,spd:0.8,ab:'empower',abn:'Empower: allies +30% atk'},
+  momo:{n:'Chef Momo',cost:4,el:'neutral',cl:'mage',hp:800,atk:80,rng:3,spd:0.8,ab:'meteor',abn:'Meteor: 3x3 big dmg'},
+  monk:{n:'Matcha Monk',cost:4,el:'wood',cl:'guard',hp:1400,atk:75,rng:1,spd:0.7,ab:'knock',abn:'Knock-up all adjacent'},
+  levi:{n:'Levi Pup',cost:4,el:'water',cl:'mage',hp:850,atk:85,rng:3,spd:0.8,ab:'wave',abn:'Tidal wave: hits a row'},
+  loaf:{n:'Lava Loaf',cost:4,el:'fire',cl:'guard',hp:1300,atk:70,rng:1,spd:0.7,ab:'lava',abn:'Lava pool: burns neighbours'}
+};
+const POOL_SIZE={1:29,2:22,3:18,4:12};
+const ODDS={1:[100,0,0,0],2:[100,0,0,0],3:[75,25,0,0],4:[55,30,15,0],5:[45,33,20,2],6:[35,35,25,5],7:[25,35,30,10],8:[20,30,35,15],9:[15,25,40,20]};
+const XP_NEXT={1:2,2:4,3:6,4:10,5:16,6:24,7:36,8:50,9:999};
+const NAMES=['Momo','Kiku','Taro','Yuzu','Anko','Mochi','Hana'];
+
+const cv=$('c'),ctx=cv.getContext('2d');
+let cell=44,W=0,H=0;
+function resize(){
+  const w=$('wrap').clientWidth-6,h=$('wrap').clientHeight-6;
+  cell=Math.max(16,Math.floor(Math.min(w/COLS,h/(ROWS+1.6))));
+  W=cell*COLS;H=cell*(ROWS+1.6);
+  const dpr=window.devicePixelRatio||1;
+  cv.style.width=W+'px';cv.style.height=H+'px';cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',resize);
+
+// ---------- game state ----------
+let G,clock=0;
+function newPlayer(i,name,bot){return{i,name,bot,hp:100,gold:5,lvl:1,xp:0,board:[],bench:[],shop:[],streak:0,alive:true,lastFoe:null};}
+function reset(){
+  G={round:1,phase:'prep',timer:30,players:[newPlayer(0,'You',false),...NAMES.map((n,i)=>newPlayer(i+1,n,true))],pool:{},sel:null,battle:null,over:false,toastT:0,speed:1,log:[]};
+  for(const k in U)G.pool[k]=POOL_SIZE[U[k].cost];
+  for(const p of G.players)rollShop(p,true);
+  renderAll();
+}
+function toast(m){$('toast').textContent=m;$('toast').classList.add('on');G.toastT=2;}
+const me=()=>G.players[0];
+function unitsOf(p){return[...p.board,...p.bench];}
+function rollShop(p,free){
+  if(!free){if(p.gold<2)return false;p.gold-=2;}
+  for(const s of p.shop)if(s)G.pool[s]++;
+  p.shop=[];
+  const odds=ODDS[Math.min(9,p.lvl)];
+  for(let i=0;i<5;i++){
+    let r=Math.random()*100,cost=1;for(let c=0;c<4;c++){if(r<odds[c]){cost=c+1;break;}r-=odds[c];}
+    const cands=Object.keys(U).filter(k=>U[k].cost===cost&&G.pool[k]>0);
+    if(!cands.length){p.shop.push(null);continue;}
+    const k=cands[Math.floor(Math.random()*cands.length)];G.pool[k]--;p.shop.push(k);
+  }
+  return true;
+}
+function buy(p,i){
+  const k=p.shop[i];if(!k)return false;const d=U[k];
+  if(p.gold<d.cost){if(!p.bot)toast('Not enough sugar');return false;}
+  if(p.bench.length>=BENCH&&!wouldMerge(p,k)){if(!p.bot)toast('Bench is full');return false;}
+  p.gold-=d.cost;p.shop[i]=null;
+  p.bench.push({k,star:1,r:-1,c:-1});
+  merge(p);return true;
+}
+function wouldMerge(p,k){return unitsOf(p).filter(u=>u.k===k&&u.star===1).length>=2;}
+function merge(p){
+  let did=true;
+  while(did){did=false;
+    for(const k in U)for(let star=1;star<=2;star++){
+      const same=unitsOf(p).filter(u=>u.k===k&&u.star===star);
+      if(same.length>=3){
+        const keep=same.find(u=>u.r>=0)||same[0];
+        for(const u of same.slice(0,3)){if(u!==keep){p.board=p.board.filter(x=>x!==u);p.bench=p.bench.filter(x=>x!==u);}}
+        keep.star=star+1;did=true;if(!p.bot)toast(U[k].n+' → '+'★'.repeat(star+1));
+      }
+    }
+  }
+}
+function sell(p,u){const d=U[u.k];const v=u.star===1?d.cost:u.star===2?d.cost*3-1:d.cost*9-3;p.gold+=v;p.board=p.board.filter(x=>x!==u);p.bench=p.bench.filter(x=>x!==u);G.pool[u.k]+=Math.pow(3,u.star-1);}
+function buyXp(p){if(p.gold<4||p.lvl>=9)return false;p.gold-=4;addXp(p,4);return true;}
+function addXp(p,n){p.xp+=n;while(p.lvl<9&&p.xp>=XP_NEXT[p.lvl]){p.xp-=XP_NEXT[p.lvl];p.lvl++;if(!p.bot)toast('Level '+p.lvl+': field '+p.lvl+' mochi');}}
+function income(p){const interest=Math.min(5,Math.floor(p.gold/10));const st=Math.abs(p.streak)>=4?2:Math.abs(p.streak)>=2?1:0;p.gold+=5+interest+st;return{interest,st};}
+function place(p,u,r,c){
+  if(r<4||r>7)return false;
+  const occ=p.board.find(x=>x.r===r&&x.c===c);
+  const onBoard=u.r>=0;
+  if(occ&&occ!==u){ if(onBoard){occ.r=u.r;occ.c=u.c;}else{if(p.bench.length>=BENCH)return false;occ.r=-1;occ.c=-1;p.board=p.board.filter(x=>x!==occ);p.bench.push(occ);} }
+  if(!onBoard){if(p.board.length>=p.lvl&&!occ){if(!p.bot)toast('Board full: level up to field more');return false;}p.bench=p.bench.filter(x=>x!==u);p.board.push(u);}
+  u.r=r;u.c=c;return true;
+}
+function toBench(p,u){if(u.r<0)return;if(p.bench.length>=BENCH){toast('Bench is full');return;}p.board=p.board.filter(x=>x!==u);u.r=-1;u.c=-1;p.bench.push(u);}
+
+// synergies
+function synergies(p){
+  const el={},cl={};const seen=new Set();
+  for(const u of p.board){if(seen.has(u.k))continue;seen.add(u.k);el[U[u.k].el]=(el[U[u.k].el]||0)+1;cl[U[u.k].cl]=(cl[U[u.k].cl]||0)+1;}
+  const tier=n=>n>=4?2:n>=2?1:0;
+  return{el:Object.fromEntries(Object.entries(el).map(([k,v])=>[k,tier(v)])),cl:Object.fromEntries(Object.entries(cl).map(([k,v])=>[k,tier(v)])),raw:{el,cl}};
+}
+
+// ---------- bots ----------
+function botPrep(p){
+  if(!p.alive)return;
+  // sell weak 1-cost 1-star when bench crowded late
+  if(G.round>6&&p.bench.length>=7){const w=p.bench.find(u=>U[u.k].cost===1&&u.star===1);if(w)sell(p,w);}
+  // level up policy
+  if(G.round>=3&&p.gold>=12&&Math.random()<0.6)buyXp(p);
+  if(G.round>=5&&p.gold>=20)buyXp(p);
+  // buy: prefer pairs, then synergy with majority element, then highest cost
+  for(let pass=0;pass<2;pass++){
+    const have=unitsOf(p);
+    const majorEl=Object.entries(synergies(p).raw.el).sort((a,b)=>b[1]-a[1])[0];
+    const scored=p.shop.map((k,i)=>{if(!k)return null;const d=U[k];let s=d.cost;const copies=have.filter(u=>u.k===k&&u.star===1).length;if(copies===2)s+=8;else if(copies===1)s+=3;if(majorEl&&d.el===majorEl[0])s+=1.5;return{i,s,k};}).filter(Boolean).sort((a,b)=>b.s-a.s);
+    for(const o of scored){if(p.gold>=U[o.k].cost+(G.round>3?6:0)||o.s>=8)buy(p,o.i);}
+    if(p.gold>=22&&pass===0)rollShop(p,false);else break;
+  }
+  // place best units
+  const all=unitsOf(p).sort((a,b)=>(U[b.k].cost*b.star*b.star)-(U[a.k].cost*a.star*a.star));
+  for(const u of p.board){u.r=-1;u.c=-1;}p.bench=all.slice();p.board=[];
+  const front=[[4,3],[4,2],[4,4],[4,1],[4,5],[5,3],[5,2],[5,4]],back=[[7,3],[7,2],[7,4],[6,3],[6,2],[6,4],[7,1],[7,5]],mid=[[6,3],[6,2],[6,4],[5,3],[5,2],[5,4]];
+  const used=new Set();const take=list=>{for(const [r,c] of list){const key=r+','+c;if(!used.has(key)){used.add(key);return[r,c];}}return null;};
+  for(const u of all.slice(0,p.lvl)){const cl=U[u.k].cl;const pos=cl==='guard'?take(front)||take(mid):cl==='support'?take(mid)||take(back):take(back)||take(mid)||take(front);if(!pos)break;p.bench=p.bench.filter(x=>x!==u);p.board.push(u);u.r=pos[0];u.c=pos[1];}
+  while(p.bench.length>BENCH){const w=p.bench.sort((a,b)=>U[a.k].cost*a.star-U[b.k].cost*b.star)[0];sell(p,w);}
+}
+
+// ---------- battle sim ----------
+function mkFighter(u,team,syn){
+  const d=U[u.k],m=Math.pow(1.8,u.star-1);
+  let hp=d.hp*m,atk=d.atk*m,spd=d.spd,armor=0,regen=0,abMul=1,manaGain=10;
+  if(syn.cl.guard&&d.cl==='guard')hp*=1+0.2*syn.cl.guard;
+  if(syn.cl.shooter&&d.cl==='shooter')spd*=1+0.2*syn.cl.shooter;
+  if(syn.cl.mage&&d.cl==='mage')abMul=1+0.25*syn.cl.mage;
+  if(syn.cl.support)manaGain+=5*syn.cl.support;
+  if(syn.el.earth)armor=0.15*syn.el.earth;
+  if(syn.el.wood)regen=0.01*syn.el.wood;
+  if(syn.el.neutral)atk*=1+0.1*syn.el.neutral;
+  return{id:Math.random(),k:u.k,star:u.star,team,r:u.r,c:u.c,hp,maxHp:hp,atk,baseAtk:atk,spd,rng:d.rng,el:d.el,cl:d.cl,ab:d.ab,mana:0,cd:Math.random()*0.5,mv:0,stun:0,slow:0,burn:0,burnDps:0,shield:0,buff:0,alive:true,armor,regen,abMul,manaGain,burnOnHit:syn.el.fire?0.03*syn.el.fire:0,slowOnHit:syn.el.water?0.2*syn.el.water:0,taunt:0};
+}
+function setupBattle(a,b,vis){
+  const sa=synergies(a),sb=synergies(b);
+  const fs=[...a.board.map(u=>mkFighter(u,0,sa)),...b.board.map(u=>{const f=mkFighter(u,1,sb);f.r=7-u.r;f.c=6-u.c;return f;})];
+  return{a,b,f:fs,t:0,vis,fx:[],done:false,result:null};
+}
+function cheb(x,y){return Math.max(Math.abs(x.r-y.r),Math.abs(x.c-y.c));}
+function occupied(B,r,c,self){return B.f.some(f=>f.alive&&f!==self&&f.r===r&&f.c===c);}
+function enemiesOf(B,f){return B.f.filter(x=>x.alive&&x.team!==f.team);}
+function alliesOf(B,f){return B.f.filter(x=>x.alive&&x.team===f.team);}
+function dmg(B,src,tgt,amount,o={}){
+  if(!tgt.alive)return;
+  let d=amount*elMult(src.el,tgt.el)*(1-tgt.armor);
+  if(tgt.shield>0){const s=Math.min(tgt.shield,d);tgt.shield-=s;d-=s;}
+  tgt.hp-=d;tgt.mana=Math.min(100,tgt.mana+5);
+  if(src.burnOnHit&&!o.ab){tgt.burn=Math.max(tgt.burn,3);tgt.burnDps=Math.max(tgt.burnDps,tgt.maxHp*src.burnOnHit);}
+  if(src.slowOnHit&&!o.ab)tgt.slow=Math.max(tgt.slow,2);
+  if(B.vis)B.fx.push({t:'num',r:tgt.r,c:tgt.c,v:Math.round(d),col:elMult(src.el,tgt.el)>1?'#7fd68a':elMult(src.el,tgt.el)<1?'#8d8a99':o.ab?'#ffd27a':'#f3eee4',life:.7,age:0,dx:(Math.random()-.5)*.4});
+  if(tgt.hp<=0){tgt.alive=false;if(B.vis)B.fx.push({t:'pop',r:tgt.r,c:tgt.c,life:.5,age:0});}
+}
+function heal(B,tgt,amount){if(!tgt.alive)return;tgt.hp=Math.min(tgt.maxHp,tgt.hp+amount);if(B.vis)B.fx.push({t:'num',r:tgt.r,c:tgt.c,v:'+'+Math.round(amount),col:'#7fd68a',life:.7,age:0,dx:0});}
+function cast(B,f){
+  const E=enemiesOf(B,f),A=alliesOf(B,f);if(!E.length)return;
+  const near=E.slice().sort((x,y)=>cheb(f,x)-cheb(f,y));const tgt=near[0];const m=f.abMul;
+  if(B.vis)B.fx.push({t:'cast',r:f.r,c:f.c,life:.5,age:0,col:EL[f.el]});
+  switch(f.ab){
+    case 'volley':near.slice(0,3).forEach(e=>dmg(B,f,e,f.atk*0.9*m,{ab:1}));break;
+    case 'stomp':E.filter(e=>cheb(f,e)<=1).forEach(e=>{dmg(B,f,e,f.atk*1.3*m,{ab:1});e.stun=Math.max(e.stun,1.5);});break;
+    case 'heal':{const low=A.slice().sort((x,y)=>x.hp/x.maxHp-y.hp/y.maxHp)[0];heal(B,low,low.maxHp*0.3*m);break;}
+    case 'nuke':dmg(B,f,tgt,(220+f.atk*1.5)*m,{ab:1});tgt.burn=3;tgt.burnDps=Math.max(tgt.burnDps,tgt.maxHp*0.04);break;
+    case 'nova':E.filter(e=>cheb(f,e)<=2).forEach(e=>{dmg(B,f,e,(120+f.atk)*m,{ab:1});e.slow=Math.max(e.slow,3);});break;
+    case 'shield':{const low=A.slice().sort((x,y)=>x.hp/x.maxHp-y.hp/y.maxHp)[0];low.shield+=300*m;break;}
+    case 'taunt':E.filter(e=>cheb(f,e)<=2).forEach(e=>e.taunt=3);f.armor=Math.min(0.7,f.armor+0.25);f.tauntId=f.id;break;
+    case 'splash':dmg(B,f,tgt,f.atk*2*m,{ab:1});E.filter(e=>e!==tgt&&cheb(tgt,e)<=1).forEach(e=>dmg(B,f,e,f.atk*m,{ab:1}));break;
+    case 'snipe':{const low=E.slice().sort((x,y)=>x.hp-y.hp)[0];dmg(B,f,low,f.atk*3.5*m,{ab:1});break;}
+    case 'healall':A.forEach(a=>heal(B,a,a.maxHp*0.15*m));break;
+    case 'selfshield':f.shield+=f.maxHp*0.4*m;break;
+    case 'empower':A.forEach(a=>{a.buff=4;a.atk=a.baseAtk*1.3;});break;
+    case 'meteor':{let best=tgt,bn=-1;for(const e of E){const n=E.filter(x=>cheb(e,x)<=1).length;if(n>bn){bn=n;best=e;}}E.filter(e=>cheb(best,e)<=1).forEach(e=>dmg(B,f,e,(380+f.atk)*m,{ab:1}));if(B.vis)B.fx.push({t:'ring',r:best.r,c:best.c,rad:1.5,life:.5,age:0,col:'#ef6b4a'});break;}
+    case 'knock':E.filter(e=>cheb(f,e)<=1).forEach(e=>{dmg(B,f,e,f.atk*m,{ab:1});e.stun=Math.max(e.stun,2);});break;
+    case 'wave':E.filter(e=>e.r===tgt.r).forEach(e=>dmg(B,f,e,(260+f.atk)*m,{ab:1}));break;
+    case 'lava':E.filter(e=>cheb(f,e)<=1).forEach(e=>{e.burn=4;e.burnDps=Math.max(e.burnDps,e.maxHp*0.06*m);});break;
+  }
+}
+function stepBattle(B,dt){
+  if(B.done)return;B.t+=dt;
+  for(const f of B.f){
+    if(!f.alive)continue;
+    if(f.burn>0){f.burn-=dt;f.hp-=f.burnDps*dt;if(f.hp<=0){f.alive=false;continue;}}
+    if(f.regen)f.hp=Math.min(f.maxHp,f.hp+f.maxHp*f.regen*dt);
+    if(f.buff>0){f.buff-=dt;if(f.buff<=0)f.atk=f.baseAtk;}
+    f.stun=Math.max(0,f.stun-dt);f.slow=Math.max(0,f.slow-dt);f.taunt=Math.max(0,f.taunt-dt);f.cd-=dt;f.mv-=dt;
+    if(f.stun>0)continue;
+    if(f.mana>=100){f.mana=0;cast(B,f);continue;}
+    let E=enemiesOf(B,f);if(!E.length)continue;
+    let tgt;
+    if(f.taunt>0){const t=E.find(e=>e.tauntId);if(t)tgt=t;}
+    if(!tgt)tgt=E.slice().sort((x,y)=>cheb(f,x)-cheb(f,y)||x.hp-y.hp)[0];
+    const d=cheb(f,tgt);
+    if(d<=f.rng){
+      if(f.cd<=0){f.cd=(1/f.spd)*(f.slow>0?1.4:1);dmg(B,f,tgt,f.atk);f.mana=Math.min(100,f.mana+f.manaGain);if(B.vis)B.fx.push({t:'shot',r1:f.r,c1:f.c,r2:tgt.r,c2:tgt.c,life:.2,age:0,col:EL[f.el]});}
+    }else if(f.mv<=0){
+      f.mv=0.55;let best=null,bd=d;
+      for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const r=f.r+dr,c=f.c+dc;if(r<0||r>=ROWS||c<0||c>=COLS||occupied(B,r,c,f))continue;const nd=Math.max(Math.abs(r-tgt.r),Math.abs(c-tgt.c));if(nd<bd){bd=nd;best=[r,c];}}
+      if(best){f.r=best[0];f.c=best[1];}
+    }
+  }
+  const a=B.f.filter(f=>f.alive&&f.team===0),b=B.f.filter(f=>f.alive&&f.team===1);
+  if(!a.length||!b.length||B.t>=30){
+    B.done=true;
+    const sa=a.reduce((s,f)=>s+f.star,0),sb=b.reduce((s,f)=>s+f.star,0);
+    let win=null;if(a.length&&!b.length)win=0;else if(b.length&&!a.length)win=1;else if(B.t>=30){const ha=a.reduce((s,f)=>s+f.hp/f.maxHp,0),hb=b.reduce((s,f)=>s+f.hp/f.maxHp,0);win=ha>hb?0:hb>ha?1:null;}
+    const base=2+Math.floor(G.round/3);B.result={win,dmgA:win===1?base+sb:win===null?base:0,dmgB:win===0?base+sa:win===null?base:0};
+  }
+}
+
+// ---------- round flow ----------
+function startBattle(){
+  G.phase='battle';G.sel=null;
+  const alive=G.players.filter(p=>p.alive);
+  const order=alive.slice().sort(()=>Math.random()-.5);
+  G.battles=[];
+  for(let i=0;i<order.length;i+=2){
+    const a=order[i],b=order[i+1]||order[(i+1)%order.length];
+    if(b===a){continue;}
+    G.battles.push(setupBattle(a,b,a===me()||b===me()));
+  }
+  // odd one out fights a ghost of a random board
+  const fought=new Set(G.battles.flatMap(B=>[B.a,B.b]));
+  for(const p of alive)if(!fought.has(p)){const g=alive.filter(x=>x!==p)[Math.floor(Math.random()*(alive.length-1))];G.battles.push(setupBattle(p,g,p===me()));}
+  for(const B of G.battles){if(!B.vis)while(!B.done)stepBattle(B,0.1);}
+  G.battle=G.battles.find(B=>B.vis)||null;
+  me().lastFoe=G.battle?(G.battle.a===me()?G.battle.b:G.battle.a):null;
+  renderAll();
+}
+function finishRound(){
+  for(const B of G.battles){
+    const {win,dmgA,dmgB}=B.result;
+    const hitA=B.a.hp>0,hitB=B.b.hp>0;
+    if(hitA)B.a.hp=Math.max(0,B.a.hp-dmgA);
+    if(hitB&&!B.ghost)B.b.hp=Math.max(0,B.b.hp-dmgB);
+    if(win===0){B.a.streak=B.a.streak>0?B.a.streak+1:1;B.b.streak=B.b.streak<0?B.b.streak-1:-1;}
+    else if(win===1){B.b.streak=B.b.streak>0?B.b.streak+1:1;B.a.streak=B.a.streak<0?B.a.streak-1:-1;}
+    if(B.vis){const w=win===0?B.a:win===1?B.b:null;toast(w?(w===me()?'You won the fight':'Lost to '+w.name+' (-'+(B.a===me()?dmgA:dmgB)+'♥)'):'Draw: both lose 2♥');}
+  }
+  for(const p of G.players){if(p.alive&&p.hp<=0){p.alive=false;if(p===me()){endGame(false);return;}}}
+  const alive=G.players.filter(p=>p.alive);
+  if(alive.length===1&&alive[0]===me()){endGame(true);return;}
+  G.round++;G.phase='prep';G.timer=30;
+  for(const p of G.players){if(!p.alive)continue;income(p);addXp(p,2);rollShop(p,true);if(p.bot)botPrep(p);}
+  G.battle=null;renderAll();
+}
+function endGame(won){G.over=true;const alive=G.players.filter(p=>p.alive).length;$('endTitle').textContent=won?'Last mochi standing!':'Eliminated';$('endBody').textContent=won?`Round ${G.round}. Level ${me().lvl}.`:`Placed #${alive+1} of 8 at round ${G.round}. Tip: pairs first, interest second, level when you have 10 to spare.`;$('end').classList.add('show');}
+
+// ---------- update / draw ----------
+function update(dt){
+  if(G.over)return;clock+=dt;
+  if(G.toastT>0){G.toastT-=dt;if(G.toastT<=0)$('toast').classList.remove('on');}
+  if(G.phase==='prep'){G.timer-=dt;if(G.timer<=0)startBattle();}
+  else if(G.phase==='battle'&&G.battle){
+    const B=G.battle;for(let i=0;i<G.speed;i++)stepBattle(B,dt);
+    for(const x of B.fx)x.age+=dt;B.fx=B.fx.filter(x=>x.age<x.life);
+    if(B.done){B.wait=(B.wait||0)+dt;if(B.wait>1.2)finishRound();}
+  }
+}
+function blob(x,y,r,color,opts={}){
+  ctx.save();ctx.translate(x,y);const sq=opts.squash||0;ctx.scale(1+sq*.2,1-sq*.2);
+  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-r,0);ctx.bezierCurveTo(-r,-r*1.05,r,-r*1.05,r,0);ctx.bezierCurveTo(r,r*.85,-r,r*.85,-r,0);ctx.closePath();ctx.fill();
+  if(opts.stroke){ctx.strokeStyle=opts.stroke;ctx.lineWidth=2;ctx.stroke();}
+  ctx.fillStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.ellipse(-r*.35,-r*.45,r*.22,r*.14,-.5,0,7);ctx.fill();
+  ctx.strokeStyle='#2a2430';ctx.lineWidth=Math.max(1.2,r*.12);ctx.lineCap='round';
+  if(opts.foe){ctx.fillStyle='#1a1420';ctx.beginPath();ctx.ellipse(0,r*.25,r*.4,r*.28,0,0,7);ctx.fill();ctx.fillStyle='#2a2430';ctx.beginPath();ctx.arc(-r*.38,-r*.2,r*.08,0,7);ctx.arc(r*.38,-r*.2,r*.08,0,7);ctx.fill();}
+  else{ctx.beginPath();ctx.arc(-r*.35,-r*.05,r*.18,Math.PI*1.1,Math.PI*1.9);ctx.stroke();ctx.beginPath();ctx.arc(r*.35,-r*.05,r*.18,Math.PI*1.1,Math.PI*1.9);ctx.stroke();}
+  ctx.restore();
+}
+function drawUnit(x,y,k,star,foe,o={}){
+  const d=U[k],r=cell*(0.3+0.04*(star-1));
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y+r*.7,r*1.1,r*.35,0,0,7);ctx.fill();
+  let col=EL[d.el];if(foe){col={earth:'#8a6a4a',water:'#5a7f9a',fire:'#a85a48',wood:'#6f8f5a',neutral:'#b9b2a6'}[d.el];}
+  if(o.flash)col='#fff';
+  blob(x,y,r,col,{foe,squash:o.squash||0,stroke:o.sel?'#ffd27a':o.slow?'#7fb8ff':null});
+  if(o.stun){ctx.strokeStyle='#ffd27a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y-r*1.1,r*.6,r*.2,0,0,7);ctx.stroke();}
+  ctx.font=`${cell*.22}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(CLS[d.cl],x+r*.9,y+r*.6);
+  ctx.fillStyle=EL[d.el];ctx.font=`bold ${cell*.2}px sans-serif`;ctx.fillText(GLYPH[d.el],x-r*.95,y-r*.75);
+  ctx.fillStyle='#ffd27a';ctx.font=`${cell*.18}px sans-serif`;ctx.fillText('★'.repeat(star),x,y-r-cell*.12);
+  if(o.hp!==undefined){const w=cell*.8,hx=x-w/2,hy=y+r+3;ctx.fillStyle='#000';ctx.fillRect(hx,hy,w,4);ctx.fillStyle=foe?'#ff8c9a':'#7fd68a';ctx.fillRect(hx,hy,w*Math.max(0,o.hp),4);if(o.shield>0){ctx.fillStyle='#b4e6ff';ctx.fillRect(hx,hy,w*Math.min(1,o.shield),2);}ctx.fillStyle='#4aa3df';ctx.fillRect(hx,hy+5,w*(o.mana||0),2);}
+}
+function tileXY(r,c){return[c*cell+cell/2,r*cell+cell/2];}
+function benchXY(i){return[i*(W/BENCH)+W/BENCH/2,ROWS*cell+cell*0.9];}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){ctx.fillStyle=r<4?((r+c)%2?'#3a2f3f':'#403446'):((r+c)%2?'#4f7a3f':'#558444');ctx.fillRect(c*cell,r*cell,cell,cell);}
+  ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(0,4*cell-1,W,2);
+  ctx.fillStyle='#1f1d27';ctx.fillRect(0,ROWS*cell,W,cell*1.6);
+  for(let i=0;i<BENCH;i++){const [x,y]=benchXY(i);ctx.strokeStyle='#3a3745';ctx.lineWidth=1;ctx.strokeRect(x-W/BENCH/2+2,y-cell*.55,W/BENCH-4,cell*1.1);}
+  const p=me();
+  if(G.phase==='prep'){
+    const foe=p.lastFoe;
+    ctx.fillStyle='rgba(255,255,255,.35)';ctx.font=`${cell*.3}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(foe?'last opponent: '+foe.name:'opponent appears at battle',W/2,cell*2);
+    if(foe)for(const u of foe.board)drawUnit(...tileXY(7-u.r,6-u.c),u.k,u.star,true);
+    for(const u of p.board)drawUnit(...tileXY(u.r,u.c),u.k,u.star,false,{sel:G.sel===u});
+    p.bench.forEach((u,i)=>drawUnit(...benchXY(i),u.k,u.star,false,{sel:G.sel===u}));
+    if(G.sel){for(let r=4;r<8;r++)for(let c=0;c<7;c++){if(!p.board.some(u=>u.r===r&&u.c===c)){ctx.fillStyle='rgba(255,210,122,.15)';ctx.fillRect(c*cell+2,r*cell+2,cell-4,cell-4);}}}
+    ctx.fillStyle='#f3eee4';ctx.font=`bold ${cell*.3}px sans-serif`;ctx.textAlign='left';ctx.fillText(`fielded ${p.board.length}/${p.lvl}`,6,4*cell+cell*.35);
+  }else if(G.battle){
+    const B=G.battle,flip=B.a!==me();
+    for(const f of B.f){if(!f.alive)continue;const r=flip?7-f.r:f.r,c=flip?6-f.c:f.c;const mine=(f.team===0)!==flip;const [x,y]=tileXY(r,c);drawUnit(x,y,f.k,f.star,!mine,{hp:f.hp/f.maxHp,shield:f.shield/f.maxHp,mana:f.mana/100,stun:f.stun>0,slow:f.slow>0,squash:f.cd>0.9/f.spd?0.4:0});
+      if(f.burn>0){ctx.fillStyle='rgba(239,107,74,.6)';ctx.beginPath();ctx.arc(x+cell*.3,y-cell*.3,cell*.08,0,7);ctx.fill();}}
+    for(const x of B.fx){const a=1-x.age/x.life;
+      if(x.t==='shot'){const [x1,y1]=tileXY(flip?7-x.r1:x.r1,flip?6-x.c1:x.c1),[x2,y2]=tileXY(flip?7-x.r2:x.r2,flip?6-x.c2:x.c2);ctx.strokeStyle=x.col;ctx.globalAlpha=a;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.globalAlpha=1;}
+      else if(x.t==='num'){const [px,py]=tileXY(flip?7-x.r:x.r,flip?6-x.c:x.c);ctx.globalAlpha=a;ctx.fillStyle=x.col;ctx.font=`bold ${cell*.26}px sans-serif`;ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.7)';ctx.lineWidth=3;ctx.strokeText(x.v,px+x.dx*cell,py-cell*.5-x.age*cell*.8);ctx.fillText(x.v,px+x.dx*cell,py-cell*.5-x.age*cell*.8);ctx.globalAlpha=1;}
+      else if(x.t==='cast'||x.t==='ring'){const [px,py]=tileXY(flip?7-x.r:x.r,flip?6-x.c:x.c);ctx.strokeStyle=x.col;ctx.globalAlpha=a;ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,(x.rad||0.6)*cell*(1.4-a*.4),0,7);ctx.stroke();ctx.globalAlpha=1;}
+      else if(x.t==='pop'){const [px,py]=tileXY(flip?7-x.r:x.r,flip?6-x.c:x.c);ctx.fillStyle='#ffd27a';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(px+Math.cos(i*1.6)*x.age*cell*1.5,py+Math.sin(i*1.6)*x.age*cell*1.5-x.age*cell,cell*.07,0,7);ctx.fill();}}
+    }
+    const foe=flip?B.a:B.b;ctx.fillStyle='rgba(255,255,255,.5)';ctx.font=`bold ${cell*.3}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('vs '+foe.name+' · '+Math.ceil(30-B.t)+'s',W/2,ROWS*cell+cell*.9);
+  }
+}
+
+// ---------- UI ----------
+function renderPlayers(){
+  const foe=G.battle?(G.battle.a===me()?G.battle.b:G.battle.a):null;
+  $('players').innerHTML=G.players.slice().sort((a,b)=>b.hp-a.hp).map(p=>`<div class="pl ${p===me()?'me':''} ${p.alive?'':'dead'} ${p===foe?'foe':''}"><b>${p.name} <span style="color:var(--muted)">L${p.lvl}</span></b><div class="bar"><i style="width:${p.hp}%"></i></div></div>`).join('');
+}
+function renderSyn(){
+  const s=synergies(me());const parts=[];
+  for(const [k,n] of Object.entries(s.raw.el))parts.push(`<span class="sy ${s.el[k]?'on':''}">${GLYPH[k]} ${k} ${n}${s.el[k]?' ✓'+(s.el[k]===2?'✓':''):'/2'}</span>`);
+  for(const [k,n] of Object.entries(s.raw.cl))parts.push(`<span class="sy ${s.cl[k]?'on':''}">${CLS[k]} ${k} ${n}${s.cl[k]?' ✓'+(s.cl[k]===2?'✓':''):'/2'}</span>`);
+  $('syn').innerHTML=parts.join('')||'<span>place mochi to form synergies: 2 of an element or class</span>';
+}
+function renderShop(){
+  const p=me(),S=$('shop');
+  if(G.over){S.innerHTML='<div class="hint">Game over.</div>';return;}
+  if(G.phase==='battle'){S.innerHTML=`<div class="row"><button disabled style="flex:1">Fighting…</button><button id="spd">${G.speed}×</button></div>`;return;}
+  const cards=p.shop.map((k,i)=>{if(!k)return `<div class="sc sold"></div>`;const d=U[k];const copies=unitsOf(p).filter(u=>u.k===k&&u.star===1).length;return `<button class="sc" data-a="buy" data-i="${i}" data-cost="${d.cost}" style="--c:${EL[d.el]}"><span class="dot">${GLYPH[d.el]}</span><b>${d.n}</b><span class="cls">${CLS[d.cl]} ${d.cl}${copies?' · '+copies+'/3':''}</span><small>🍬${d.cost}</small></button>`;}).join('');
+  const xpNeed=XP_NEXT[p.lvl];
+  let act='';
+  if(G.sel){const d=U[G.sel.k];const v=G.sel.star===1?d.cost:G.sel.star===2?d.cost*3-1:d.cost*9-3;act=`<div class="row" style="margin-bottom:5px"><div class="hint" style="flex:1"><b style="color:${EL[d.el]}">${d.n} ${'★'.repeat(G.sel.star)}</b> · ${d.abn} · ${Math.round(d.hp*Math.pow(1.8,G.sel.star-1))} hp · ${Math.round(d.atk*Math.pow(1.8,G.sel.star-1))} atk · range ${d.rng}</div><button id="sell" data-a="sell">Sell 🍬${v}</button></div>`;}
+  S.innerHTML=act+`<div class="row">${cards}</div><div class="row" style="margin-top:5px"><button class="ctl" data-a="reroll" data-cost="2">Reroll<small>🍬2</small></button><button class="ctl" data-a="xp" data-cost="4" ${p.lvl>=9?'disabled':''}>Buy XP<small>🍬4 · ${p.xp}/${xpNeed}</small></button><button id="ready" data-a="ready">Ready · ${Math.ceil(G.timer)}s</button></div>`;
+  refresh();
+}
+function refresh(){
+  const p=me();$('gold').textContent=p.gold;$('hp').textContent=p.hp;$('lvl').textContent=p.lvl;$('xp').textContent=`${p.xp}/${XP_NEXT[p.lvl]}`;$('round').textContent=G.round;$('phase').textContent=G.phase==='prep'?'shop':'battle';
+  document.querySelectorAll('#shop [data-cost]').forEach(b=>{b.disabled=p.gold<+b.dataset.cost;});
+  const r=$('ready');if(r)r.textContent=`Ready · ${Math.ceil(G.timer)}s`;
+}
+function renderAll(){renderPlayers();renderSyn();renderShop();refresh();}
+$('shop').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-a],#spd');if(!b)return;
+  if(b.id==='spd'){G.speed=G.speed===1?2:G.speed===2?3:1;b.textContent=G.speed+'×';return;}
+  if(b.disabled)return;const a=b.dataset.a,p=me();
+  if(a==='buy')buy(p,+b.dataset.i);
+  else if(a==='reroll')rollShop(p,false);
+  else if(a==='xp')buyXp(p);
+  else if(a==='sell'&&G.sel){sell(p,G.sel);G.sel=null;}
+  else if(a==='ready'){startBattle();return;}
+  renderAll();
+});
+cv.addEventListener('pointerdown',ev=>{
+  if(G.phase!=='prep'||G.over)return;
+  const rect=cv.getBoundingClientRect(),x=ev.clientX-rect.left,y=ev.clientY-rect.top,p=me();
+  if(y>=ROWS*cell){const i=Math.floor(x/(W/BENCH));const u=p.bench[i];
+    if(G.sel&&G.sel.r>=0){toBench(p,G.sel);G.sel=null;}
+    else G.sel=(u&&u!==G.sel)?u:null;
+  }else{
+    const r=Math.floor(y/cell),c=Math.floor(x/cell);const u=p.board.find(t=>t.r===r&&t.c===c);
+    if(G.sel){if(r<4){toast('Only your half: bottom 4 rows');}else{if(place(p,G.sel,r,c))G.sel=null;}}
+    else if(u)G.sel=u;
+  }
+  renderAll();
+});
+$('helpBtn').addEventListener('click',()=>$('help').classList.add('show'));
+$('closeHelp').addEventListener('click',()=>$('help').classList.remove('show'));
+$('restartBtn').addEventListener('click',()=>{$('end').classList.remove('show');reset();});
+
+let last=performance.now();
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(!$('help').classList.contains('show'))update(dt);draw();if(G.phase==='prep')refresh();requestAnimationFrame(loop);}
+resize();reset();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
