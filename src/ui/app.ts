@@ -7,7 +7,7 @@ import { ENEMIES } from '../data/enemies';
 import type { MapId } from '../data/maps';
 import { META } from '../data/meta';
 import { RULES } from '../data/rules';
-import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
+import { COOP_LOADOUT, LOADOUT, TOWERS, type TowerId } from '../data/towers';
 import { Game, type Mode } from '../guardians/game';
 import { draw, fitView, type View } from '../guardians/render';
 import { auraOf, branchOf, upCost } from '../guardians/towers';
@@ -50,19 +50,21 @@ export function startApp(): Game {
   }
 
   // ---------- screens ----------
-  function startRun(mode: Mode, map: MapId) {
+  function startRun(mode: Mode, map: MapId, coop = false) {
     g.mode = mode;
+    g.coop = coop;
+    $('game').classList.toggle('coop', coop); $('gold2Stat').hidden = !coop;
     g.meta = metaBonus(meta);
     g.reset(map);
     g.speed = 1; $('speedBtn').textContent = '1×';
     recorded = false; playing = true; quitArm = 0;
-    hud.gold = hud.jars = hud.wave = -1;
+    hud.gold = hud.gold2 = hud.jars = hud.wave = -1;
     menu.hide();
     $('game').hidden = false;
     $('end').classList.remove('show'); $('perk').classList.remove('show'); $('pvDetail').classList.remove('on');
     $('waveMax').textContent = String(g.maxWaves);
     resize(); renderAll();
-    toast(mode === 'challenge' ? 'How deep can you go?' : g.map.def.name);
+    toast(coop ? 'Pink is Player 1, blue is Player 2' : mode === 'challenge' ? 'How deep can you go?' : g.map.def.name);
   }
   function toMenu(tab?: 'home' | 'rewards') {
     playing = false;
@@ -73,13 +75,14 @@ export function startApp(): Game {
   }
 
   // ---------- HUD ----------
-  const hud = { gold: -1, jars: -1, wave: -1 };
+  const hud = { gold: -1, gold2: -1, jars: -1, wave: -1 };
   function bump(id: string) {
     const el = $(id).parentElement!;
     el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
   }
   function updateHud() {
     if (hud.gold !== g.gold) { hud.gold = g.gold; $('gold').textContent = String(g.gold); refreshAfford(); }
+    if (hud.gold2 !== g.gold2) { hud.gold2 = g.gold2; $('gold2').textContent = String(g.gold2); refreshAfford(); }
     if (hud.jars !== g.jars) { if (hud.jars > g.jars) bump('jars'); hud.jars = g.jars; $('jars').textContent = String(g.jars); }
     if (hud.wave !== g.wave) { hud.wave = g.wave; $('wave').textContent = String(g.wave); }
   }
@@ -135,32 +138,42 @@ export function startApp(): Game {
       if (a) line = `Aura +${Math.round(a.d * 100)}% damage, +${Math.round(a.r * 100)}% speed · radius ${a.rad}. Auras do not stack.`;
       if (b.gen) line = `+${st.genAmt} Sugar every ${st.gen.toFixed(1)}s while a wave runs${st.tip ? ` · +${st.tip} per kill within ${RULES.tipRadius} tiles (one Tip Jar pays per kill)` : ''}`;
       if (st.mist) line = `Mist: 30% slow to everything within ${st.range.toFixed(1)} · no shots`;
-      body = `<div class="row"><div class="info"><b style="color:${b.color === '#4a4652' ? '#c9c2d2' : b.color}">${b.name}${br ? ' · ' + br.name : ''} <span class="goldText">${'★'.repeat(t.lvl + 1)}</span></b><small>${line}</small></div>`;
-      if (t.lvl === 0) body += `<button class="btn2" data-a="up" data-cost="${cost}">Upgrade<small>${IC.sugar}${cost}</small></button>`;
+      const who = g.coop ? `<span class="pp p${t.owner + 1}">P${t.owner + 1}</span> ` : '';
+      const P_ = `data-p="${t.owner}"`;
+      body = `<div class="row"><div class="info"><b>${who}</b><b style="color:${b.color === '#4a4652' ? '#c9c2d2' : b.color}">${b.name}${br ? ' · ' + br.name : ''} <span class="goldText">${'★'.repeat(t.lvl + 1)}</span></b><small>${line}</small></div>`;
+      if (t.lvl === 0) body += `<button class="btn2" data-a="up" ${P_} data-cost="${cost}">Upgrade<small>${IC.sugar}${cost}</small></button>`;
       else if (t.lvl === 1) {
         body += b.branches.map((B, i) =>
-          `<button class="btn2" data-a="branch" data-b="${i === 0 ? 'a' : 'b'}" data-cost="${cost}" style="min-width:0;flex:1"><b style="font-size:12px">${B.name}</b><small class="muted">${B.desc}</small><small>${IC.sugar}${cost}</small></button>`).join('');
+          `<button class="btn2" data-a="branch" data-b="${i === 0 ? 'a' : 'b'}" ${P_} data-cost="${cost}" style="min-width:0;flex:1"><b style="font-size:12px">${B.name}</b><small class="muted">${B.desc}</small><small>${IC.sugar}${cost}</small></button>`).join('');
       } else body += `<button class="btn2" disabled>MAX</button>`;
       body += `<button class="btn2" data-a="sell">Sell<small>${IC.sugar}${t.spent}</small></button></div>`;
     } else {
-      body = '<div class="row">' + LOADOUT.map((k) => {
+      const slot = (k: TowerId, p: 0 | 1) => {
         const b = TOWERS[k];
         const tg = b.tg === 'both' ? 'A+L' : b.tg === 'air' ? 'AIR' : b.tg === 'none' ? 'ECO' : 'LAND';
-        return `<button class="slot ${s ? 'ready' : ''}" data-a="build" data-t="${k}" data-cost="${b.cost}" style="--c:${b.color}"><span class="tg">${tg}</span><span class="dot">${GLYPH[b.el]}</span><b>${b.name}</b><small>${IC.sugar}${b.cost}</small></button>`;
-      }).join('') + '</div>';
+        return `<button class="slot ${s ? 'ready' : ''} ${g.coop ? 'p' + (p + 1) : ''}" data-a="build" data-t="${k}" data-p="${p}" data-cost="${b.cost}" style="--c:${b.color}"><span class="tg">${tg}</span><span class="dot">${GLYPH[b.el]}</span><b>${b.name}</b><small>${IC.sugar}${b.cost}</small></button>`;
+      };
+      body = '<div class="row">' + (g.coop
+        ? COOP_LOADOUT.map((list, p) => `<div class="side p${p + 1}"><i>P${p + 1}</i>${list.map((k) => slot(k, p as 0 | 1)).join('')}</div>`).join('')
+        : LOADOUT.map((k) => slot(k, 0)).join('')) + '</div>';
       const perks = g.perksTaken.length ? ` · ${g.perksTaken.length} perk${g.perksTaken.length > 1 ? 's' : ''}` : '';
       body += `<div class="hint">${s ? 'Pick a guardian for this pad.' : 'Tap a pad to build · tap a guardian to upgrade' + perks}</div>`;
     }
     const waveBtn = `<button id="waveBtn" ${g.phase === 'build' && !g.pendingPerks ? 'data-a="next"' : 'disabled'}>${waveBtnText()}</button>`;
     const forge = g.mode === 'challenge'
-      ? `<button id="forgeBtn" class="btn2" data-a="forge" data-cost="${g.forgeCost}" title="Sugar Forge: +5% damage for every guardian">${IC.forge}<small>+${Math.round(CHALLENGE.forge.dmg * 100)}% · ${g.forgeCost}</small></button>` : '';
+      ? `<button id="forgeBtn" class="btn2" data-a="forge" title="Sugar Forge: +5% damage for every guardian">${IC.forge}<small>+${Math.round(CHALLENGE.forge.dmg * 100)}% · ${g.forgeCost}</small></button>` : '';
     const loadout = !(s && 'tower' in s);
-    P.innerHTML = `<div class="top${loadout ? ' loadout' : ''}">${body}</div><div class="row" style="margin-top:6px">${waveBtn}${forge}</div>`;
+    const gift = g.coop
+      ? `<button class="btn2 give p1" data-a="gift" data-p="0" data-cost="${RULES.coop.gift}" title="Player 1 gives Sugar to Player 2">Give<small>${RULES.coop.gift} ▸</small></button>`
+        + `<button class="btn2 give p2" data-a="gift" data-p="1" data-cost="${RULES.coop.gift}" title="Player 2 gives Sugar to Player 1">Give<small>◂ ${RULES.coop.gift}</small></button>` : '';
+    P.innerHTML = `<div class="top${loadout ? ' loadout' : ''}">${body}</div><div class="row" style="margin-top:6px">${waveBtn}${gift}${forge}</div>`;
     lastWaveText = waveBtnText();
     refreshAfford();
   }
   function refreshAfford() {
-    document.querySelectorAll<HTMLButtonElement>('#panel [data-cost]').forEach((b) => { b.disabled = g.gold < +b.dataset.cost!; });
+    document.querySelectorAll<HTMLButtonElement>('#panel [data-cost]').forEach((b) => { b.disabled = g.purse(+(b.dataset.p ?? 0) as 0 | 1) < +b.dataset.cost!; });
+    const f = document.getElementById('forgeBtn') as HTMLButtonElement | null;
+    if (f) f.disabled = !g.canForge;
   }
   let lastWaveText = '';
   function refreshWaveBtn() {
@@ -190,7 +203,7 @@ export function startApp(): Game {
     if (recorded) return;
     recorded = true;
     const waves = g.cleared;
-    const sum = recordRun(meta, { mode: g.mode, map: g.mapKey, wave: waves, won: g.won, stars: g.stars, kills: g.kills, used: [...g.used] }, Date.now(), metaRng);
+    const sum = recordRun(meta, { mode: g.mode, map: g.mapKey, wave: waves, won: g.won, stars: g.stars, kills: g.kills, used: [...g.used], coop: g.coop }, Date.now(), metaRng);
     save();
     const ribbon = $('endRibbon');
     ribbon.textContent = sum.newBest ? 'New best!' : sum.firstClear ? 'First clear!' : '';
@@ -222,9 +235,10 @@ export function startApp(): Game {
     const a = b.dataset.a, s = g.sel, t = s && 'tower' in s ? s.tower : null;
     if (a === 'next') g.startWave();
     else if (a === 'forge') g.forge();
+    else if (a === 'gift') g.gift(+b.dataset.p! as 0 | 1);
     else if (a === 'build') {
       if (!s || 'tower' in s) { toast('Tap a grass pad first'); return; }
-      g.build(s.x, s.y, b.dataset.t as TowerId);
+      g.build(s.x, s.y, b.dataset.t as TowerId, +(b.dataset.p ?? 0) as 0 | 1);
     } else if (a === 'up' && t) g.upgrade(t);
     else if (a === 'branch' && t) g.chooseBranch(t, b.dataset.b as 'a' | 'b');
     else if (a === 'sell' && t) g.sell(t);
@@ -252,7 +266,7 @@ export function startApp(): Game {
   $('closeHelp').addEventListener('click', () => $('help').classList.remove('show'));
   $('preview').addEventListener('click', () => $('pvDetail').classList.toggle('on'));
   $('collectBtn').addEventListener('click', () => toMenu('home'));
-  $('againBtn').addEventListener('click', () => startRun(g.mode, g.mapKey));
+  $('againBtn').addEventListener('click', () => startRun(g.mode, g.mapKey, g.coop));
   new ResizeObserver(resize).observe($('wrap'));
 
   // ---------- loop ----------
@@ -278,6 +292,7 @@ export function startApp(): Game {
 
   $('quitBtn').innerHTML = IC.back;
   $('sugarIc').innerHTML = IC.sugar;
+  $('sugar2Ic').innerHTML = IC.sugar;
   $('jarIc').innerHTML = IC.jar;
   menu.show('home');
   requestAnimationFrame(loop);

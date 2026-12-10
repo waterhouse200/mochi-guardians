@@ -12,7 +12,7 @@ import { buildQueue, soloWave, wavePreview } from '../src/guardians/waves';
 const DT = 0.05;
 const run = (g: Game, seconds: number) => { for (let t = 0; t < seconds; t += DT) g.update(DT); };
 const mk = (type: TowerId, x: number, y: number, lvl: 0 | 1 | 2 = 0, branch: 'a' | 'b' | null = null): TowerInst =>
-  ({ type, x, y, lvl, branch, cd: 0, spent: 0, angle: 0, squash: 0, buff: null });
+  ({ type, x, y, lvl, branch, cd: 0, spent: 0, angle: 0, squash: 0, buff: null, owner: 0 });
 
 describe('aura no-stack', () => {
   it('two Wabis give the same buff as one', () => {

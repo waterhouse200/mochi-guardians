@@ -6,7 +6,7 @@ import type { Element } from '../data/elements';
 import { ENEMIES, type Enemy, type EnemyId } from '../data/enemies';
 import { COLS, MAPS, ROWS, type MapId } from '../data/maps';
 import { RULES, type Tier } from '../data/rules';
-import { TOWERS, type TowerId } from '../data/towers';
+import { COOP_LOADOUT, TOWERS, type TowerId } from '../data/towers';
 import { loadMap, type LoadedMap } from './map';
 import { applyAuras, branchOf, canTarget, stats, upCost, type Stats, type TowerInst } from './towers';
 import type { WaveDef } from '../data/waves';
@@ -94,7 +94,12 @@ export class Game {
   /** Screen-shake timer for the renderer. */
   shake = 0;
 
+  /** Sugar. In co-op this is player 1's purse and `gold2` is player 2's. */
   gold = 0;
+  gold2 = 0;
+  /** Two players on one device, each with their own purse and half of the cast. */
+  coop = false;
+  private oddTo: 0 | 1 = 0;
   jars: number = RULES.jars;
   wave = 0;
   phase: 'build' | 'wave' = 'build';
@@ -126,7 +131,8 @@ export class Game {
   /** Called when the panel / preview need a full re-render. */
   onChange: () => void = () => {};
 
-  constructor(mapKey: MapId = 'meadow', seed: number = Date.now(), opts: { mode?: Mode; meta?: MetaBonus } = {}) {
+  constructor(mapKey: MapId = 'meadow', seed: number = Date.now(), opts: { mode?: Mode; meta?: MetaBonus; coop?: boolean } = {}) {
+    this.coop = opts.coop ?? false;
     this.mapKey = mapKey;
     this.mode = opts.mode ?? 'solo';
     this.meta = opts.meta ?? { rank: 0, char: {} };
@@ -137,7 +143,8 @@ export class Game {
   reset(mapKey: MapId = this.mapKey): void {
     this.mapKey = mapKey;
     this.map = loadMap(MAPS[mapKey]);
-    this.gold = this.map.def.gold;
+    this.gold = this.map.def.gold; this.gold2 = 0; this.oddTo = 0;
+    if (this.coop) this.gold = this.gold2 = Math.round(this.map.def.gold * RULES.coop.startShare);
     this.jars = RULES.jars;
     this.wave = 0; this.phase = 'build'; this.countdown = -1;
     this.enemies = []; this.towers = []; this.proj = []; this.floats = []; this.coins = []; this.smoke = []; this.queue = [];
@@ -173,14 +180,52 @@ export class Game {
     return s;
   }
 
+  purse(p: 0 | 1): number {
+    return p === 1 && this.coop ? this.gold2 : this.gold;
+  }
+
+  private pay(p: 0 | 1, c: number): boolean {
+    if (this.purse(p) < c) return false;
+    if (p === 1 && this.coop) this.gold2 -= c; else this.gold -= c;
+    return true;
+  }
+
+  private earnTo(p: 0 | 1, n: number): void {
+    if (p === 1 && this.coop) this.gold2 += n; else this.gold += n;
+  }
+
+  /** Shared income (kills, wave bonus, perks). Co-op splits it evenly; an odd Sugar alternates. */
+  private earn(n: number): void {
+    if (!this.coop) { this.gold += n; return; }
+    const half = Math.floor(n / 2);
+    this.gold += half; this.gold2 += half;
+    if (n % 2) { this.earnTo(this.oddTo, 1); this.oddTo = this.oddTo ? 0 : 1; }
+  }
+
+  /** Co-op: hand some Sugar to your partner. */
+  gift(from: 0 | 1): boolean {
+    if (!this.coop || this.over || !this.pay(from, RULES.coop.gift)) return false;
+    this.earnTo(from ? 0 : 1, RULES.coop.gift);
+    this.onChange();
+    return true;
+  }
+
+  /** In co-op the Forge is paid half each. */
+  get canForge(): boolean {
+    if (this.mode !== 'challenge' || this.over) return false;
+    const c = this.forgeCost;
+    return this.coop ? this.gold >= c - Math.floor(c / 2) && this.gold2 >= Math.floor(c / 2) : this.gold >= c;
+  }
+
   get forgeCost(): number {
     return forgeCost(this.forgeLvl);
   }
 
   /** Sugar Forge: the late-game Sugar sink. +5% damage for every guardian, for this run. */
   forge(): boolean {
-    if (this.mode !== 'challenge' || this.over || this.gold < this.forgeCost) return false;
-    this.gold -= this.forgeCost;
+    if (!this.canForge) return false;
+    const c = this.forgeCost, half = this.coop ? Math.floor(c / 2) : 0;
+    this.gold -= c - half; this.gold2 -= half;
     this.forgeLvl++;
     this.addFloat(COLS / 2, ROWS / 2, 'Forge +' + Math.round(CHALLENGE.forge.dmg * this.forgeLvl * 100) + '% damage', '#ffd27a', 1.2, true);
     this.onChange();
@@ -196,7 +241,7 @@ export class Game {
     this.mods.stun += m.stun ?? 0; this.mods.enemySpeed += m.enemySpeed ?? 0;
     if (m.el) this.mods.el[m.el.el] += m.el.v;
     if (m.jars) this.jars = Math.min(RULES.jars, this.jars + m.jars);
-    if (m.sugar) this.gold += m.sugar;
+    if (m.sugar) this.earn(m.sugar);
     this.perksTaken.push(p);
     this.pendingPerks = null;
     this.countdown = RULES.autoStart;
@@ -226,11 +271,12 @@ export class Game {
     return this.towers.find((t) => t.x === x && t.y === y);
   }
 
-  build(x: number, y: number, type: TowerId): TowerInst | null {
+  build(x: number, y: number, type: TowerId, player: 0 | 1 = 0): TowerInst | null {
     const b = TOWERS[type];
-    if (this.over || this.gold < b.cost || !this.map.buildable(x, y) || this.towerAt(x, y)) return null;
-    const t: TowerInst = { type, x, y, lvl: 0, branch: null, cd: 0, spent: b.cost, angle: 0, squash: 0, buff: null };
-    this.gold -= b.cost;
+    if (!this.coop) player = 0;
+    else if (!COOP_LOADOUT[player].includes(type)) return null;
+    if (this.over || !this.map.buildable(x, y) || this.towerAt(x, y) || !this.pay(player, b.cost)) return null;
+    const t: TowerInst = { type, x, y, lvl: 0, branch: null, cd: 0, spent: b.cost, angle: 0, squash: 0, buff: null, owner: player };
     this.towers.push(t);
     this.used.add(type);
     this.sel = { tower: t };
@@ -242,8 +288,8 @@ export class Game {
   upgrade(t: TowerInst): boolean {
     if (t.lvl !== 0) return false;
     const c = upCost(t);
-    if (this.gold < c) return false;
-    this.gold -= c; t.spent += c; t.lvl = 1;
+    if (!this.pay(t.owner, c)) return false;
+    t.spent += c; t.lvl = 1;
     this.addFloat(t.x + 0.5, t.y, 'Lv2 ✨', '#ffd27a', 0.8);
     this.onChange();
     return true;
@@ -252,8 +298,8 @@ export class Game {
   chooseBranch(t: TowerInst, branch: 'a' | 'b'): boolean {
     if (t.lvl !== 1) return false;
     const c = upCost(t);
-    if (this.gold < c) return false;
-    this.gold -= c; t.spent += c; t.lvl = 2; t.branch = branch;
+    if (!this.pay(t.owner, c)) return false;
+    t.spent += c; t.lvl = 2; t.branch = branch;
     this.addFloat(t.x + 0.5, t.y, branchOf(t)!.name + ' ✨', '#ffd27a', 0.8);
     this.onChange();
     return true;
@@ -262,7 +308,7 @@ export class Game {
   /** Sell refunds 100% of everything spent on the guardian. */
   sell(t: TowerInst): void {
     if (!this.towers.includes(t)) return;
-    this.gold += Math.round(t.spent * RULES.sellRefund);
+    this.earnTo(t.owner, Math.round(t.spent * RULES.sellRefund));
     this.towers = this.towers.filter((x) => x !== t);
     this.sel = null;
     this.onChange();
@@ -330,7 +376,7 @@ export class Game {
         // Level ends on the last kill; otherwise the next build phase starts.
         this.phase = 'build';
         const bonus = RULES.waveBonusBase + this.wave * RULES.waveBonusPerWave;
-        this.gold += bonus;
+        this.earn(bonus);
         this.addFloat(COLS / 2, ROWS / 2, '+' + bonus + ' wave bonus', '#ffd27a', 1.6, true);
         if (this.wave >= this.maxWaves) this.endGame(true);
         else if (this.mode === 'challenge' && this.wave % CHALLENGE.perkEvery === 0) {
@@ -353,7 +399,7 @@ export class Game {
         if (e.hp <= 0 && !e.dead) {
           e.dead = true;
           this.kills++;
-          if (e.rw) { this.gold += this.bounty(e); this.coins.push({ x: e.x, y: e.y, vx: 0, vy: -1, t: 0.7, life: 0.8 }); }
+          if (e.rw) { this.earn(this.bounty(e)); this.coins.push({ x: e.x, y: e.y, vx: 0, vy: -1, t: 0.7, life: 0.8 }); }
           continue;
         }
       }
@@ -376,7 +422,7 @@ export class Game {
         e.dead = true;
         const ex = this.map.exits[e.lane];
         if (e.homeGold) {
-          this.gold += e.homeGold;
+          this.earn(e.homeGold);
           this.addFloat(ex[0] + 0.5, ex[1] + 0.5, '+' + e.homeGold + ' went home ♥', '#ffb6c9', 1.5, true);
         } else if (!e.noLeak) {
           const lost = e.jars || 1;
@@ -398,7 +444,7 @@ export class Game {
         if (this.phase === 'wave') {
           t.cd -= dt;
           if (t.cd <= 0) {
-            t.cd = st.gen; this.gold += st.genAmt; t.squash = 0.6;
+            t.cd = st.gen; this.earnTo(t.owner, st.genAmt); t.squash = 0.6;
             this.coins.push({ x: cx, y: cy - 0.3, vx: 0, vy: -1, t: 0.6, life: 0.8 });
           }
         }
@@ -503,7 +549,7 @@ export class Game {
       e.dead = true;
       this.kills++;
       if (e.rw) {
-        this.gold += this.bounty(e);
+        this.earn(this.bounty(e));
         const n = e.cute ? 8 : Math.min(5, 2 + Math.floor(e.rw / 5));
         for (let i = 0; i < n; i++)
           this.coins.push({ x: e.x, y: e.y, vx: (this.rng.next() - 0.5) * 2, vy: -1 - this.rng.next(), t: 0.6 + this.rng.next() * 0.2, life: 0.8 });
@@ -514,7 +560,7 @@ export class Game {
           if (v > tip && Math.hypot(e.x - t.x - 0.5, e.y - t.y - 0.5) <= RULES.tipRadius) { tip = v; tipper = t; }
         }
         if (tipper) {
-          this.gold += tip;
+          this.earnTo(tipper.owner, tip);
           this.addFloat(tipper.x + 0.5, tipper.y, '+' + tip, '#f6c86a', 0.6);
         }
       }

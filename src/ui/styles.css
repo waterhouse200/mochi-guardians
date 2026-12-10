@@ -198,3 +198,25 @@ button.xl{width:100%;padding:13px;font-size:17px;border-radius:14px;margin-top:1
 .portrait{position:static!important;display:block}
 .chestCard .grow b,.chestCard .grow small{display:block}
 .slot .tg{font-size:8px;top:2px;right:3px}
+
+/* co-op: player 1 pink, player 2 blue */
+:root{--p1:#ff8c9a;--p2:#6fb8ff}
+.pp{display:inline-block;font-size:10px;font-weight:900;border-radius:6px;padding:1px 6px;color:#1b1a22}
+.pp.p1{background:var(--p1)}.pp.p2{background:var(--p2)}
+#game.coop #hud .stat.p1{color:var(--p1)!important}
+#hud .stat.p2{color:var(--p2)}
+#hud .stat[hidden]{display:none}
+#game.coop .wlbl{display:none}
+#game.coop #hud{gap:7px}
+#panel .side{flex:1;display:flex;gap:3px;position:relative;border-radius:12px;padding:12px 3px 3px;min-width:0}
+#panel .side.p1{background:rgba(255,140,154,.14);box-shadow:inset 0 0 0 1px rgba(255,140,154,.5)}
+#panel .side.p2{background:rgba(111,184,255,.14);box-shadow:inset 0 0 0 1px rgba(111,184,255,.5)}
+#panel .side>i{position:absolute;top:0;left:8px;font-style:normal;font-size:9px;font-weight:900}
+#panel .side.p1>i{color:var(--p1)}#panel .side.p2>i{color:var(--p2)}
+#panel .side .slot{padding:5px 0}
+#panel .info>b:first-child:empty{display:none}
+.give{min-width:54px;flex:none}
+.give.p1{border-color:var(--p1);color:var(--p1)}.give.p2{border-color:var(--p2);color:var(--p2)}
+.give small{color:inherit}
+.seg{display:flex;gap:6px;margin:4px 0 10px}.seg button{flex:1;font-weight:700}.seg button.on{border-color:var(--gold);color:var(--gold);background:#3d3219}
+.coopHelp{margin:10px 0 0;font-size:12px;line-height:1.5}

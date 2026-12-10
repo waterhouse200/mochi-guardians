@@ -96,8 +96,20 @@ export function fitView(w: number, h: number): View {
   return { cell, ox: (w - cell * COLS) / 2, oy: (h - cell * ROWS) / 2, w, h };
 }
 
+/** Co-op player colours: player 1 pink, player 2 blue. */
+export const PLAYER_COLOR = ['#ff8c9a', '#6fb8ff'] as const;
+
 function tower(ctx: Ctx, g: Game, t: TowerInst, cell: number) {
   const b = TOWERS[t.type];
+  if (g.coop) {
+    // A coloured mat under each guardian shows who owns it.
+    const pad = cell * 0.06;
+    ctx.fillStyle = PLAYER_COLOR[t.owner]; ctx.strokeStyle = PLAYER_COLOR[t.owner];
+    ctx.lineWidth = Math.max(2, cell * 0.06);
+    ctx.beginPath(); ctx.roundRect(t.x * cell + pad, t.y * cell + pad, cell - pad * 2, cell - pad * 2, cell * 0.22);
+    ctx.globalAlpha = 0.28; ctx.fill();
+    ctx.globalAlpha = 1; ctx.stroke();
+  }
   drawMochi(
     ctx,
     { kind: 'guardian', id: t.type, el: b.el, color: b.color, aura: !!b.aura, lvl: t.lvl, branch: t.branch },

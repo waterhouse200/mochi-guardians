@@ -23,9 +23,10 @@
 <section id="game" class="screen" hidden>
   <div id="hud">
     <button id="quitBtn" class="iconbtn" aria-label="Quit run"></button>
-    <span class="stat" style="color:var(--gold)"><span id="sugarIc"></span><span id="gold">0</span></span>
+    <span class="stat p1" style="color:var(--gold)"><span id="sugarIc"></span><span id="gold">0</span></span>
+    <span class="stat p2" id="gold2Stat" hidden><span id="sugar2Ic"></span><span id="gold2">0</span></span>
     <span class="stat" style="color:var(--jar)"><span id="jarIc"></span><span id="jars">0</span></span>
-    <span class="stat">Wave <span id="wave">0</span>/<span id="waveMax">10</span></span>
+    <span class="stat"><span class="wlbl">Wave&nbsp;</span><span id="wave">0</span>/<span id="waveMax">10</span></span>
     <span class="sp"></span>
     <button id="speedBtn">1×</button>
     <button id="helpBtn" aria-label="Help">?</button>
@@ -49,6 +50,7 @@
   </table>
   <p><b>Air / Land.</b> Pip, Mimi and Wabi hit both. Ichi and Taro Tots hit Land only. Goma hits Air only.</p>
   <p><b>Challenge.</b> 200 waves, a boss every 10, an air raid on every 7th. Pick a perk after every 5 waves. Spend spare Sugar at the Forge for +5% damage each time.</p>
+  <p><b>Co-op.</b> Two players, one device. Player 1 (pink) builds Pip, Taro Tots and Ichi. Player 2 (blue) builds Mimi, Goma and Wabi. Both can build Mitsu. Each has their own Sugar; kill Sugar and wave bonuses are split evenly, and you can give Sugar to your partner.</p>
   <p><b>Lost Puff</b> is going home: tap it to shield it. It pays 40 if it reaches the exit. <b>Sugar Bunny</b> pays 40 if caught and costs no jar if it escapes.</p>
   <button id="closeHelp" class="primary" style="width:100%;margin-top:6px">Got it</button>
 </div></div>

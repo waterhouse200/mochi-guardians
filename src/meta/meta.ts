@@ -16,6 +16,7 @@ export interface RunEntry {
   day: string;
   used: TowerId[];
   kills: number;
+  coop?: boolean;
 }
 
 export interface RunResult {
@@ -27,6 +28,7 @@ export interface RunResult {
   stars: number;
   kills: number;
   used: TowerId[];
+  coop?: boolean;
 }
 
 export interface MetaState {
@@ -252,7 +254,7 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
     s.quests.reach = Math.max(s.quests.reach, run.wave);
     if (run.wave > s.bestWave) { s.bestWave = run.wave; newBest = true; }
     if (run.wave > 0) {
-      const entry: RunEntry = { wave: run.wave, map: run.map, day: dayKey(now), used: run.used, kills: run.kills };
+      const entry: RunEntry = { wave: run.wave, map: run.map, day: dayKey(now), used: run.used, kills: run.kills, ...(run.coop ? { coop: true } : {}) };
       s.runs.push(entry);
       s.runs.sort((a, b) => b.wave - a.wave);
       s.runs = s.runs.slice(0, META.chartSize);

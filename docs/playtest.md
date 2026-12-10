@@ -60,3 +60,15 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - Chart is this device only; tier rows are targets, not players.
 - Co-op is a "Coming soon" card: same-device or online is not decided.
 - Not tested on a real Android phone.
+
+## 2026-12-10 — Co-op, same device
+
+**Changed** (owner direction: co-op is two players on one device)
+- Co-op card on Home opens the same pre-run sheet, with Challenge or Level 1.
+- The cast is split so the players need each other: Player 1 (pink) builds Pip, Taro Tots, Ichi; Player 2 (blue) builds Mimi, Goma, Wabi; both build Mitsu. Which slot is tapped says who is paying, so there is no turn switch.
+- Each player has a purse and starts with 60% of the map's Sugar. Kill Sugar, wave bonuses, Lost Puff and perk Sugar are split evenly; a Sugar Mill and its tips pay the owner. Upgrades and sells use the owner's purse.
+- Give button moves 25 Sugar to the partner. The Forge is paid half each.
+- Guardians sit on a pink or blue mat to show the owner. Co-op runs are tagged on the Chart.
+
+**Open**
+- Not played by two people yet. Watch: whether Player 2 (no cheap all-rounder) feels starved early, and whether 60% start Sugar each is too generous.

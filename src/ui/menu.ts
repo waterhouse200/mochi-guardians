@@ -24,7 +24,7 @@ export interface MenuDeps {
   rng: Rng;
   now: () => number;
   save: () => void;
-  onPlay: (mode: Mode, map: MapId) => void;
+  onPlay: (mode: Mode, map: MapId, coop: boolean) => void;
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -51,7 +51,7 @@ export function rewardHtml(r: Reward): string {
 export function createMenu(d: MenuDeps) {
   const s = d.state;
   let tab: Tab = 'home';
-  let sheetMode: Mode = 'challenge', sheetMap: MapId = 'meadow';
+  let sheetMode: Mode = 'challenge', sheetMap: MapId = 'meadow', sheetCoop = false;
   let clock = 0, raf = 0, last = 0, visible = false, lastSecond = -1;
 
   const TABS: { id: Tab; label: string; icon: string }[] = [
@@ -99,7 +99,9 @@ export function createMenu(d: MenuDeps) {
         <button class="card mode small" data-act="play" data-mode="solo">
           <b>Solo</b><small>Level 1 · 10 waves</small><small class="goldText">★ ${soloStars}/12</small>
         </button>
-        <div class="card mode small locked"><b>Co-op</b><small>Team up with a friend</small><small class="muted">${IC.lock} Coming soon</small></div>
+        <button class="card mode small" data-act="play" data-mode="challenge" data-coop="1">
+          <b>Co-op</b><small>2 players, one device</small><small><span class="pp p1">P1</span> + <span class="pp p2">P2</span></small>
+        </button>
       </div>`;
   }
 
@@ -145,7 +147,7 @@ export function createMenu(d: MenuDeps) {
     type Row = { wave: number; html: string };
     const rows: Row[] = s.runs.map((r) => ({
       wave: r.wave,
-      html: `<b class="wv">Wave ${r.wave}</b><span class="grow"><small>${MAPS[r.map].name} · ${r.day}</small>
+      html: `<b class="wv">Wave ${r.wave}</b><span class="grow"><small>${MAPS[r.map].name} · ${r.day}${r.coop ? ' · Co-op' : ''}</small>
         <span class="used">${r.used.map((k) => `<i style="background:${TOWERS[k].color}" title="${TOWERS[k].name}">${TOWERS[k].name[0]}</i>`).join('')}</span></span>`,
     }));
     let place = 0;
@@ -214,8 +216,8 @@ export function createMenu(d: MenuDeps) {
     d.save(); render(); showReward(title, r);
   }
 
-  function openSheet(mode: Mode) {
-    sheetMode = mode;
+  function openSheet(mode: Mode, coop: boolean) {
+    sheetMode = mode; sheetCoop = coop;
     renderSheet();
     $('sheet').classList.add('show');
   }
@@ -224,12 +226,14 @@ export function createMenu(d: MenuDeps) {
     const count = sheetMode === 'challenge' ? 6 : RULES.wavesPerLevel;
     const waves = Array.from({ length: count }, (_, i) => wavePreview(sheetMode === 'challenge' ? challengeWave(i + 1) : soloWave(i + 1), i + 1, lanes));
     $('sheetBox').innerHTML = `
-      <div class="row between"><h3>${sheetMode === 'challenge' ? '200-Wave Challenge' : 'Solo · Level 1'}</h3><button class="iconbtn" data-close aria-label="Close">${IC.back}</button></div>
+      <div class="row between"><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : 'Solo · Level 1'}</h3><button class="iconbtn" data-close aria-label="Close">${IC.back}</button></div>
+      ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
       <small class="muted">Pick a map</small>
       <div class="maps">${MAP_ORDER.map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>
       <small class="muted">${sheetMode === 'challenge' ? 'First waves' : 'All 10 waves'} — plan your counters</small>
       <div class="waveList">${waves.map((w) => `<div class="waveRow"><b>${w.n}</b>${waveChips(w)}${w.label ? `<span class="tag ${w.label === 'boss' ? 'red' : ''}">${w.label}</span>` : ''}</div>`).join('')}</div>
-      <button class="primary xl" data-act="start">Start</button>`;
+      <button class="primary xl" data-act="start">Start</button>
+      ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> builds Pip, Taro Tots, Ichi. <span class="pp p2">P2</span> builds Mimi, Goma, Wabi. Both build Mitsu. Each has their own Sugar; kills are split evenly.</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));
   }
 
@@ -246,7 +250,7 @@ export function createMenu(d: MenuDeps) {
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-act]');
     if (!b || b.disabled) return;
     const act = b.dataset.act, now = d.now();
-    if (act === 'play') openSheet(b.dataset.mode as Mode);
+    if (act === 'play') openSheet(b.dataset.mode as Mode, !!b.dataset.coop);
     else if (act === 'chest') {
       if (chestReady(s, now)) got('Daily Surprise!', openChest(s, now, d.rng));
       else { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
@@ -262,7 +266,9 @@ export function createMenu(d: MenuDeps) {
     if (t.id === 'sheet' || t.closest('[data-close]')) { $('sheet').classList.remove('show'); return; }
     const m = t.closest<HTMLElement>('[data-map]');
     if (m) { sheetMap = m.dataset.map as MapId; renderSheet(); return; }
-    if (t.closest('[data-act="start"]')) { $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap); }
+    const sm = t.closest<HTMLElement>('[data-smode]');
+    if (sm) { sheetMode = sm.dataset.smode as Mode; renderSheet(); return; }
+    if (t.closest('[data-act="start"]')) { $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop); }
   });
   $('reward').addEventListener('click', () => $('reward').classList.remove('show'));
 

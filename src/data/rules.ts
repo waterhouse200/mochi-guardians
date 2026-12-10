@@ -35,6 +35,8 @@ export const RULES = {
   tipRadius: 2,
   /** After a stun ends the enemy cannot be stunned again for this long (stops stun-lock). */
   stunImmunity: 0.8,
+  /** Co-op: each player starts with this share of the map's Sugar; gift = Sugar sent per tap. */
+  coop: { startShare: 0.6, gift: 25 },
   /** Extra-target search radius around the primary target, by target count. */
   multiRadius: { 2: 1.2, 3: 0.7 } as Record<number, number>,
 
