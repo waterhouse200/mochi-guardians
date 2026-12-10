@@ -205,3 +205,18 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - New Stage Map page with all 100 steps. One top bar everywhere (game name on Home; Home button and page name on pages). Framed column and softer backdrop on wide screens.
 - Mochi page: "Collect N more fragments to upgrade X to N★" instead of "Need N more".
 - In-level panel is centred at phone width so build cards no longer stretch or clip on a wide screen.
+
+## 2026-12-11 — Stage difficulty tuned so later stages are beatable
+
+**Why:** the first-pass curve was too steep. The scripted bot (ignores elements, no reflexes) lost from about stage 20 with no upgrades, and lost 22 of 100 stages even with one base-damage rank per 8 stages.
+
+**Changed** (all in `src/data/stages.ts`)
+- Enemy HP per stage: +2% → +1.2% (stage 100 is ×2.19, was ×2.98).
+- Starting Sugar per stage: +4 → +6.
+- Boss wave escort: 60% → 45% of the wave's size.
+- New `runnerCost: 1.4`: fast runners count 40% more toward a wave's size, so swarms of them are smaller. A boss plus 12 Chilli Sparks on Canyon was the one stage the bot could never clear.
+
+**Result, bot on all 100 stages**
+- With one base-damage rank per 8 stages (rank 10 from stage 80): clears all 100 on seeds 11, 22 and 33. Mostly 2–3 stars; 1 star is common on Canyon and Crossroads.
+- With no upgrades at all: clears 96 of 100 (loses 32, 76, 99, 100, all on Canyon or the last world).
+- Not hand-played. A person who matches elements should find it easier than the bot does; if late stages feel too easy, raise `hpPerStage` first.

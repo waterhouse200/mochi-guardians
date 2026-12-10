@@ -11,7 +11,7 @@ export function stageHp(stage: number): number {
 }
 
 function count(budget: number, id: EnemyId, min: number): number {
-  return Math.max(min, Math.round(budget / (C.weight[id] ?? 1)));
+  return Math.max(min, Math.round(budget / ((C.weight[id] ?? 1) * (ENEMIES[id].runner ? S.runnerCost : 1))));
 }
 
 /** Wave `w` (1..10) of stage `n` (1..100). Stage 1 is the hand-made Level 1. Never more than two enemy types. */

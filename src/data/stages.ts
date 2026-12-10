@@ -40,9 +40,9 @@ export const STAGES = {
   mazes: MAP_ORDER,
   seed: 20261211,
   /** Enemy HP grows by this much per stage on top of the per-wave growth. First-pass value. */
-  hpPerStage: 0.02,
+  hpPerStage: 0.012,
   /** Extra starting Sugar per stage, so later stages open with more than one guardian. */
-  sugarPerStage: 4,
+  sugarPerStage: 6,
   /** Wave size in the Challenge's weight units: base + perWave·wave + perStage·stage, capped. */
   budget: { base: 7, perWave: 1.8, perStage: 0.03, max: 30 },
   /** Enemy types unlock as in the Challenge, at "wave" = stage × this + wave. */
@@ -53,7 +53,9 @@ export const STAGES = {
   puffAt: 5,
   airRaidAt: 7,
   bossAt: 10,
-  escortShare: 0.6,
+  escortShare: 0.45,
+  /** Fast runners count for this much more of a wave's size than in the Challenge, so swarms of them stay small. */
+  runnerCost: 1.4,
 } as const;
 
 export interface StageInfo { n: number; world: number; theme: Theme; map: MapId }

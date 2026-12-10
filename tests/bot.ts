@@ -2,7 +2,7 @@ import { RULES } from '../src/data/rules';
 // A simple scripted player used by acceptance tests: no reflexes, no Lost Puff shielding, branch A only.
 import { COLS, ROWS, type MapId } from '../src/data/maps';
 import { TOWERS, type TowerId } from '../src/data/towers';
-import { Game, type Mode } from '../src/guardians/game';
+import { Game, type MetaBonus, type Mode } from '../src/guardians/game';
 import { upCost } from '../src/guardians/towers';
 
 const ORDER: TowerId[] = ['pip', 'pip', 'ichi', 'pip', 'goma', 'mimi', 'ichi', 'goma', 'pip', 'ichi', 'pip', 'goma'];
@@ -20,8 +20,8 @@ function bestPad(g: Game, range: number): [number, number] | null {
   return best;
 }
 
-export function botPlay(mapKey: MapId, seed: number, mode: Mode = 'solo', stage = 1): Game {
-  const g = new Game(mapKey, seed, { mode, hero: 'momo' });
+export function botPlay(mapKey: MapId, seed: number, mode: Mode = 'solo', stage = 1, meta?: MetaBonus): Game {
+  const g = new Game(mapKey, seed, { mode, hero: 'momo', meta });
   if (stage !== 1) { g.stage = stage; g.reset(mapKey); }
   let next = 0;
   const spend = () => {

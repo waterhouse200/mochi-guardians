@@ -14,3 +14,14 @@ describe('Level 1 is clearable', () => {
       console.log(`${MAPS[mapKey].name}: jars left ${results.map((g) => g.jars).join(', ')} · stars ${results.map((g) => g.stars).join(', ')}`);
     });
 });
+
+// Journey: a simple scripted player with the base-damage rank a player would have by then (one rank per 8 stages)
+// must be able to clear stages across the whole journey. The bot ignores elements, so a person has more room than this.
+describe('later stages are beatable', () => {
+  for (const n of [10, 20, 32, 40, 50, 60, 76, 88, 99, 100])
+    it(`stage ${n}`, async () => {
+      const { stageInfo } = await import('../src/data/stages');
+      const g = botPlay(stageInfo(n).map, 11, 'solo', n, { rank: Math.min(10, Math.floor(n / 8)), char: {} });
+      expect(g.won, `stage ${n}: lost at wave ${g.wave}`).toBe(true);
+    });
+});
