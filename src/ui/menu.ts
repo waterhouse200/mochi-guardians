@@ -118,42 +118,63 @@ export function createMenu(d: MenuDeps) {
       </div>`;
   }
 
+  let selChar: TowerId = LOADOUT[0];
+  const tgText = (k: TowerId) => { const tg = TOWERS[k].tg; return tg === 'both' ? 'Air + Land' : tg === 'air' ? 'Air only' : tg === 'none' ? 'Economy' : 'Land only'; };
+  const starRow = (n: number) => `<div class="starRow">${'★'.repeat(n)}<span>${'★'.repeat(5 - n)}</span></div>`;
+
+  /** Mochi: one guardian on a stage, the whole cast as tiles underneath. */
   function mochi(): string {
-    return `<h2>Your Mochi</h2><p class="muted">Earn fragments from runs, quests and the Daily Surprise. Each star adds +2% power, up to +8%.</p>
-      <div class="grid">` + LOADOUT.map((k) => {
-      const b = TOWERS[k], need = fragNeed(s, k), have = s.frags[k], stars = s.stars[k] + 1, can = need !== null && have >= need;
-      const tg = b.tg === 'both' ? 'Air + Land' : b.tg === 'air' ? 'Air only' : b.tg === 'none' ? 'Economy' : 'Land only';
-      return `<div class="card char ${can ? 'canUp' : ''}">
-        ${portraitHtml(k, 72)}
-        <b>${b.name}</b>
-        <small style="color:${EL_COLOR[b.el]}">${GLYPH[b.el]} ${b.el} · ${tg}</small>
-        <div class="starRow">${'★'.repeat(stars)}<span>${'★'.repeat(5 - stars)}</span></div>
-        <small class="muted">${b.desc}</small>
-        ${need === null
-          ? `<div class="bar full"><i style="width:100%"></i></div><small class="goldText">Max power +${pct(charBonus(s, k))}</small>`
-          : `<div class="bar"><i style="width:${Math.min(100, (have / need) * 100)}%"></i></div>
-             <div class="row between"><small>${IC.frag} ${have}/${need}</small><small class="muted">now +${pct(charBonus(s, k))}</small></div>
-             <button class="${can ? 'primary' : ''}" data-act="star" data-id="${k}" ${can ? '' : 'disabled'}>${can ? 'Upgrade to ' + (stars + 1) + '★' : 'Need ' + (need - have) + ' more'}</button>`}
-      </div>`;
-    }).join('') + '</div>';
+    const k = selChar, b = TOWERS[k], need = fragNeed(s, k), have = s.frags[k], stars = s.stars[k] + 1, can = need !== null && have >= need;
+    const inTeam = s.loadout.includes(k);
+    return `
+      <div class="stage" style="--e:${EL_COLOR[b.el]}">
+        <div class="stagePic">${portraitHtml(k, 104)}</div>
+        <div class="stageInfo">
+          <b>${b.name}</b>
+          <span class="elTag">${GLYPH[b.el]} ${b.el} · ${tgText(k)}</span>
+          ${starRow(stars)}
+          <small>${b.desc}</small>
+        </div>
+        <div class="stageFoot">
+          ${need === null
+            ? `<div class="bar full"><i style="width:100%"></i></div><small class="goldText">Max power +${pct(charBonus(s, k))}</small>`
+            : `<div class="bar"><i style="width:${Math.min(100, (have / need) * 100)}%"></i></div>
+               <div class="row between"><small>${IC.frag} ${have}/${need} fragments</small><small class="muted">power +${pct(charBonus(s, k))}</small></div>`}
+          <div class="row gap">
+            <button class="chunky ${inTeam ? 'onTeam' : ''}" data-act="team" data-id="${k}">${inTeam ? IC.check + ' On team' : 'Add to team'}</button>
+            ${need === null ? '' : `<button class="chunky ${can ? 'primary' : ''}" data-act="star" data-id="${k}" ${can ? '' : 'disabled'}>${can ? 'Upgrade to ' + (stars + 1) + '★' : 'Need ' + (need - have) + ' more'}</button>`}
+          </div>
+        </div>
+      </div>
+      <div class="row between secHead"><b>All guardians</b><small class="muted">Team ${s.loadout.length}/${RULES.loadoutSize}</small></div>
+      <div class="tiles">` + LOADOUT.map((id) => {
+      const t = TOWERS[id], n = fragNeed(s, id), up = n !== null && s.frags[id] >= n;
+      return `<button class="tile ${id === k ? 'on' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[t.el]}">
+        ${portraitHtml(id, 50)}<b>${t.name}</b><small>${GLYPH[t.el]} ${'★'.repeat(s.stars[id] + 1)}</small>
+        ${s.loadout.includes(id) ? `<span class="teamDot">${IC.check}</span>` : ''}${up ? '<i class="ndot on"></i>' : ''}</button>`;
+    }).join('') + `</div>
+      <p class="foot">Fragments come from runs, quests and the Daily Surprise. Each star adds +2% power, up to +8%.</p>`;
   }
 
   function upgrades(): string {
     const cost = rankCost(s), can = cost !== null && s.candy >= cost;
-    return `<h2>Upgrades</h2>
-      <div class="card">
-        <div class="row between"><b>Base damage</b><b class="goldText">+${pct(s.rank * META.rank.dmg)}</b></div>
-        <small class="muted">Every guardian hits harder in every mode. +4% per rank, 10 ranks.</small>
-        <div class="pips">${Array.from({ length: META.rank.max }, (_, i) => `<i class="${i < s.rank ? 'on' : ''}"></i>`).join('')}</div>
-        ${cost === null ? '<button disabled>Max rank</button>'
-          : `<button class="${can ? 'primary' : ''}" data-act="rank" ${can ? '' : 'disabled'}>Rank ${s.rank + 1} · ${IC.candy} ${cost}</button>
-             ${can ? '' : `<small class="muted">You need ${cost - s.candy} more Star Candy. Play the Challenge or claim rewards.</small>`}`}
+    const maxPow = (1 + META.rank.max * META.rank.dmg) * 1.08 - 1;
+    return `
+      <div class="rankHero">
+        <div class="ring" style="--p:${s.rank / META.rank.max}"><b>${s.rank}</b><small>rank</small></div>
+        <div class="grow"><b>Base damage <span class="goldText">+${pct(s.rank * META.rank.dmg)}</span></b>
+          <small>Every guardian hits harder in every mode.</small>
+          <div class="pips">${Array.from({ length: META.rank.max }, (_, i) => `<i class="${i < s.rank ? 'on' : ''}"></i>`).join('')}</div></div>
       </div>
-      <div class="card">
-        <b>Power summary</b>
-        <small class="muted">Rank bonus × star bonus for each guardian.</small>
-        ${LOADOUT.map((k) => `<div class="row between line"><span style="color:${EL_COLOR[TOWERS[k].el]}">${GLYPH[TOWERS[k].el]} ${TOWERS[k].name}</span><b>+${pct((1 + s.rank * META.rank.dmg) * (1 + charBonus(s, k)) - 1)}</b></div>`).join('')}
-      </div>`;
+      ${cost === null ? '<button class="chunky wide" disabled>Max rank reached</button>'
+        : `<button class="chunky wide ${can ? 'primary' : ''}" data-act="rank" ${can ? '' : 'disabled'}>Rank ${s.rank + 1} · ${IC.candy} ${cost}</button>
+           ${can ? '' : `<small class="muted need">You need ${cost - s.candy} more Star Candy.</small>`}`}
+      <div class="row between secHead"><b>Power of each guardian</b></div>
+      <div class="panelCard">
+        ${LOADOUT.map((k) => { const v = (1 + s.rank * META.rank.dmg) * (1 + charBonus(s, k)) - 1;
+          return `<div class="powRow">${portraitHtml(k, 30)}<span class="nm">${TOWERS[k].name}</span><div class="bar"><i style="width:${Math.min(100, (v / maxPow) * 100)}%;background:${EL_COLOR[TOWERS[k].el]}"></i></div><b>+${pct(v)}</b></div>`; }).join('')}
+      </div>
+      <p class="foot">+4% per rank, 10 ranks. Power = rank bonus × star bonus. Earn Star Candy from the Challenge and rewards.</p>`;
   }
 
   function chart(): string {
@@ -161,42 +182,45 @@ export function createMenu(d: MenuDeps) {
     const rows: Row[] = s.runs.map((r) => ({
       wave: r.wave,
       html: `<b class="wv">Wave ${r.wave}</b><span class="grow"><small>${MAPS[r.map].name} · ${r.day}${r.coop ? ' · Co-op' : ''}</small>
-        <span class="used">${r.used.map((k) => `<i style="background:${TOWERS[k].color}" title="${TOWERS[k].name}">${TOWERS[k].name[0]}</i>`).join('')}</span></span>`,
+        <span class="used">${r.used.map((k) => portraitHtml(k, 24)).join('')}</span></span>`,
     }));
     let place = 0;
     const list = [
       ...rows.map((r) => ({ ...r, kind: 'run' as const })),
       ...META.tiers.map((t) => ({ wave: t.wave, kind: 'tier' as const, html: `<b class="wv" style="color:${t.color}">Wave ${t.wave}</b><span class="grow"><small>${t.name} target</small></span>${s.bestWave >= t.wave ? `<span class="pill gold">${IC.check}</span>` : ''}` })),
     ].sort((a, b) => b.wave - a.wave || (a.kind === 'tier' ? -1 : 1));
-    return `<h2>Chart</h2><p class="muted">Your best Challenge runs on this device, with the build that got there. Target rows are goals, not other players.</p>
-      <div class="card stat3"><div><b>${s.bestWave}</b><small>best wave</small></div><div><b>${s.runs.length}</b><small>runs ranked</small></div><div><b>${s.streak.count}</b><small>day streak</small></div></div>
-      <div class="card list">` + (rows.length ? '' : '<p class="muted">No runs yet. Play the Challenge to set your first record.</p>')
+    return `
+      <div class="statTiles"><div><b>${s.bestWave}</b><small>best wave</small></div><div><b>${s.runs.length}</b><small>runs ranked</small></div><div><b>${s.streak.count}</b><small>day streak</small></div></div>
+      <div class="panelCard list">` + (rows.length ? '' : '<p class="muted">No runs yet. Play the Challenge to set your first record.</p>')
       + list.map((r) => r.kind === 'run'
-        ? `<div class="rank"><span class="n">${++place}</span>${r.html}</div>`
-        : `<div class="rank tier"><span class="n">${IC.trophy}</span>${r.html}</div>`).join('') + '</div>';
+        ? `<div class="rank r${++place}"><span class="n">${place}</span>${r.html}</div>`
+        : `<div class="rank tier"><span class="n">${IC.trophy}</span>${r.html}</div>`).join('') + `</div>
+      <p class="foot">Your best Challenge runs on this device, with the team that got there. Target rows are goals, not other players.</p>`;
   }
 
   function rewards(): string {
-    const now = d.now(), n = claimableCount(s, now), calReady = calendarReady(s, now);
+    const now = d.now(), calReady = calendarReady(s, now);
     const today = calReady ? s.cal.claimed % META.calendar.length : -1;
     const done = calReady && s.cal.claimed >= META.calendar.length ? 0 : s.cal.claimed;
-    return `<div class="row between"><h2>Rewards</h2><button class="${n ? 'primary' : ''}" data-act="claimAll" ${n ? '' : 'disabled'}>Claim all${n ? ' (' + n + ')' : ''}</button></div>
-      <div class="card"><b>Login calendar</b><small class="muted">One gift each day you play. Day 7 is the big one.</small>
-        <div class="cal">${META.calendar.map((c, i) => `<button class="day ${i < done ? 'done' : ''} ${i === today ? 'today' : ''}" ${i === today ? 'data-act="cal"' : 'disabled'}>
+    const prize = (candy?: number, frags?: number) => `${candy ? `${IC.candy} ${candy}` : ''}${frags ? ` ${IC.frag} ${frags}` : ''}`;
+    return `
+      <div class="row between secHead"><b>Login calendar</b><small class="muted">One gift each day you play</small></div>
+      <div class="cal">${META.calendar.map((c, i) => `<button class="day ${i < done ? 'done' : ''} ${i === today ? 'today' : ''} ${i === META.calendar.length - 1 ? 'big' : ''}" ${i === today ? 'data-act="cal"' : 'disabled'}>
           <small>Day ${i + 1}</small>${c.candy ? IC.candy : IC.frag}<b>${c.candy ?? c.frags}${c.candy && c.frags ? '+' : ''}</b>${i < done ? `<span class="tick">${IC.check}</span>` : ''}</button>`).join('')}</div>
-      </div>
-      <div class="card"><b>Today's quests</b>
+      <div class="row between secHead"><b>Today's quests</b></div>
+      <div class="panelCard">
         ${META.quests.map((q) => {
           const p = Math.min(q.target, s.quests[q.id]), claimed = s.quests.claimed.includes(q.id), ready = questReady(s, q.id);
-          return `<div class="quest"><div class="grow"><span>${q.name}</span><div class="bar"><i style="width:${(p / q.target) * 100}%"></i></div><small class="muted">${p}/${q.target}</small></div>
-            <button class="${ready ? 'primary' : ''}" data-act="quest" data-id="${q.id}" ${ready ? '' : 'disabled'}>${claimed ? IC.check : `${IC.candy} ${q.candy}${q.frags ? ` ${IC.frag} ${q.frags}` : ''}`}</button></div>`;
+          return `<div class="quest ${claimed ? 'claimed' : ''}"><div class="grow"><span>${q.name}</span><div class="bar"><i style="width:${(p / q.target) * 100}%"></i></div><small class="muted">${p}/${q.target}</small></div>
+            <button class="chunky ${ready ? 'primary' : ''}" data-act="quest" data-id="${q.id}" ${ready ? '' : 'disabled'}>${claimed ? IC.check : prize(q.candy, q.frags)}</button></div>`;
         }).join('')}
       </div>
-      <div class="card"><b>Challenge milestones</b><small class="muted">Your best is wave ${s.bestWave}.</small>
+      <div class="row between secHead"><b>Challenge milestones</b><small class="muted">Best: wave ${s.bestWave}</small></div>
+      <div class="track">
         ${META.milestones.map((m) => {
-          const claimed = s.milestones.includes(m.wave), ready = milestoneReady(s, m.wave);
-          return `<div class="quest"><div class="grow"><span>Reach wave ${m.wave}</span><div class="bar"><i style="width:${Math.min(100, (s.bestWave / m.wave) * 100)}%"></i></div></div>
-            <button class="${ready ? 'primary' : ''}" data-act="mile" data-id="${m.wave}" ${ready ? '' : 'disabled'}>${claimed ? IC.check : `${IC.candy} ${m.candy}${m.frags ? ` ${IC.frag} ${m.frags}` : ''}`}</button></div>`;
+          const claimed = s.milestones.includes(m.wave), ready = milestoneReady(s, m.wave), hit = s.bestWave >= m.wave;
+          return `<div class="stop ${hit ? 'hit' : ''}"><span class="node">${claimed ? IC.check : hit ? IC.gift : IC.lock}</span><span class="grow"><b>Wave ${m.wave}</b>${hit ? '' : `<div class="bar"><i style="width:${Math.min(100, (s.bestWave / m.wave) * 100)}%"></i></div>`}</span>
+            <button class="chunky ${ready ? 'primary' : ''}" data-act="mile" data-id="${m.wave}" ${ready ? '' : 'disabled'}>${claimed ? 'Claimed' : prize(m.candy, m.frags)}</button></div>`;
         }).join('')}
       </div>`;
   }
@@ -209,7 +233,9 @@ export function createMenu(d: MenuDeps) {
     $('giftDot').classList.toggle('on', claim > 0);
     const body = $('tabBody');
     // Pages open from the side rails on Home and close with the back button.
-    const back = `<button class="backBtn" data-tab="home">${IC.back}<span>Home</span></button>`;
+    const HEAD: Record<Exclude<Tab, 'home'>, [string, string]> = { mochi: ['Your Mochi', IC.mochi], upgrades: ['Upgrades', IC.up], chart: ['Chart', IC.trophy], rewards: ['Rewards', IC.gift] };
+    const back = tab === 'home' ? '' : `<div class="pageHead"><button class="railBtn" data-tab="home">${IC.back}<span>Home</span></button><h2>${HEAD[tab][1]} ${HEAD[tab][0]}</h2>`
+      + (tab === 'rewards' ? `<button class="chunky ${claim ? 'primary' : ''}" data-act="claimAll" ${claim ? '' : 'disabled'}>Claim all${claim ? ' (' + claim + ')' : ''}</button>` : '') + '</div>';
     body.innerHTML = tab === 'home' ? home() : back + (tab === 'mochi' ? mochi() : tab === 'upgrades' ? upgrades() : tab === 'chart' ? chart() : rewards());
     body.dataset.tab = tab;
     paint();
@@ -298,6 +324,11 @@ export function createMenu(d: MenuDeps) {
       bub.textContent = LINES[Math.floor(Math.random() * LINES.length)];
       bub.style.left = 22 + Math.random() * 46 + '%';
       bub.classList.add('on');
+    }
+    else if (act === 'pickChar') { selChar = b.dataset.id as TowerId; const y = $('tabBody').scrollTop; render(); $('tabBody').scrollTop = y > 120 ? 0 : y; }
+    else if (act === 'team') {
+      if (toggleLoadout(s, b.dataset.id as TowerId)) { d.save(); render(); }
+      else flash('Team is full. Take one out first.');
     }
     else if (act === 'chest') {
       if (chestReady(s, now)) got('Daily Surprise!', openChest(s, now, d.rng));

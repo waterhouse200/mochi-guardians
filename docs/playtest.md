@@ -166,3 +166,13 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - Middle card "Where you left off": last mode and map, how far the last run got, progress to the next tier, and one Continue button that reopens the pre-run sheet on that mode and map. New players see "Start here" (Level 1 on Meadow).
 - Challenge, Solo and Co-op sit in a row at the bottom.
 - The save now records the last run played (`last`). No balance numbers changed.
+
+## 2026-12-11 — Inner pages restyled
+
+**Changed** (owner direction: restyle Mochi, Upgrades, Chart and Rewards to match the new home)
+- All four share a sky header with a chunky Home button, raised cards and short help text at the bottom.
+- Mochi: one guardian on a stage (big portrait, element, stars, fragments, upgrade, add/remove from team) with the whole cast as tappable tiles underneath.
+- Upgrades: rank ring, one buy button, a power bar per guardian.
+- Chart: three stat tiles, gold/silver/bronze places, team portraits on each run.
+- Rewards: calendar as tiles with a wide Day 7, quests, milestones as a track.
+- No numbers changed.
