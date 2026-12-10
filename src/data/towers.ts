@@ -135,5 +135,3 @@ export const TOWERS: Record<TowerId, Tower> = {
 
 /** Phase 1 has no loadout picker: all seven are offered, as in the prototype. */
 export const LOADOUT: TowerId[] = ['pip', 'taro', 'ichi', 'mimi', 'goma', 'wabi', 'mitsu'];
-/** Co-op (same device): each player builds a different half of the cast, so they need each other. Both can build Mitsu. */
-export const COOP_LOADOUT: [TowerId[], TowerId[]] = [['pip', 'taro', 'ichi', 'mitsu'], ['mimi', 'goma', 'wabi', 'mitsu']];

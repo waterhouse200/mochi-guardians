@@ -7,10 +7,10 @@ import { ENEMIES } from '../data/enemies';
 import type { MapId } from '../data/maps';
 import { META } from '../data/meta';
 import { RULES } from '../data/rules';
-import { COOP_LOADOUT, LOADOUT, TOWERS, type TowerId } from '../data/towers';
+import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
 import { Game, type Mode } from '../guardians/game';
 import { draw, fitView, type View } from '../guardians/render';
-import { auraOf, branchOf, upCost } from '../guardians/towers';
+import { auraOf, branchOf, upCost, type Owner } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 import { metaBonus, recordRun, touchDay } from '../meta/meta';
 import { loadMeta, saveMeta } from '../meta/save';
@@ -64,7 +64,7 @@ export function startApp(): Game {
     $('end').classList.remove('show'); $('perk').classList.remove('show'); $('pvDetail').classList.remove('on');
     $('waveMax').textContent = String(g.maxWaves);
     resize(); renderAll();
-    toast(coop ? 'Pink is Player 1, blue is Player 2' : mode === 'challenge' ? 'How deep can you go?' : g.map.def.name);
+    toast(coop ? 'Pink side: Player 1 · Blue side: Player 2' : mode === 'challenge' ? 'How deep can you go?' : g.map.def.name);
   }
   function toMenu(tab?: 'home' | 'rewards') {
     playing = false;
@@ -97,7 +97,7 @@ export function startApp(): Game {
     const pv = wavePreview(g.waveDef(n), n, laneCount);
     box.innerHTML = waveChips(pv)
       + (pv.label ? `<span class="tag ${pv.label === 'boss' ? 'red' : ''}">${pv.label}</span>` : '')
-      + (laneCount > 1 ? `<span class="muted">60% ${pv.heavy === 0 ? 'left' : 'right'}</span>` : '');
+      + (laneCount > 1 && !g.coop ? `<span class="muted">60% ${pv.heavy === 0 ? 'left' : 'right'}</span>` : '');
     $('pvDetail').innerHTML = `<div><b>Wave ${n}${pv.label ? ' · ' + pv.label : ''}</b></div>` + pv.entries.map(({ id, count }) => {
       const b = ENEMIES[id];
       const weak = BEATEN_BY[b.el];
@@ -138,8 +138,8 @@ export function startApp(): Game {
       if (a) line = `Aura +${Math.round(a.d * 100)}% damage, +${Math.round(a.r * 100)}% speed · radius ${a.rad}. Auras do not stack.`;
       if (b.gen) line = `+${st.genAmt} Sugar every ${st.gen.toFixed(1)}s while a wave runs${st.tip ? ` · +${st.tip} per kill within ${RULES.tipRadius} tiles (one Tip Jar pays per kill)` : ''}`;
       if (st.mist) line = `Mist: 30% slow to everything within ${st.range.toFixed(1)} · no shots`;
-      const who = g.coop ? `<span class="pp p${t.owner + 1}">P${t.owner + 1}</span> ` : '';
-      const P_ = `data-p="${t.owner}"`;
+      const who = !g.coop ? '' : t.owner === 2 ? '<span class="pp ps">Shared</span> ' : `<span class="pp p${t.owner + 1}">P${t.owner + 1}</span> `;
+      const P_ = `data-o="${t.owner}"`;
       body = `<div class="row"><div class="info"><b>${who}</b><b style="color:${b.color === '#4a4652' ? '#c9c2d2' : b.color}">${b.name}${br ? ' · ' + br.name : ''} <span class="goldText">${'★'.repeat(t.lvl + 1)}</span></b><small>${line}</small></div>`;
       if (t.lvl === 0) body += `<button class="btn2" data-a="up" ${P_} data-cost="${cost}">Upgrade<small>${IC.sugar}${cost}</small></button>`;
       else if (t.lvl === 1) {
@@ -148,30 +148,35 @@ export function startApp(): Game {
       } else body += `<button class="btn2" disabled>MAX</button>`;
       body += `<button class="btn2" data-a="sell">Sell<small>${IC.sugar}${t.spent}</small></button></div>`;
     } else {
-      const slot = (k: TowerId, p: 0 | 1) => {
+      // In co-op the pad decides who pays: your side, or the shared centre (half each).
+      const o = s && g.coop ? g.zone(s.x, s.y) : null;
+      body = '<div class="row">' + LOADOUT.map((k) => {
         const b = TOWERS[k];
         const tg = b.tg === 'both' ? 'A+L' : b.tg === 'air' ? 'AIR' : b.tg === 'none' ? 'ECO' : 'LAND';
-        return `<button class="slot ${s ? 'ready' : ''} ${g.coop ? 'p' + (p + 1) : ''}" data-a="build" data-t="${k}" data-p="${p}" data-cost="${b.cost}" style="--c:${b.color}"><span class="tg">${tg}</span><span class="dot">${GLYPH[b.el]}</span><b>${b.name}</b><small>${IC.sugar}${b.cost}</small></button>`;
-      };
-      body = '<div class="row">' + (g.coop
-        ? COOP_LOADOUT.map((list, p) => `<div class="side p${p + 1}"><i>P${p + 1}</i>${list.map((k) => slot(k, p as 0 | 1)).join('')}</div>`).join('')
-        : LOADOUT.map((k) => slot(k, 0)).join('')) + '</div>';
+        return `<button class="slot ${s ? 'ready' : ''}" data-a="build" data-t="${k}" data-o="${o ?? (g.coop ? 'any' : 0)}" data-cost="${b.cost}" style="--c:${b.color}"><span class="tg">${tg}</span><span class="dot">${GLYPH[b.el]}</span><b>${b.name}</b><small>${IC.sugar}${b.cost}</small></button>`;
+      }).join('') + '</div>';
       const perks = g.perksTaken.length ? ` · ${g.perksTaken.length} perk${g.perksTaken.length > 1 ? 's' : ''}` : '';
-      body += `<div class="hint">${s ? 'Pick a guardian for this pad.' : 'Tap a pad to build · tap a guardian to upgrade' + perks}</div>`;
+      const pick = o === null ? 'Pick a guardian for this pad.'
+        : o === 2 ? `<span class="pp ps">Shared</span> Centre pad: the cost is split between you.`
+          : `<span class="pp p${o + 1}">P${o + 1}</span> Player ${o + 1}'s side: Player ${o + 1} pays.`;
+      body += `<div class="hint">${s ? pick : (g.coop ? 'Tap a pad on your side, or the shared centre' : 'Tap a pad to build · tap a guardian to upgrade') + perks}</div>`;
     }
     const waveBtn = `<button id="waveBtn" ${g.phase === 'build' && !g.pendingPerks ? 'data-a="next"' : 'disabled'}>${waveBtnText()}</button>`;
     const forge = g.mode === 'challenge'
       ? `<button id="forgeBtn" class="btn2" data-a="forge" title="Sugar Forge: +5% damage for every guardian">${IC.forge}<small>+${Math.round(CHALLENGE.forge.dmg * 100)}% · ${g.forgeCost}</small></button>` : '';
     const loadout = !(s && 'tower' in s);
     const gift = g.coop
-      ? `<button class="btn2 give p1" data-a="gift" data-p="0" data-cost="${RULES.coop.gift}" title="Player 1 gives Sugar to Player 2">Give<small>${RULES.coop.gift} ▸</small></button>`
-        + `<button class="btn2 give p2" data-a="gift" data-p="1" data-cost="${RULES.coop.gift}" title="Player 2 gives Sugar to Player 1">Give<small>◂ ${RULES.coop.gift}</small></button>` : '';
+      ? `<button class="btn2 give p1" data-a="gift" data-p="0" data-o="0" data-cost="${RULES.coop.gift}" title="Player 1 gives Sugar to Player 2">Give<small>${RULES.coop.gift} ▸</small></button>`
+        + `<button class="btn2 give p2" data-a="gift" data-p="1" data-o="1" data-cost="${RULES.coop.gift}" title="Player 2 gives Sugar to Player 1">Give<small>◂ ${RULES.coop.gift}</small></button>` : '';
     P.innerHTML = `<div class="top${loadout ? ' loadout' : ''}">${body}</div><div class="row" style="margin-top:6px">${waveBtn}${gift}${forge}</div>`;
     lastWaveText = waveBtnText();
     refreshAfford();
   }
   function refreshAfford() {
-    document.querySelectorAll<HTMLButtonElement>('#panel [data-cost]').forEach((b) => { b.disabled = g.purse(+(b.dataset.p ?? 0) as 0 | 1) < +b.dataset.cost!; });
+    document.querySelectorAll<HTMLButtonElement>('#panel [data-cost]').forEach((b) => {
+      const o = b.dataset.o, c = +b.dataset.cost!;
+      b.disabled = o === 'any' ? Math.max(g.gold, g.gold2) < c : !g.canPay(+(o ?? 0) as Owner, c);
+    });
     const f = document.getElementById('forgeBtn') as HTMLButtonElement | null;
     if (f) f.disabled = !g.canForge;
   }
@@ -238,7 +243,7 @@ export function startApp(): Game {
     else if (a === 'gift') g.gift(+b.dataset.p! as 0 | 1);
     else if (a === 'build') {
       if (!s || 'tower' in s) { toast('Tap a grass pad first'); return; }
-      g.build(s.x, s.y, b.dataset.t as TowerId, +(b.dataset.p ?? 0) as 0 | 1);
+      g.build(s.x, s.y, b.dataset.t as TowerId);
     } else if (a === 'up' && t) g.upgrade(t);
     else if (a === 'branch' && t) g.chooseBranch(t, b.dataset.b as 'a' | 'b');
     else if (a === 'sell' && t) g.sell(t);

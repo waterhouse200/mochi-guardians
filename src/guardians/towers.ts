@@ -8,6 +8,8 @@ export interface Buff {
   r: number;
 }
 
+export type Owner = 0 | 1 | 2;
+
 export interface TowerInst {
   type: TowerId;
   /** Tile coords. */
@@ -22,8 +24,8 @@ export interface TowerInst {
   angle: number;
   squash: number;
   buff: Buff | null;
-  /** Co-op: which player built it (0 or 1). Always 0 outside co-op. */
-  owner: 0 | 1;
+  /** Co-op: 0 = Player 1, 1 = Player 2, 2 = shared (centre, paid half each). Always 0 outside co-op. */
+  owner: Owner;
 }
 
 export interface Stats {

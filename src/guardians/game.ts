@@ -6,9 +6,9 @@ import type { Element } from '../data/elements';
 import { ENEMIES, type Enemy, type EnemyId } from '../data/enemies';
 import { COLS, MAPS, ROWS, type MapId } from '../data/maps';
 import { RULES, type Tier } from '../data/rules';
-import { COOP_LOADOUT, TOWERS, type TowerId } from '../data/towers';
+import { TOWERS, type TowerId } from '../data/towers';
 import { loadMap, type LoadedMap } from './map';
-import { applyAuras, branchOf, canTarget, stats, upCost, type Stats, type TowerInst } from './towers';
+import { applyAuras, branchOf, canTarget, stats, upCost, type Stats, type TowerInst, type Owner } from './towers';
 import type { WaveDef } from '../data/waves';
 import { challengeHp, challengeWave, forgeCost, rollPerks } from './challenge';
 import { buildQueue, heavyLane, soloWave, type QueueItem } from './waves';
@@ -184,22 +184,47 @@ export class Game {
     return p === 1 && this.coop ? this.gold2 : this.gold;
   }
 
-  private pay(p: 0 | 1, c: number): boolean {
-    if (this.purse(p) < c) return false;
-    if (p === 1 && this.coop) this.gold2 -= c; else this.gold -= c;
+  /** Co-op: whose ground a tile is. Left of centre is Player 1's, right is Player 2's, the centre and the merged stretch are shared. */
+  zone(x: number, y: number): Owner {
+    if (!this.coop) return 0;
+    const z = this.map.def.coop;
+    if (!z || z.sharedCols.includes(x) || y >= z.sharedFromRow) return 2;
+    return x < COLS / 2 ? 0 : 1;
+  }
+
+  /** Shared guardians are paid half each. */
+  canPay(o: Owner, c: number): boolean {
+    if (!this.coop) return this.gold >= c;
+    if (o === 2) return this.gold >= c - Math.floor(c / 2) && this.gold2 >= Math.floor(c / 2);
+    return this.purse(o) >= c;
+  }
+
+  private pay(o: Owner, c: number): boolean {
+    if (!this.canPay(o, c)) return false;
+    if (!this.coop || o === 0) this.gold -= c;
+    else if (o === 1) this.gold2 -= c;
+    else { this.gold -= c - Math.floor(c / 2); this.gold2 -= Math.floor(c / 2); }
     return true;
   }
 
-  private earnTo(p: 0 | 1, n: number): void {
-    if (p === 1 && this.coop) this.gold2 += n; else this.gold += n;
+  private earnTo(o: Owner, n: number): void {
+    if (!this.coop || o === 0) this.gold += n;
+    else if (o === 1) this.gold2 += n;
+    else this.earn(n);
   }
 
-  /** Shared income (kills, wave bonus, perks). Co-op splits it evenly; an odd Sugar alternates. */
+  /** Shared income (wave bonus, perks, shared guardians). Co-op splits it evenly; an odd Sugar alternates. */
   private earn(n: number): void {
     if (!this.coop) { this.gold += n; return; }
     const half = Math.floor(n / 2);
     this.gold += half; this.gold2 += half;
-    if (n % 2) { this.earnTo(this.oddTo, 1); this.oddTo = this.oddTo ? 0 : 1; }
+    if (n % 2) { if (this.oddTo) this.gold2++; else this.gold++; this.oddTo = this.oddTo ? 0 : 1; }
+  }
+
+  /** Co-op: Sugar from an enemy goes to the player whose lane it came down. */
+  private earnLane(lane: number, n: number): void {
+    if (this.coop && this.map.lanes.length === 2) this.earnTo(lane as 0 | 1, n);
+    else this.earn(n);
   }
 
   /** Co-op: hand some Sugar to your partner. */
@@ -214,7 +239,7 @@ export class Game {
   get canForge(): boolean {
     if (this.mode !== 'challenge' || this.over) return false;
     const c = this.forgeCost;
-    return this.coop ? this.gold >= c - Math.floor(c / 2) && this.gold2 >= Math.floor(c / 2) : this.gold >= c;
+    return this.canPay(2, c);
   }
 
   get forgeCost(): number {
@@ -255,7 +280,7 @@ export class Game {
     if (this.phase !== 'build' || this.over || this.pendingPerks || this.wave >= this.maxWaves) return;
     this.countdown = -1;
     this.wave++;
-    this.queue = buildQueue(this.waveDef(this.wave), this.wave, this.map.lanes.length, this.rng);
+    this.queue = buildQueue(this.waveDef(this.wave), this.wave, this.map.lanes.length, this.rng, this.coop);
     this.heavy = heavyLane(this.wave, this.map.lanes.length);
     this.spawned = {};
     this.gap = Math.max(RULES.spawnGap.min, RULES.spawnGap.base - this.wave * RULES.spawnGap.perWave);
@@ -271,10 +296,8 @@ export class Game {
     return this.towers.find((t) => t.x === x && t.y === y);
   }
 
-  build(x: number, y: number, type: TowerId, player: 0 | 1 = 0): TowerInst | null {
-    const b = TOWERS[type];
-    if (!this.coop) player = 0;
-    else if (!COOP_LOADOUT[player].includes(type)) return null;
+  build(x: number, y: number, type: TowerId): TowerInst | null {
+    const b = TOWERS[type], player = this.zone(x, y);
     if (this.over || !this.map.buildable(x, y) || this.towerAt(x, y) || !this.pay(player, b.cost)) return null;
     const t: TowerInst = { type, x, y, lvl: 0, branch: null, cd: 0, spent: b.cost, angle: 0, squash: 0, buff: null, owner: player };
     this.towers.push(t);
@@ -399,7 +422,7 @@ export class Game {
         if (e.hp <= 0 && !e.dead) {
           e.dead = true;
           this.kills++;
-          if (e.rw) { this.earn(this.bounty(e)); this.coins.push({ x: e.x, y: e.y, vx: 0, vy: -1, t: 0.7, life: 0.8 }); }
+          if (e.rw) { this.earnLane(e.lane, this.bounty(e)); this.coins.push({ x: e.x, y: e.y, vx: 0, vy: -1, t: 0.7, life: 0.8 }); }
           continue;
         }
       }
@@ -422,7 +445,7 @@ export class Game {
         e.dead = true;
         const ex = this.map.exits[e.lane];
         if (e.homeGold) {
-          this.earn(e.homeGold);
+          this.earnLane(e.lane, e.homeGold);
           this.addFloat(ex[0] + 0.5, ex[1] + 0.5, '+' + e.homeGold + ' went home ♥', '#ffb6c9', 1.5, true);
         } else if (!e.noLeak) {
           const lost = e.jars || 1;
@@ -549,7 +572,7 @@ export class Game {
       e.dead = true;
       this.kills++;
       if (e.rw) {
-        this.earn(this.bounty(e));
+        this.earnLane(e.lane, this.bounty(e));
         const n = e.cute ? 8 : Math.min(5, 2 + Math.floor(e.rw / 5));
         for (let i = 0; i < n; i++)
           this.coins.push({ x: e.x, y: e.y, vx: (this.rng.next() - 0.5) * 2, vy: -1 - this.rng.next(), t: 0.6 + this.rng.next() * 0.2, life: 0.8 });

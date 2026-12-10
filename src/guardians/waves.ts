@@ -47,8 +47,11 @@ export function wavePreview(def: WaveDef, n: number, laneCount: number): WavePre
   };
 }
 
-/** Spawn order: shuffled, specials at 40%, bosses first, 60/40 lane split. */
-export function buildQueue(def: WaveDef, n: number, laneCount: number, rng: Rng): QueueItem[] {
+/**
+ * Spawn order: shuffled, specials at 40%, bosses first, 60/40 lane split.
+ * `even` (co-op) alternates lanes instead, so each player gets the same share; the odd one and bosses take the heavy lane.
+ */
+export function buildQueue(def: WaveDef, n: number, laneCount: number, rng: Rng, even = false): QueueItem[] {
   const list: EnemyId[] = [];
   const specials: EnemyId[] = [];
   const bosses: EnemyId[] = [];
@@ -65,7 +68,7 @@ export function buildQueue(def: WaveDef, n: number, laneCount: number, rng: Rng)
   const { cycle, heavy: heavyShare } = RULES.laneSplit;
   return list.map((type, i) => {
     let lane = 0;
-    if (laneCount > 1) lane = i % cycle < heavyShare ? heavy : 1 - heavy;
+    if (laneCount > 1) lane = (even ? i % 2 === 0 : i % cycle < heavyShare) ? heavy : 1 - heavy;
     if (ENEMIES[type].boss) lane = heavy;
     return { type, lane };
   });

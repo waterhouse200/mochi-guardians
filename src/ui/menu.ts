@@ -3,7 +3,7 @@ import type { Rng } from '../core/rng';
 import { CHALLENGE } from '../data/challenge';
 import { EL_COLOR, GLYPH } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
-import { MAPS, MAP_ORDER, type MapId } from '../data/maps';
+import { COOP_MAPS, MAPS, MAP_ORDER, type MapId } from '../data/maps';
 import { META } from '../data/meta';
 import { RULES } from '../data/rules';
 import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
@@ -100,7 +100,7 @@ export function createMenu(d: MenuDeps) {
           <b>Solo</b><small>Level 1 · 10 waves</small><small class="goldText">★ ${soloStars}/12</small>
         </button>
         <button class="card mode small" data-act="play" data-mode="challenge" data-coop="1">
-          <b>Co-op</b><small>2 players, one device</small><small><span class="pp p1">P1</span> + <span class="pp p2">P2</span></small>
+          <b>Co-op</b><small>A lane each, merging in the centre</small><small><span class="pp p1">P1</span> + <span class="pp p2">P2</span></small>
         </button>
       </div>`;
   }
@@ -218,6 +218,8 @@ export function createMenu(d: MenuDeps) {
 
   function openSheet(mode: Mode, coop: boolean) {
     sheetMode = mode; sheetCoop = coop;
+    const list = coop ? COOP_MAPS : MAP_ORDER;
+    if (!list.includes(sheetMap)) sheetMap = list[0];
     renderSheet();
     $('sheet').classList.add('show');
   }
@@ -229,11 +231,11 @@ export function createMenu(d: MenuDeps) {
       <div class="row between"><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : 'Solo · Level 1'}</h3><button class="iconbtn" data-close aria-label="Close">${IC.back}</button></div>
       ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
       <small class="muted">Pick a map</small>
-      <div class="maps">${MAP_ORDER.map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>
+      <div class="maps">${(sheetCoop ? COOP_MAPS : MAP_ORDER).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>
       <small class="muted">${sheetMode === 'challenge' ? 'First waves' : 'All 10 waves'} — plan your counters</small>
       <div class="waveList">${waves.map((w) => `<div class="waveRow"><b>${w.n}</b>${waveChips(w)}${w.label ? `<span class="tag ${w.label === 'boss' ? 'red' : ''}">${w.label}</span>` : ''}</div>`).join('')}</div>
       <button class="primary xl" data-act="start">Start</button>
-      ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> builds Pip, Taro Tots, Ichi. <span class="pp p2">P2</span> builds Mimi, Goma, Wabi. Both build Mitsu. Each has their own Sugar; kills are split evenly.</p>` : ''}`;
+      ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the left lane, <span class="pp p2">P2</span> the right. You build on your own side with your own Sugar and earn from your own lane. The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));
   }
 

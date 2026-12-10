@@ -96,8 +96,8 @@ export function fitView(w: number, h: number): View {
   return { cell, ox: (w - cell * COLS) / 2, oy: (h - cell * ROWS) / 2, w, h };
 }
 
-/** Co-op player colours: player 1 pink, player 2 blue. */
-export const PLAYER_COLOR = ['#ff8c9a', '#6fb8ff'] as const;
+/** Co-op colours: Player 1 pink, Player 2 blue, shared violet. */
+export const PLAYER_COLOR = ['#ff8c9a', '#6fb8ff', '#c9a0ff'] as const;
 
 function tower(ctx: Ctx, g: Game, t: TowerInst, cell: number) {
   const b = TOWERS[t.type];
@@ -155,10 +155,30 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
       else if (k === 'rock') drawRock(ctx, x, y, cell);
     }
 
+  if (g.coop) {
+    // Tint each player's ground so it is clear where they can build.
+    ctx.globalAlpha = 0.28;
+    for (let y = 0; y < ROWS; y++)
+      for (let x = 0; x < COLS; x++) {
+        if (map.isPath(x, y)) continue;
+        ctx.fillStyle = PLAYER_COLOR[g.zone(x, y)];
+        ctx.fillRect(x * cell, y * cell, cell, cell);
+      }
+    ctx.globalAlpha = 1;
+  }
   for (const [x, y] of map.entrances) drawHammer(ctx, x, y, cell, g.clock);
+  if (g.coop && map.entrances.length === 2) {
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `bold ${cell * 0.24}px sans-serif`;
+    map.entrances.forEach(([x, y], i) => {
+      const bx = (x + 0.5) * cell, by = (y + 1.2) * cell;
+      ctx.fillStyle = PLAYER_COLOR[i];
+      ctx.beginPath(); ctx.roundRect(bx - cell * 0.3, by - cell * 0.17, cell * 0.6, cell * 0.34, cell * 0.1); ctx.fill();
+      ctx.fillStyle = '#1b1a22'; ctx.fillText('P' + (i + 1), bx, by + 1);
+    });
+  }
   for (const [x, y] of map.exits) drawJar(ctx, x, y, cell, g.clock);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (map.lanes.length > 1 && g.phase === 'wave') {
+  if (map.lanes.length > 1 && g.phase === 'wave' && !g.coop) {
     const en = map.entrances[g.heavy];
     ctx.fillStyle = 'rgba(255,210,122,.9)'; ctx.font = `bold ${cell * 0.26}px sans-serif`;
     ctx.fillText('60%', (en[0] + 0.5) * cell, (en[1] + 0.5) * cell - cell * 0.42);

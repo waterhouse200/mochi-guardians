@@ -72,3 +72,15 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 
 **Open**
 - Not played by two people yet. Watch: whether Player 2 (no cheap all-rounder) feels starved early, and whether 60% start Sugar each is too generous.
+
+## 2026-12-11 — Co-op: a lane each, merging in the centre
+
+**Changed** (owner direction: both players fight their own lane, with a shared centre where the lanes merge; replaces the split-cast co-op of 2026-12-10)
+- New co-op map Twin Lanes: Player 1's lane winds down the left, Player 2's down the right, they merge at row 9 and share one exit. Twin Bridges is also playable in co-op. Co-op is offered on these two maps only.
+- Ground is zoned: left of centre is Player 1's (pink), right is Player 2's (blue), the centre column and the merged stretch are shared (violet). The pad tapped decides who pays; shared pads cost half each, and shared guardians refund and earn half each.
+- Both players have the full cast again. Reason: each now has to answer Air and Land in their own lane alone.
+- Enemy Sugar goes to the player whose lane the enemy came down. Wave bonus and perk Sugar stay split evenly.
+- Co-op waves alternate lanes so each player gets half (the odd enemy and bosses take the heavy lane, which flips each wave). Reason: the 60/40 rule gave 6 of 8 to one player on wave 1.
+
+**Open**
+- Not played by two people yet. Watch whether the boss lane feels unfair to the player who gets it, and whether the shared centre gets used or ignored.
