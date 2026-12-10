@@ -4,7 +4,8 @@ import type { Element } from './elements';
 export type Targets = 'ground' | 'air' | 'both' | 'none';
 export type TowerId =
   | 'pip' | 'taro' | 'ichi' | 'mimi' | 'goma' | 'wabi' | 'mitsu'
-  | 'macchi' | 'kuri' | 'sobe' | 'yuki' | 'yomo';
+  | 'macchi' | 'kuri' | 'sobe' | 'yuki' | 'yomo'
+  | 'saku' | 'kina';
 
 /** What a Lv3 branch changes. Everything not listed stays as Lv2. */
 export interface BranchMod {
@@ -209,9 +210,32 @@ export const TOWERS: Record<TowerId, Tower> = {
       { name: 'Canopy', desc: 'guardians touching it also get +0.4 range', mod: { auraRange: 0.4 } },
     ],
   },
+  // Special mochi: bought with Special Tokens. Side-grades, not upgrades: same cost bands and caps as the rest.
+  saku: {
+    id: 'saku', name: 'Saku', sub: 'Petal Storm', mochi: 'sakura', el: 'wood', tg: 'both',
+    cost: 120, dmg: 16, rate: 1.4, range: 3.0, proj: 9, multi: 2, poison: 6, color: '#ffb7d0',
+    desc: 'Special. Petals hit 2 targets, Air or Land, and poison.',
+    branches: [
+      { name: 'Full Bloom', desc: 'petals hit 4 targets', mod: { multi: 4 } },
+      { name: 'Thorn', desc: '+50% dmg and crits', mod: { dmgMul: 1.5, crit: 0.15 } },
+    ],
+  },
+  kina: {
+    id: 'kina', name: 'Kina', sub: 'Thunder Drum', mochi: 'kinako', el: 'earth', tg: 'ground',
+    cost: 130, dmg: 34, rate: 0.6, range: 2.2, pulse: true, stun: 0.4, knock: 0.3, color: '#e0b56a',
+    desc: 'Special. Drum beat hits all Land in range, stuns and pushes back.',
+    branches: [
+      { name: 'Rumble', desc: 'stun 0.8 s', mod: { stun: 0.8 } },
+      { name: 'Avalanche', desc: '+0.8 range, +30% dmg', mod: { rangeAdd: 0.8, dmgMul: 1.3 } },
+    ],
+  },
 };
 
 /** The whole cast, in the brief's unlock order. */
 export const LOADOUT: TowerId[] = ['pip', 'taro', 'ichi', 'mimi', 'macchi', 'goma', 'kuri', 'sobe', 'yuki', 'yomo', 'wabi', 'mitsu'];
+/** Special mochi: not owned until bought with Special Tokens. */
+export const SPECIAL: TowerId[] = ['saku', 'kina'];
+/** Everyone, free cast first. */
+export const ALL_MOCHI: TowerId[] = [...LOADOUT, ...SPECIAL];
 /** What a new player brings into a level (BRIEF §3.1: pick 6). */
 export const DEFAULT_LOADOUT: TowerId[] = ['pip', 'taro', 'ichi', 'mimi', 'goma', 'wabi'];

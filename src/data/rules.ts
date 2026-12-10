@@ -61,3 +61,6 @@ export const RULES = {
 } as const;
 
 export type Tier = keyof typeof RULES.tierHp;
+export const TIERS: Tier[] = ['easy', 'hard', 'abyss'];
+/** What the player sees. */
+export const TIER_NAME: Record<Tier, string> = { easy: 'Easy', hard: 'Hard', abyss: 'Hell' };

@@ -53,6 +53,8 @@ export const STAGES = {
   puffAt: 5,
   airRaidAt: 7,
   bossAt: 10,
+  /** Enemy HP on each difficulty of the journey, on top of the stage's own HP. */
+  tierHp: { easy: 1, hard: 1.3, abyss: 1.6 },
   escortShare: 0.45,
   /** Fast runners count for this much more of a wave's size than in the Challenge, so swarms of them stay small. */
   runnerCost: 1.4,

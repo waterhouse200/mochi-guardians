@@ -134,6 +134,8 @@ const LOOK: Record<string, { shape: Shape; face: FaceKind; dy: number; k: number
   sobe: { shape: 'block', face: 'cool', dy: -0.45, k: 0.85 },
   yuki: { shape: 'snow', face: 'dot', dy: -0.6, k: 0.62 },
   yomo: { shape: 'bun', face: 'sleepy', dy: 0, k: 1 },
+  saku: { shape: 'bun', face: 'sparkle', dy: 0, k: 1 },
+  kina: { shape: 'loaf', face: 'fierce', dy: 0.15, k: 0.9 },
 };
 
 /** The body each Lv3 path changes into (a, b, c), so a split is visible in the silhouette, not only the item. */
@@ -150,6 +152,8 @@ const PATH_SHAPE: Record<string, Shape[]> = {
   sobe: ['loaf', 'drop'],
   yuki: ['diamond', 'pot'],
   yomo: ['bush', 'rice'],
+  saku: ['bush', 'diamond'],
+  kina: ['rock', 'block'],
 };
 
 /** Where the face sits on each shape: offset down (in radii) and scale. */
@@ -523,6 +527,25 @@ function prop(ctx: Ctx, u: GuardianUnit, r: number, ang: number, clock: number) 
           ctx.beginPath(); ctx.moveTo(x * r - r * 0.12, -r * 0.6); ctx.lineTo(x * r, -r * (1.25 + (Math.abs(x) < 0.5 ? 0.2 : 0))); ctx.lineTo(x * r + r * 0.12, -r * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
         }
       }
+      break;
+    }
+    case 'saku': { // cherry blossom on the head, petals drifting round · Full Bloom: more petals · Thorn: a thorn spear
+      ctx.fillStyle = '#ff7fae';
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + clock * 0.5; ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.24, -r * 1.05 + Math.sin(a) * r * 0.24, r * 0.18, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.arc(0, -r * 1.05, r * 0.13, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffd0e2';
+      for (let i = 0; i < (A ? 6 : 3); i++) { const a = clock * 1.4 + (i / (A ? 6 : 3)) * TAU; ctx.beginPath(); ctx.ellipse(Math.cos(a) * r * 1.35, Math.sin(a) * r * 0.5, r * 0.15, r * 0.08, a, 0, TAU); ctx.fill(); }
+      if (B) { ctx.save(); ctx.rotate(ang); ctx.strokeStyle = '#3f6a2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(r * 0.6, 0); ctx.lineTo(r * 1.6, 0); ctx.stroke(); ctx.fillStyle = '#3f6a2a'; ctx.beginPath(); ctx.moveTo(r * 1.9, 0); ctx.lineTo(r * 1.5, -r * 0.16); ctx.lineTo(r * 1.5, r * 0.16); ctx.closePath(); ctx.fill(); ctx.restore(); }
+      break;
+    }
+    case 'kina': { // a drum in front and two sticks · Rumble: sparks · Avalanche: bigger drum
+      const dr = r * (B ? 0.62 : 0.48), beat = Math.sin(clock * 6) * 0.3;
+      ctx.fillStyle = '#a8452a'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(r * 0.95, r * 0.45, dr, dr * 0.6, 0, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f3e3c0'; ctx.beginPath(); ctx.ellipse(r * 0.95, r * 0.36, dr * 0.85, dr * 0.42, 0, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = wood; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(r * 0.5, -r * 0.2); ctx.lineTo(r * 0.85, r * (0.2 + beat * 0.3)); ctx.moveTo(r * 1.45, -r * 0.3); ctx.lineTo(r * 1.1, r * (0.2 - beat * 0.3)); ctx.stroke();
+      if (A) { ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 2; for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(r * (0.95 + k * 0.7), -r * 0.1); ctx.lineTo(r * (0.95 + k * 0.85), -r * 0.4); ctx.lineTo(r * (0.95 + k * 0.6), -r * 0.45); ctx.lineTo(r * (0.95 + k * 0.8), -r * 0.8); ctx.stroke(); } }
       break;
     }
     case 'yomo': { // sprout on the head and a leaf fan · Bloom: pink flower · Canopy: wide leaf umbrella

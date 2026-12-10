@@ -228,3 +228,18 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - Co-op already paid Star Candy and fragments and went on the ranking; the co-op sheet now says so, and tests cover both co-op modes. One device has one save, so the reward goes to that save, not to each player separately.
 - Special Tokens (`META.special`): a second currency that only `grantPack` can add. Nothing in play gives them (tested). Spend: 3 for an extra Daily Surprise (free timer untouched), 8 for 3 fragments per team guardian. Neither passes the 5★ / rank 10 caps.
 - Shop page and a token counter in the top bar. Packs of 10, 30 and 80 are listed but cannot be bought: phase 1 has no store or payments. No prices are set.
+
+## 2026-12-11 — Stage treasure box, Easy/Hard/Hell, special mochi, token uses, brighter home
+
+**Why:** owner direction. Fragments should line up with the mochi they are for; each stage clear should open a treasure box that upgrades a mochi; tokens should raise attack and buy special mochi; players pick Easy, Hard or Hell; the 10-wave list should be summarised; home panels looked flat.
+
+**Changed**
+- Stage treasure box (`META.stageBox`): first clear gives 4 fragments (8 on boss stages), all to one guardian used in the run: the one closest to its next star. Replays give 1. Hard ×1.5, Hell ×2. Fragments are drawn on the guardian's portrait in every reward.
+- Difficulty per stage: Hard opens once the stage is cleared on Easy, Hell once cleared on Hard. Journey HP: Hard ×1.3, Hell ×1.6 (`STAGES.tierHp`). The choice is remembered and shown on home, the Stage Map and the stage sheet.
+- Special Tokens now also buy: attack rank +1 for 4 (same 10-rank cap) and two special mochi at 40 each: Saku (Wood, petals hit 2 targets, Air and Land, poison) and Kina (Earth, drum pulse, stun and knock-back). Side-grades inside the normal cost and power bands.
+- Stage sheet: the 10 rows are now "What is coming" (totals by element and Air/Land, boss, what to bring), with the full list behind "See all 10 waves".
+- Home and pages: coloured side buttons, paper journey board, candy pills in the top bar, patterned sky on inner pages.
+
+**Bot (ignores elements, rank 10, no stars), all 100 stages, 2 seeds**
+- Hard: clears 97–98. Hell: clears about 80; losses are mostly boss waves on Canyon and Crossroads. Intended to need element counters and stars. Not hand-played.
+- Saku and Kina are not in the bot's build order, so their balance is untested.

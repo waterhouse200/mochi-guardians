@@ -1,4 +1,4 @@
-import { RULES } from '../src/data/rules';
+import { RULES, type Tier } from '../src/data/rules';
 // A simple scripted player used by acceptance tests: no reflexes, no Lost Puff shielding, branch A only.
 import { COLS, ROWS, type MapId } from '../src/data/maps';
 import { TOWERS, type TowerId } from '../src/data/towers';
@@ -20,8 +20,9 @@ function bestPad(g: Game, range: number): [number, number] | null {
   return best;
 }
 
-export function botPlay(mapKey: MapId, seed: number, mode: Mode = 'solo', stage = 1, meta?: MetaBonus): Game {
+export function botPlay(mapKey: MapId, seed: number, mode: Mode = 'solo', stage = 1, meta?: MetaBonus, tier: Tier = 'easy'): Game {
   const g = new Game(mapKey, seed, { mode, hero: 'momo', meta });
+  g.tier = tier;
   if (stage !== 1) { g.stage = stage; g.reset(mapKey); }
   let next = 0;
   const spend = () => {

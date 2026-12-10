@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { makeRng } from '../src/core/rng';
+import { META } from '../src/data/meta';
+import { SPECIAL } from '../src/data/towers';
+import { buyMochi, grantPack, newMeta, owns, recordRun, roster, specialRank, stageStars, tierOpen, toggleLoadout, type RunResult } from '../src/meta/meta';
+
+const T0 = Date.UTC(2026, 11, 11, 12);
+const win = (stage: number, tier: 'easy' | 'hard' | 'abyss' = 'easy', used: RunResult['used'] = ['pip', 'ichi']): RunResult =>
+  ({ mode: 'solo', map: 'meadow', wave: 10, won: true, stars: 2, kills: 80, used, stage, tier });
+
+describe('stage treasure box', () => {
+  it('first clear opens a box: fragments all go to one guardian that was used', () => {
+    const s = newMeta(), sum = recordRun(s, win(1), T0, makeRng(1));
+    expect(sum.box).toBe(true);
+    const keys = Object.keys(sum.reward.frags);
+    expect(keys).toHaveLength(1);
+    expect(['pip', 'ichi']).toContain(keys[0]);
+    expect(Object.values(sum.reward.frags)[0]).toBe(META.stageBox.frags);
+  });
+  it('the box feeds the guardian closest to its next star', () => {
+    const s = newMeta();
+    s.frags.ichi = META.star.need[0] - 1;
+    expect(Object.keys(recordRun(s, win(1), T0, makeRng(1)).reward.frags)).toEqual(['ichi']);
+  });
+  it('boss stages give a bigger box, replays a small one and no box', () => {
+    const s = newMeta();
+    for (let n = 1; n <= 9; n++) recordRun(s, win(n), T0, makeRng(n));
+    expect(Object.values(recordRun(s, win(10), T0, makeRng(3)).reward.frags)[0]).toBe(META.stageBox.bossFrags);
+    const again = recordRun(s, win(10), T0, makeRng(4));
+    expect(again.box).toBe(false);
+    expect(Object.values(again.reward.frags)[0]).toBe(META.stageBox.replayFrags);
+  });
+});
+
+describe('Easy, Hard, Hell', () => {
+  it('Hard opens per stage after Easy, Hell after Hard', () => {
+    const s = newMeta();
+    expect(tierOpen(s, 1, 'hard')).toBe(false);
+    expect(recordRun(s, win(1, 'hard'), T0, makeRng(1)).box).toBe(false); // not open: nothing recorded
+    expect(stageStars(s, 1, 'hard')).toBeUndefined();
+    recordRun(s, win(1), T0, makeRng(1));
+    expect(tierOpen(s, 1, 'hard')).toBe(true);
+    expect(tierOpen(s, 2, 'hard')).toBe(false);
+    expect(tierOpen(s, 1, 'abyss')).toBe(false);
+    const hard = recordRun(s, win(1, 'hard'), T0, makeRng(2));
+    expect(hard.box).toBe(true);
+    expect(Object.values(hard.reward.frags)[0]).toBe(Math.round(META.stageBox.frags * META.stageBox.tierMul.hard));
+    expect(tierOpen(s, 1, 'abyss')).toBe(true);
+    expect(s.stages).toEqual([2]); // Hard does not move the Easy journey
+  });
+});
+
+describe('what Special Tokens buy', () => {
+  it('special mochi are locked until bought, then can join the team', () => {
+    const s = newMeta(), id = SPECIAL[0];
+    expect(owns(s, id)).toBe(false);
+    expect(roster(s)).not.toContain(id);
+    s.loadout.pop();
+    expect(toggleLoadout(s, id)).toBe(false);
+    expect(buyMochi(s, id)).toBe(false);
+    grantPack(s, 'jar');
+    expect(buyMochi(s, id)).toBe(true);
+    expect(s.special).toBe(80 - META.special.mochi[id]);
+    expect(buyMochi(s, id)).toBe(false);
+    expect(toggleLoadout(s, id)).toBe(true);
+  });
+  it('attack rank costs tokens and stops at the same cap', () => {
+    const s = newMeta();
+    expect(specialRank(s)).toBe(false);
+    grantPack(s, 'jar');
+    expect(specialRank(s)).toBe(true);
+    expect(s.rank).toBe(1);
+    s.rank = META.rank.max;
+    expect(specialRank(s)).toBe(false);
+  });
+});

@@ -15,7 +15,16 @@ export const META = {
     /** Fragments for every guardian on the team. */
     fragCost: 8,
     fragEach: 3,
+    /** One base-damage rank, paid in tokens instead of Star Candy. Same 10-rank cap. */
+    rankCost: 4,
+    /** Price of each special mochi. */
+    mochi: { saku: 40, kina: 40 } as Record<string, number>,
   },
+  /**
+   * Treasure box for clearing a stage. First clear on a difficulty: the full box. Fragments all go to one guardian
+   * from the team used: the one closest to its next star. Replays give `replayFrags`.
+   */
+  stageBox: { frags: 4, bossFrags: 8, replayFrags: 1, tierMul: { easy: 1, hard: 1.5, abyss: 2 } },
   /** Daily Surprise chest. */
   chest: { hours: 20, candy: [20, 40] as [number, number], frags: [3, 6] as [number, number] },
   /** 7-login calendar. Advances once per calendar day you open the game; loops after day 7. */

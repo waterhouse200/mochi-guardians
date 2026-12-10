@@ -3,7 +3,8 @@ import type { Rng } from '../core/rng';
 import type { MapId } from '../data/maps';
 import { META } from '../data/meta';
 import { RULES } from '../data/rules';
-import { DEFAULT_LOADOUT, LOADOUT, TOWERS, type TowerId } from '../data/towers';
+import { ALL_MOCHI, DEFAULT_LOADOUT, LOADOUT, SPECIAL, TOWERS, type TowerId } from '../data/towers';
+import type { Tier } from '../data/rules';
 
 export interface Reward {
   candy: number;
@@ -32,6 +33,7 @@ export interface RunResult {
   coop?: boolean;
   /** Journey stage played (solo). */
   stage?: number;
+  tier?: Tier;
 }
 
 export interface MetaState {
@@ -62,16 +64,23 @@ export interface MetaState {
   last: { mode: 'solo' | 'challenge'; map: MapId; coop: boolean; wave: number; won: boolean; stars: number } | null;
   /** Journey: best stars per cleared stage, in order. The next stage to play is `stages.length + 1`. */
   stages: number[];
+  /** Best stars per stage on Hard and Hell, keyed by stage number. */
+  stagesHard: Record<number, number>;
+  stagesHell: Record<number, number>;
+  /** Special mochi bought. */
+  owned: TowerId[];
+  /** Journey difficulty the player last chose. */
+  tier: Tier;
 }
 
-const perChar = (v: number) => Object.fromEntries(LOADOUT.map((k) => [k, v])) as Record<TowerId, number>;
+const perChar = (v: number) => Object.fromEntries(ALL_MOCHI.map((k) => [k, v])) as Record<TowerId, number>;
 
 export function newMeta(): MetaState {
   return {
     v: 1, candy: 0, special: 0, rank: 0, frags: perChar(0), stars: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
-    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null, stages: [],
+    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null, stages: [], stagesHard: {}, stagesHell: {}, owned: [], tier: 'easy',
   };
 }
 
@@ -103,14 +112,24 @@ export function mergeRewards(a: Reward, b: Reward): Reward {
 
 // ---------- team ----------
 
+/** The free cast is always owned; special mochi must be bought. */
+export function owns(s: MetaState, id: TowerId): boolean {
+  return !SPECIAL.includes(id) || s.owned.includes(id);
+}
+
+/** Everyone the player can field, in cast order. */
+export function roster(s: MetaState): TowerId[] {
+  return ALL_MOCHI.filter((k) => owns(s, k));
+}
+
 /** Add or remove a guardian from the team. Returns false if the team is full. */
 export function toggleLoadout(s: MetaState, id: TowerId): boolean {
   const i = s.loadout.indexOf(id);
   if (i >= 0) { s.loadout.splice(i, 1); return true; }
-  if (s.loadout.length >= RULES.loadoutSize) return false;
+  if (s.loadout.length >= RULES.loadoutSize || !owns(s, id)) return false;
   s.loadout.push(id);
   // Keep the bar in cast order so a guardian is always in the same place.
-  s.loadout.sort((a, b) => LOADOUT.indexOf(a) - LOADOUT.indexOf(b));
+  s.loadout.sort((a, b) => ALL_MOCHI.indexOf(a) - ALL_MOCHI.indexOf(b));
   return true;
 }
 
@@ -166,7 +185,7 @@ export function upgradeChar(s: MetaState, id: TowerId): boolean {
 }
 
 export function metaBonus(s: MetaState): { rank: number; char: Record<TowerId, number> } {
-  return { rank: s.rank, char: Object.fromEntries(LOADOUT.map((k) => [k, charBonus(s, k)])) as Record<TowerId, number> };
+  return { rank: s.rank, char: Object.fromEntries(ALL_MOCHI.map((k) => [k, charBonus(s, k)])) as Record<TowerId, number> };
 }
 
 // ---------- daily surprise ----------
@@ -182,6 +201,26 @@ export function openChest(s: MetaState, now: number, rng: Rng): Reward | null {
   addFrags(r, f0 + rng.int(f1 - f0 + 1), LOADOUT, rng);
   s.chestAt = now + META.chest.hours * 3600000;
   return give(s, r);
+}
+
+// ---------- journey difficulty ----------
+
+/** Best stars for a stage on a difficulty, or undefined if not cleared there. */
+export function stageStars(s: MetaState, stage: number, tier: Tier): number | undefined {
+  return tier === 'easy' ? s.stages[stage - 1] : (tier === 'hard' ? s.stagesHard : s.stagesHell)[stage];
+}
+
+/** Easy: the next stage in order. Hard opens once the stage is cleared on Easy; Hell once it is cleared on Hard. */
+export function tierOpen(s: MetaState, stage: number, tier: Tier): boolean {
+  if (tier === 'easy') return stage <= s.stages.length + 1;
+  return stageStars(s, stage, tier === 'hard' ? 'easy' : 'hard') !== undefined;
+}
+
+/** The guardian a stage box feeds: of those used, the one closest to its next star. */
+function boxTarget(s: MetaState, used: TowerId[]): TowerId | null {
+  const gap = (k: TowerId) => { const n = fragNeed(s, k); return n === null ? Infinity : Math.max(0, n - s.frags[k]); };
+  const pick = (list: TowerId[]) => list.filter((k) => owns(s, k) && gap(k) !== Infinity).sort((a, b) => gap(a) - gap(b))[0];
+  return pick(used) ?? pick(ALL_MOCHI) ?? null;
 }
 
 // ---------- special tokens (paid) ----------
@@ -204,6 +243,23 @@ export function specialChest(s: MetaState, rng: Rng): Reward | null {
   const r: Reward = { candy: c0 + rng.int(c1 - c0 + 1), frags: {} };
   addFrags(r, f0 + rng.int(f1 - f0 + 1), LOADOUT, rng);
   return give(s, r);
+}
+
+/** Spend tokens on one base-damage rank (the same ranks Star Candy buys; cap unchanged). */
+export function specialRank(s: MetaState): boolean {
+  if (s.rank >= META.rank.max || s.special < META.special.rankCost) return false;
+  s.special -= META.special.rankCost;
+  s.rank++;
+  return true;
+}
+
+/** Buy a special mochi. */
+export function buyMochi(s: MetaState, id: TowerId): boolean {
+  const cost = META.special.mochi[id];
+  if (cost === undefined || owns(s, id) || s.special < cost) return false;
+  s.special -= cost;
+  s.owned.push(id);
+  return true;
 }
 
 /** Spend tokens on fragments for every guardian on the team. */
@@ -290,25 +346,35 @@ export interface RunSummary {
   /** 1-based position on the chart, or 0 if the run did not place. */
   place: number;
   firstClear: boolean;
+  /** The run opened a stage treasure box. */
+  box?: boolean;
 }
 
 export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): RunSummary {
   touchDay(s, now);
   s.last = { mode: run.mode, map: run.map, coop: !!run.coop, wave: run.wave, won: run.won, stars: run.stars };
   const reward = emptyReward();
-  let newBest = false, place = 0, firstClear = false;
+  let newBest = false, place = 0, firstClear = false, box = false;
 
   s.quests.waves += run.wave;
   s.quests.kills += run.kills;
 
   if (run.mode === 'solo') {
     if (run.won && run.stage && !run.coop) {
-      if (run.stage <= s.stages.length + 1) {
-        const prev = s.stages[run.stage - 1];
+      const tier = run.tier ?? 'easy';
+      if (tierOpen(s, run.stage, tier)) {
+        const prev = stageStars(s, run.stage, tier), B = META.stageBox, mul = B.tierMul[tier];
         firstClear = prev === undefined;
-        const full = META.solo.base + META.solo.perStar * run.stars;
-        reward.candy += firstClear ? full : Math.round(full * META.solo.replay);
-        if (prev === undefined || run.stars > prev) { s.stages[run.stage - 1] = run.stars; newBest = !firstClear; }
+        const full = (META.solo.base + META.solo.perStar * run.stars) * mul;
+        reward.candy += Math.round(firstClear ? full : full * META.solo.replay);
+        const to = boxTarget(s, run.used);
+        if (to) reward.frags[to] = Math.round(firstClear ? (run.stage % 10 === 0 ? B.bossFrags : B.frags) * mul : B.replayFrags);
+        box = firstClear;
+        if (prev === undefined || run.stars > prev) {
+          if (tier === 'easy') s.stages[run.stage - 1] = run.stars;
+          else (tier === 'hard' ? s.stagesHard : s.stagesHell)[run.stage] = run.stars;
+          newBest = !firstClear;
+        }
       }
     } else if (run.won) {
       const prev = s.solo[run.map];
@@ -332,5 +398,5 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
     }
   }
   give(s, reward);
-  return { reward, newBest, place, firstClear };
+  return { reward, newBest, place, firstClear, box };
 }

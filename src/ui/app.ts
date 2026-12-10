@@ -13,6 +13,7 @@ import { Game, type Mode } from '../guardians/game';
 import { draw, fitView, type View } from '../guardians/render';
 import { auraOf, branchOf, upCost, type Owner, targetsOf } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
+import { TIER_NAME, type Tier } from '../data/rules';
 import { metaBonus, recordRun, touchDay } from '../meta/meta';
 import { loadMeta, saveMeta } from '../meta/save';
 import { IC } from './icons';
@@ -52,8 +53,9 @@ export function startApp(): Game {
   }
 
   // ---------- screens ----------
-  function startRun(mode: Mode, map: MapId, coop = false, stage = 1) {
+  function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy') {
     g.mode = mode;
+    g.tier = tier;
     g.stage = stage;
     g.coop = coop;
     g.loadout = [...meta.loadout];
@@ -68,7 +70,7 @@ export function startApp(): Game {
     $('end').classList.remove('show'); $('perk').classList.remove('show'); $('pvDetail').classList.remove('on');
     $('waveMax').textContent = String(g.maxWaves);
     resize(); renderAll();
-    toast(coop ? 'Pink side: Player 1 · Blue side: Player 2' : mode === 'challenge' ? 'How deep can you go?' : `Stage ${stage} · ${g.theme.name}`);
+    toast(coop ? 'Pink side: Player 1 · Blue side: Player 2' : mode === 'challenge' ? 'How deep can you go?' : `Stage ${stage} · ${g.theme.name}${tier === 'easy' ? '' : ' · ' + TIER_NAME[tier]}`);
   }
   function toMenu(tab?: 'home' | 'rewards') {
     playing = false;
@@ -257,7 +259,7 @@ export function startApp(): Game {
     if (recorded) return;
     recorded = true;
     const waves = g.cleared;
-    const sum = recordRun(meta, { mode: g.mode, map: g.mapKey, wave: waves, won: g.won, stars: g.stars, kills: g.kills, used: [...g.used], coop: g.coop, stage: g.stage }, Date.now(), metaRng);
+    const sum = recordRun(meta, { mode: g.mode, map: g.mapKey, wave: waves, won: g.won, stars: g.stars, kills: g.kills, used: [...g.used], coop: g.coop, stage: g.stage, tier: g.tier }, Date.now(), metaRng);
     save();
     const ribbon = $('endRibbon');
     ribbon.textContent = sum.newBest ? 'New best!' : sum.firstClear ? 'First clear!' : '';
@@ -273,7 +275,8 @@ export function startApp(): Game {
       $('endStars').innerHTML = g.won ? '★'.repeat(g.stars) + `<span>${'★'.repeat(3 - g.stars)}</span>` : '';
       $('endBody').innerHTML = `<p class="muted">${g.won ? `${g.map.def.name} · ${g.jars} of ${RULES.jars} jars left` : `${g.map.def.name} · fell on wave ${g.wave}. Check the strip: match the element and Air or Land.`}</p>`;
     }
-    $('endLoot').innerHTML = rewardHtml(sum.reward);
+    $('endLoot').innerHTML = (sum.box ? `<div class="boxOpen">${IC.chest}<b>Treasure box</b><small>First clear${g.tier === 'easy' ? '' : ' on ' + TIER_NAME[g.tier]}: ${g.stage % 10 === 0 ? 'boss box' : 'stage box'}</small></div>` : '') + rewardHtml(sum.reward);
+    paintPortraits($('endLoot'), 0);
     $('perk').classList.remove('show'); $('banner').classList.remove('on'); $('toast').classList.remove('on');
     $('end').classList.add('show');
   }
@@ -321,7 +324,7 @@ export function startApp(): Game {
   $('closeHelp').addEventListener('click', () => $('help').classList.remove('show'));
   $('preview').addEventListener('click', () => $('pvDetail').classList.toggle('on'));
   $('collectBtn').addEventListener('click', () => toMenu('home'));
-  $('againBtn').addEventListener('click', () => startRun(g.mode, g.mapKey, g.coop, g.stage));
+  $('againBtn').addEventListener('click', () => startRun(g.mode, g.mapKey, g.coop, g.stage, g.tier));
   new ResizeObserver(resize).observe($('wrap'));
 
   // ---------- loop ----------

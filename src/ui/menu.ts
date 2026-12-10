@@ -4,17 +4,18 @@ import { EL_COLOR, GLYPH } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
 import { COOP_MAPS, MAPS, MAP_ORDER, type MapId } from '../data/maps';
 import { META } from '../data/meta';
-import { RULES } from '../data/rules';
+import { RULES, TIERS, TIER_NAME, type Tier } from '../data/rules';
 import { STAGES, THEMES, stageInfo } from '../data/stages';
 import { stageWave } from '../guardians/stages';
 import { HEROES } from '../data/heroes';
-import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
+import { ALL_MOCHI, SPECIAL, TOWERS, type TowerId } from '../data/towers';
+import type { Element } from '../data/elements';
 import { challengeWave } from '../guardians/challenge';
 import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, specialFrags, openChest, questReady, rankCost, toggleLoadout, upgradeChar, type MetaState, type Reward,
+  fragNeed, milestoneReady, specialChest, specialFrags, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, questReady, rankCost, toggleLoadout, upgradeChar, type MetaState, type Reward,
 } from '../meta/meta';
 import { IC } from './icons';
 import { paintMiniMap, paintPortraits, paintVillage, portraitHtml } from './portrait';
@@ -26,7 +27,7 @@ export interface MenuDeps {
   rng: Rng;
   now: () => number;
   save: () => void;
-  onPlay: (mode: Mode, map: MapId, coop: boolean, stage: number) => void;
+  onPlay: (mode: Mode, map: MapId, coop: boolean, stage: number, tier: Tier) => void;
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -46,14 +47,14 @@ export function rewardHtml(r: Reward): string {
   const parts: string[] = [];
   if (r.candy) parts.push(`<span class="lootItem">${IC.candy}<b>+${r.candy}</b><small>Star Candy</small></span>`);
   for (const k of Object.keys(r.frags) as TowerId[])
-    parts.push(`<span class="lootItem">${IC.frag}<b>+${r.frags[k]}</b><small>${TOWERS[k].name} fragments</small></span>`);
+    parts.push(`<span class="lootItem fragItem"><span class="fragOn">${portraitHtml(k, 44)}<i>${IC.frag}</i></span><b>+${r.frags[k]}</b><small>${TOWERS[k].name} fragments</small></span>`);
   return parts.join('') || '<span class="muted">No rewards this time.</span>';
 }
 
 export function createMenu(d: MenuDeps) {
   const s = d.state;
   let tab: Tab = 'home';
-  let sheetMode: Mode = 'challenge', sheetMap: MapId = 'meadow', sheetCoop = false, sheetStage = 1;
+  let sheetMode: Mode = 'challenge', sheetMap: MapId = 'meadow', sheetCoop = false, sheetStage = 1, sheetTier: Tier = 'easy';
   let clock = 0, raf = 0, last = 0, visible = false, lastSecond = -1;
 
 
@@ -63,7 +64,7 @@ export function createMenu(d: MenuDeps) {
     return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(sec).padStart(2, '0')}s`;
   }
   function upgradable(): number {
-    return LOADOUT.filter((k) => { const n = fragNeed(s, k); return n !== null && s.frags[k] >= n; }).length;
+    return roster(s).filter((k) => { const n = fragNeed(s, k); return n !== null && s.frags[k] >= n; }).length;
   }
 
   const LINES = ["Let's go!", 'Snack time!', 'We got this!', 'One more run?', 'Guard the jars!', 'Squish them!', 'Wheee!', 'Tag, you are it!'];
@@ -74,13 +75,24 @@ export function createMenu(d: MenuDeps) {
   }
 
   /** The stage to play next (the last one once everything is cleared). */
-  const curStage = () => Math.min(STAGES.count, s.stages.length + 1);
+  const curStage = (tier: Tier = s.tier) => {
+    if (tier === 'easy') return Math.min(STAGES.count, s.stages.length + 1);
+    for (let n = 1; n <= STAGES.count; n++) if (tierOpen(s, n, tier) && stageStars(s, n, tier) === undefined) return n;
+    for (let n = STAGES.count; n >= 1; n--) if (tierOpen(s, n, tier)) return n;
+    return 1;
+  };
+  /** A difficulty can be picked once at least one stage is open on it. */
+  const tierAny = (tier: Tier) => tier === 'easy' || tierOpen(s, 1, tier);
+  const tierSeg = (attr: string, on: Tier) => `<div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === on ? 'on' : ''}" ${attr}="${t}" ${tierAny(t) ? '' : 'disabled'}>${tierAny(t) ? '' : IC.lock}${TIER_NAME[t]}</button>`).join('')}</div>`;
+  /** What beats each element. */
+  const BEATS: Partial<Record<Element, Element>> = { water: 'earth', fire: 'water', wood: 'fire', earth: 'wood' };
+  const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
   const elGlyphs = (els: readonly (keyof typeof GLYPH)[]) => els.map((e) => `<i style="color:${EL_COLOR[e]}">${GLYPH[e]}</i>`).join(' ');
 
   /** One step on the journey: a cleared stage shows its stars, the current one glows, later ones are locked. */
   function step(n: number): string {
-    const cur = curStage(), stars = s.stages[n - 1], open = n <= cur;
-    const cls = stars !== undefined ? 'done' : n === cur ? 'cur' : 'lock';
+    const cur = curStage(), stars = stageStars(s, n, s.tier), open = tierOpen(s, n, s.tier);
+    const cls = stars !== undefined ? 'done' : open ? 'cur' : 'lock';
     return `<button class="step ${cls}${n === cur ? ' here' : ''}" data-act="stage" data-n="${n}" ${open ? '' : 'disabled'}>
       <b>${open ? n : IC.lock}</b>${stars !== undefined ? `<small>${'★'.repeat(stars)}</small>` : n % STAGES.perWorld === 0 ? '<small>Boss</small>' : ''}</button>`;
   }
@@ -88,7 +100,8 @@ export function createMenu(d: MenuDeps) {
   /** Home: the team playing in the current world, menus down both sides, and the journey in the middle. */
   function home(): string {
     const now = d.now(), ready = chestReady(s, now), claim = claimableCount(s, now);
-    const cur = curStage(), info = stageInfo(cur), th = info.theme, doneAll = s.stages.length >= STAGES.count;
+    const cur = curStage(), info = stageInfo(cur), th = info.theme, doneAll = stageStars(s, cur, s.tier) !== undefined;
+    const B = META.stageBox, boxN = Math.round((cur % 10 === 0 ? B.bossFrags : B.frags) * B.tierMul[s.tier]);
     const from = Math.max(1, Math.min(STAGES.count - 4, cur - 2));
     return `
       <div class="scene" data-act="hop" style="--s1:${th.sky[0]};--s2:${th.sky[1]};--g1:${th.grass[1]};--g2:${th.rim[0]}">
@@ -107,10 +120,12 @@ export function createMenu(d: MenuDeps) {
         <canvas id="crew"></canvas>
         <div class="journey">
           <div class="row between"><small class="tag gold">World ${info.world + 1} · ${th.name}</small><button class="linkBtn" data-tab="stages">All 100 stages ›</button></div>
+          ${tierSeg('data-tier', s.tier)}
           <div class="steps">${Array.from({ length: 5 }, (_, i) => step(from + i)).join('<i class="link"></i>')}</div>
           <b>Stage ${cur} · ${MAPS[info.map].name}</b>
-          <small>${doneAll ? 'Every stage cleared. Replay any stage for more stars.' : `10 waves · Spoiled here: ${elGlyphs(th.els)} · Boss: ${ENEMIES[th.boss].name}`}</small>
-          <button class="primary xl" data-act="stage" data-n="${cur}">Play stage ${cur}</button>
+          <small>${doneAll ? `Every open stage cleared on ${TIER_NAME[s.tier]}. Replay for more stars${s.tier === 'abyss' ? '' : ', or switch difficulty'}.` : `10 waves · Spoiled here: ${elGlyphs(th.els)} · Boss: ${ENEMIES[th.boss].name}`}</small>
+          ${doneAll ? '' : `<small class="boxLine">${IC.chest} Treasure box on first clear: ${IC.frag} ${boxN} fragments for one of your team</small>`}
+          <button class="primary xl" data-act="stage" data-n="${cur}">Play stage ${cur}${s.tier === 'easy' ? '' : ' · ' + TIER_NAME[s.tier]}</button>
         </div>
         <div class="modes">
           <button data-act="play" data-mode="challenge"><b>200-Wave Challenge</b><small>Best wave ${s.bestWave}</small></button>
@@ -121,37 +136,42 @@ export function createMenu(d: MenuDeps) {
 
   /** The whole journey: ten worlds of ten stages, each world in its own colours. */
   function stages(): string {
-    const cur = curStage();
-    return THEMES.map((th, w) => {
-      const first = w * STAGES.perWorld + 1, got = s.stages.slice(first - 1, first - 1 + STAGES.perWorld).reduce((a, b) => a + b, 0);
-      const open = first <= cur;
+    return tierSeg('data-tier', s.tier) + THEMES.map((th, w) => {
+      const first = w * STAGES.perWorld + 1;
+      let got = 0, open = false;
+      for (let n = first; n < first + STAGES.perWorld; n++) { got += stageStars(s, n, s.tier) ?? 0; open ||= tierOpen(s, n, s.tier); }
       return `<section class="world ${open ? '' : 'shut'}" id="world-${w}" style="--s1:${th.sky[0]};--s2:${th.sky[1]};--g:${th.grass[0]};--p:${th.path[1]}">
         <div class="row between"><b>World ${w + 1} · ${th.name}</b><small>★ ${got}/${STAGES.perWorld * 3}</small></div>
         <small>Spoiled here: ${elGlyphs(th.els)} · Boss: ${ENEMIES[th.boss].name}</small>
         <div class="trail">${Array.from({ length: STAGES.perWorld }, (_, i) => step(first + i)).join('')}</div>
       </section>`;
-    }).join('') + '<p class="foot">Each stage is 10 waves. Mazes repeat; the world, the Spoiled and the boss change every 10 stages. Clear a stage to open the next.</p>';
+    }).join('') + '<p class="foot">Each stage is 10 waves. Mazes repeat; the world, the Spoiled and the boss change every 10 stages. Clear a stage to open the next. Hard opens for a stage once you clear it on Easy, and Hell once you clear it on Hard; each first clear opens a bigger treasure box.</p>';
   }
 
   /** Shop: Special Tokens. Bought only; the buy buttons stay off until a store is wired in. */
   function shop(): string {
     const S = META.special, [c0, c1] = META.chest.candy, [f0, f1] = META.chest.frags;
+    const row = (name: string, sub: string, act: string, cost: number, ok: boolean, label?: string) => `<div class="quest"><div class="grow"><span>${name}</span><small class="muted">${sub}</small></div>
+      <button class="chunky ${ok ? 'primary' : ''}" data-act="${act}" ${ok ? '' : 'disabled'}>${label ?? `${IC.gem} ${cost}`}</button></div>`;
     return `
       <div class="rankHero"><span class="gemBig">${IC.gem}</span><div class="grow"><b>${s.special} Special Token${s.special === 1 ? '' : 's'}</b>
-        <small>Bought only. Never earned from waves, quests or the Daily Surprise.</small></div></div>
+        <small>Bought only. Never earned from waves, quests or treasure boxes.</small></div></div>
       <div class="row between secHead"><b>Token packs</b></div>
       <div class="packs">${S.packs.map((p) => `<div class="pack">${IC.gem}<b>${p.tokens}</b><small>tokens</small><button class="chunky" disabled>Coming soon</button></div>`).join('')}</div>
-      <div class="row between secHead"><b>Spend tokens</b></div>
+      <div class="row between secHead"><b>Special mochi</b></div>
+      <div class="specials">${SPECIAL.map((k) => { const b = TOWERS[k], has = owns(s, k), cost = S.mochi[k], ok = s.special >= cost;
+        return `<div class="special" style="--e:${EL_COLOR[b.el]}">${portraitHtml(k, 64)}<div class="grow"><b>${b.name} <small style="color:${EL_COLOR[b.el]}">${GLYPH[b.el]} ${cap(b.el)}</small></b><small class="muted">${b.sub}. ${b.desc.replace('Special. ', '')}</small></div>
+          ${has ? `<span class="tag gold">Owned</span>` : `<button class="chunky ${ok ? 'primary' : ''}" data-act="spMochi" data-id="${k}" ${ok ? '' : 'disabled'}>${IC.gem} ${cost}</button>`}</div>`; }).join('')}</div>
+      <div class="row between secHead"><b>Power up</b></div>
       <div class="panelCard">
-        <div class="quest"><div class="grow"><span>Extra Daily Surprise</span><small class="muted">${IC.candy} ${c0}–${c1} and ${IC.frag} ${f0}–${f1}, right now. Your free daily one is not used up.</small></div>
-          <button class="chunky ${s.special >= S.chestCost ? 'primary' : ''}" data-act="spChest" ${s.special >= S.chestCost ? '' : 'disabled'}>${IC.gem} ${S.chestCost}</button></div>
-        <div class="quest"><div class="grow"><span>Team fragments</span><small class="muted">${IC.frag} ${S.fragEach} for each of the ${s.loadout.length} guardians on your team.</small></div>
-          <button class="chunky ${s.special >= S.fragCost && s.loadout.length ? 'primary' : ''}" data-act="spFrags" ${s.special >= S.fragCost && s.loadout.length ? '' : 'disabled'}>${IC.gem} ${S.fragCost}</button></div>
+        ${row('Attack rank +1', s.rank >= META.rank.max ? 'Max rank reached.' : `Base damage rank ${s.rank} to ${s.rank + 1}: +${pct(META.rank.dmg)} for every guardian. Same ranks Star Candy buys.`, 'spRank', S.rankCost, s.rank < META.rank.max && s.special >= S.rankCost, s.rank >= META.rank.max ? 'Max' : undefined)}
+        ${row('Team fragments', `${S.fragEach} fragments for each of the ${s.loadout.length} guardians on your team.`, 'spFrags', S.fragCost, s.special >= S.fragCost && s.loadout.length > 0)}
+        ${row('Extra Daily Surprise', `${c0}–${c1} Star Candy and ${f0}–${f1} fragments, right now. Your free daily one is not used up.`, 'spChest', S.chestCost, s.special >= S.chestCost)}
       </div>
-      <p class="foot">Buying opens with the app store version of the game. Tokens speed up collecting; guardian power is still capped at 5★ and rank 10.</p>`;
+      <p class="foot">Buying opens with the app store version of the game. Tokens save time; power is still capped at 5★ and rank 10 for everyone.</p>`;
   }
 
-  let selChar: TowerId = LOADOUT[0];
+  let selChar: TowerId = ALL_MOCHI[0];
   const tgText = (k: TowerId) => { const tg = TOWERS[k].tg; return tg === 'both' ? 'Air + Land' : tg === 'air' ? 'Air only' : tg === 'none' ? 'Economy' : 'Land only'; };
   const starRow = (n: number) => `<div class="starRow">${'★'.repeat(n)}<span>${'★'.repeat(5 - n)}</span></div>`;
 
@@ -180,13 +200,14 @@ export function createMenu(d: MenuDeps) {
         </div>
       </div>
       <div class="row between secHead"><b>All guardians</b><small class="muted">Team ${s.loadout.length}/${RULES.loadoutSize}</small></div>
-      <div class="tiles">` + LOADOUT.map((id) => {
+      <div class="tiles">` + ALL_MOCHI.map((id) => {
       const t = TOWERS[id], n = fragNeed(s, id), up = n !== null && s.frags[id] >= n;
+      if (!owns(s, id)) return `<button class="tile shut" data-tab="shop" style="--e:${EL_COLOR[t.el]}">${portraitHtml(id, 50)}<b>${t.name}</b><small>${IC.gem} Shop</small></button>`;
       return `<button class="tile ${id === k ? 'on' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[t.el]}">
         ${portraitHtml(id, 50)}<b>${t.name}</b><small>${GLYPH[t.el]} ${'★'.repeat(s.stars[id] + 1)}</small>
         ${s.loadout.includes(id) ? `<span class="teamDot">${IC.check}</span>` : ''}${up ? '<i class="ndot on"></i>' : ''}</button>`;
     }).join('') + `</div>
-      <p class="foot">Fragments come from runs, quests and the Daily Surprise. Each star adds +2% power, up to +8%.</p>`;
+      <p class="foot">Fragments belong to one guardian each. They come from stage treasure boxes, quests and the Daily Surprise. Each star adds +2% power, up to +8%.</p>`;
   }
 
   function upgrades(): string {
@@ -204,7 +225,7 @@ export function createMenu(d: MenuDeps) {
            ${can ? '' : `<small class="muted need">You need ${cost - s.candy} more Star Candy.</small>`}`}
       <div class="row between secHead"><b>Power of each guardian</b></div>
       <div class="panelCard">
-        ${LOADOUT.map((k) => { const v = (1 + s.rank * META.rank.dmg) * (1 + charBonus(s, k)) - 1;
+        ${roster(s).map((k) => { const v = (1 + s.rank * META.rank.dmg) * (1 + charBonus(s, k)) - 1;
           return `<div class="powRow">${portraitHtml(k, 30)}<span class="nm">${TOWERS[k].name}</span><div class="bar"><i style="width:${Math.min(100, (v / maxPow) * 100)}%;background:${EL_COLOR[TOWERS[k].el]}"></i></div><b>+${pct(v)}</b></div>`; }).join('')}
       </div>
       <p class="foot">+4% per rank, 10 ranks. Power = rank bonus × star bonus. Earn Star Candy from the Challenge and rewards.</p>`;
@@ -290,6 +311,7 @@ export function createMenu(d: MenuDeps) {
   function showReward(title: string, r: Reward) {
     $('rewardBox').innerHTML = `<div class="burst"></div><h3>${title}</h3><div class="loot">${rewardHtml(r)}</div><button class="primary" style="width:100%;margin-top:12px" data-close>Nice!</button>`;
     $('reward').classList.add('show');
+    paintPortraits($('rewardBox'), clock);
   }
   function got(title: string, r: Reward | null) {
     if (!r) return;
@@ -306,6 +328,7 @@ export function createMenu(d: MenuDeps) {
   const isStage = () => sheetMode === 'solo' && !sheetCoop;
   function openSheet(mode: Mode, coop: boolean, stage = sheetStage) {
     sheetMode = mode; sheetCoop = coop; sheetStage = stage;
+    sheetTier = tierOpen(s, stage, s.tier) ? s.tier : 'easy';
     const list = coop ? COOP_MAPS : MAP_ORDER;
     if (isStage()) sheetMap = stageInfo(stage).map;
     else if (!list.includes(sheetMap)) sheetMap = list[0];
@@ -319,6 +342,28 @@ export function createMenu(d: MenuDeps) {
     return msg ? `<p class="warn">${msg}</p>` : '';
   }
 
+  const waveRows = (waves: WavePreview[]) => waves.map((w) => `<div class="waveRow"><b>${w.n}</b>${waveChips(w)}${w.label ? `<span class="tag ${w.label === 'boss' ? 'red' : ''}">${w.label}</span>` : ''}</div>`).join('');
+
+  /** The ten waves in three lines: what is coming, the boss, and what to bring. */
+  function waveSummary(waves: WavePreview[]): string {
+    const tot = new Map<string, { el: Element; air: boolean; n: number }>();
+    let boss = '', air = 0;
+    for (const w of waves) for (const e of w.entries) {
+      if (e.boss) { boss = `${ENEMIES[e.id].name} <i style="color:${EL_COLOR[e.el]}">${GLYPH[e.el]}</i> on wave ${w.n}`; continue; }
+      if (e.cute) continue;
+      const key = e.el + (e.air ? 'a' : 'l'), t = tot.get(key) ?? { el: e.el, air: e.air, n: 0 };
+      t.n += e.count; tot.set(key, t); if (e.air) air += e.count;
+    }
+    const groups = [...tot.values()].sort((a, b) => b.n - a.n);
+    const els = [...new Set(groups.map((x) => x.el))].filter((e) => BEATS[e]);
+    const bring = els.slice(0, 2).map((e) => `<span class="nw"><i style="color:${EL_COLOR[BEATS[e]!]}">${GLYPH[BEATS[e]!]}</i> ${cap(BEATS[e]!)} beats ${cap(e)}</span>`);
+    if (air) bring.push(`<span class="nw">${IC.air} someone who hits Air (${air} fliers)</span>`);
+    return `<div class="sumBox"><b>What is coming</b>
+      <div class="sumChips">${groups.map((x) => `<span class="chip" style="--c:${EL_COLOR[x.el]}"><i>${GLYPH[x.el]}</i><b>${cap(x.el)}</b><em class="${x.air ? 'air' : 'land'}">${x.air ? IC.air + 'Air' : IC.land + 'Land'}</em><small>×${x.n}</small></span>`).join('')}</div>
+      ${boss ? `<small><span class="tag red">Boss</span> ${boss}</small>` : ''}
+      ${bring.length ? `<small><span class="tag gold">Bring</span> ${bring.join(' · ')}</small>` : ''}</div>`;
+  }
+
   function renderSheet() {
     const lanes = MAPS[sheetMap].lanes.length;
     const count = sheetMode === 'challenge' ? 6 : RULES.wavesPerLevel;
@@ -326,10 +371,10 @@ export function createMenu(d: MenuDeps) {
     $('sheetBox').innerHTML = `
       <div class="row between"><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3><button class="iconbtn" data-close aria-label="Close">${IC.back}</button></div>
       ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
-      ${isStage() ? `<div class="stageLine"><canvas class="mini" data-mini="${sheetMap}" style="width:54px;height:78px"></canvas><div><b>${MAPS[sheetMap].name} maze</b><small class="muted">World ${stageInfo(sheetStage).world + 1} · boss on wave 10: ${ENEMIES[stageInfo(sheetStage).theme.boss].name}</small>${s.stages[sheetStage - 1] !== undefined ? `<small class="goldText">Best: ${'★'.repeat(s.stages[sheetStage - 1])}</small>` : ''}</div></div>` : `<small class="muted">Pick a map</small>
+      ${isStage() ? `<div class="stageLine"><canvas class="mini" data-mini="${sheetMap}" style="width:54px;height:78px"></canvas><div><b>${MAPS[sheetMap].name} maze</b><small class="muted">World ${stageInfo(sheetStage).world + 1} · boss on wave 10: ${ENEMIES[stageInfo(sheetStage).theme.boss].name}</small>${stageStars(s, sheetStage, sheetTier) !== undefined ? `<small class="goldText">Best: ${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</small>` : ''}</div></div>${tierSeg('data-stier', sheetTier)}` : `<small class="muted">Pick a map</small>
       <div class="maps">${(sheetCoop ? COOP_MAPS : MAP_ORDER).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
       <div class="row between"><small class="muted">Your team: tap to swap</small><small class="${s.loadout.length === RULES.loadoutSize ? 'goldText' : 'muted'}">${s.loadout.length}/${RULES.loadoutSize}</small></div>
-      <div class="team">${LOADOUT.map((k) => {
+      <div class="team">${roster(s).map((k) => {
         const b = TOWERS[k], on = s.loadout.includes(k);
         const tg = b.tg === 'both' ? 'A+L' : b.tg === 'air' ? 'Air' : b.tg === 'none' ? 'Eco' : 'Land';
         return `<button class="pick ${on ? 'on' : ''}" data-pick="${k}">${portraitHtml(k, 38)}<b>${b.name}</b><small style="color:${EL_COLOR[b.el]}">${GLYPH[b.el]} ${tg}</small></button>`;
@@ -338,8 +383,8 @@ export function createMenu(d: MenuDeps) {
       ${sheetMode === 'challenge' ? ranking() : ''}
       ${sheetCoop ? `<p class="earnLine">${IC.candy} Co-op runs earn Star Candy and fragments just like playing alone${sheetMode === 'challenge' ? ', and go on the ranking' : ''}.</p>` : ''}
       <div class="heroLine"><b>Hero · ${HEROES.momo.name}</b><small class="muted">Shoots across the whole map. ${HEROES.momo.ability.name}: ${HEROES.momo.ability.desc}.</small></div>
-      <small class="muted">${sheetMode === 'challenge' ? 'First waves' : 'All 10 waves'} — plan your counters</small>
-      <div class="waveList">${waves.map((w) => `<div class="waveRow"><b>${w.n}</b>${waveChips(w)}${w.label ? `<span class="tag ${w.label === 'boss' ? 'red' : ''}">${w.label}</span>` : ''}</div>`).join('')}</div>
+      ${sheetMode === 'challenge' ? '<small class="muted">First waves: plan your counters</small>' : waveSummary(waves)}
+      ${sheetMode === 'challenge' ? `<div class="waveList">${waveRows(waves)}</div>` : `<details class="allWaves"><summary>See all 10 waves</summary><div class="waveList">${waveRows(waves)}</div></details>`}
       <button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start</button>
       ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the ${MAPS[sheetMap].coop?.split === 'rows' ? 'top' : 'left'} lane, <span class="pp p2">P2</span> the ${MAPS[sheetMap].coop?.split === 'rows' ? 'bottom' : 'right'}. You build on your own side with your own Sugar and earn from your own lane. ${MAPS[sheetMap].coop?.split === 'rows' ? 'The lanes merge into one straight lane across the middle. It is the border: you cannot build on the other side of it.' : 'The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.'}</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));
@@ -360,6 +405,8 @@ export function createMenu(d: MenuDeps) {
   $('tabBody').addEventListener('click', (ev) => {
     const nav = (ev.target as HTMLElement).closest<HTMLElement>('button[data-tab]');
     if (nav) { tab = nav.dataset.tab as Tab; $('tabBody').scrollTop = 0; render(); return; }
+    const tb = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-tier]');
+    if (tb) { if (!tb.disabled) { s.tier = tb.dataset.tier as Tier; d.save(); render(); } return; }
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-act]');
     if (!b || b.disabled) return;
     const act = b.dataset.act, now = d.now();
@@ -377,6 +424,8 @@ export function createMenu(d: MenuDeps) {
       if (toggleLoadout(s, b.dataset.id as TowerId)) { d.save(); render(); }
       else flash('Team is full. Take one out first.');
     }
+    else if (act === 'spRank') { if (specialRank(s)) { d.save(); render(); flash(`Base damage +${pct(s.rank * META.rank.dmg)}`); } }
+    else if (act === 'spMochi') { const id = b.dataset.id as TowerId; if (buyMochi(s, id)) { d.save(); selChar = id; render(); flash(`${TOWERS[id].name} joined! Add them to your team.`); } }
     else if (act === 'spChest') got('Extra Daily Surprise!', specialChest(s, d.rng));
     else if (act === 'spFrags') got('Team fragments', specialFrags(s));
     else if (act === 'chest') {
@@ -400,9 +449,11 @@ export function createMenu(d: MenuDeps) {
       else { const c = $('sheetBox').querySelector('.team')!; c.classList.remove('shake'); void (c as HTMLElement).offsetWidth; c.classList.add('shake'); flash('Team is full. Tap one to take it out.'); }
       return;
     }
+    const st = t.closest<HTMLButtonElement>('[data-stier]');
+    if (st) { if (!st.disabled && tierOpen(s, sheetStage, st.dataset.stier as Tier)) { sheetTier = st.dataset.stier as Tier; renderSheet(); } else flash(`Clear this stage on ${st.dataset.stier === 'hard' ? 'Easy' : 'Hard'} first.`); return; }
     const sm = t.closest<HTMLElement>('[data-smode]');
     if (sm) { sheetMode = sm.dataset.smode as Mode; renderSheet(); return; }
-    if (t.closest('[data-act="start"]') && s.loadout.length) { $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1); }
+    if (t.closest('[data-act="start"]') && s.loadout.length) { $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1, isStage() ? sheetTier : 'easy'); }
   });
   $('reward').addEventListener('click', () => $('reward').classList.remove('show'));
 
