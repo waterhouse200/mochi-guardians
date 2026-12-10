@@ -137,3 +137,16 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 
 **Measured**
 - Waves lasted 7–27 s (mostly about 10 s) against a strong scripted defence, so a 60-Sugar mill made 2–6 Sugar a wave and paid back in roughly 10–25 waves. That is slower than the "3 rounds or more" floor and never pays back inside the 10-wave level.
+
+## 2026-12-11 — Mochi redesign and in-game interface pass
+
+**Changed** (owner direction: guardians all looked like the same blob with a different item, items were unclear, and the interface needed to catch up with other TD games)
+- Each guardian now has its own body shape, dark outline, markings and expression: Pip round, Ichi strawberry, Mimi water drop, Goma rice-ball triangle, Wabi cube, Mitsu squat pot with syrup, Macchi leafy bush, Kuri chestnut, Sobe tall grilled block, Yuki snowman, Yomo low herb bun. Taro Tots stay a crew of three.
+- Held items are drawn 30% larger.
+- Build cards show the guardian itself, with its element badge, instead of a coloured dot.
+- The selected-guardian panel shows a portrait and three stat chips (damage, speed, range) with one short effects line, instead of one long sentence.
+- The Meteor button is round with a cooldown ring.
+- A thin progress bar under the wave strip fills as the wave is spawned and killed.
+
+**Not changed**
+- Enemies still share one blob body with add-ons. The menu screens were not restyled. No numbers changed.

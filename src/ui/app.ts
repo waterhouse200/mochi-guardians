@@ -16,6 +16,7 @@ import { wavePreview } from '../guardians/waves';
 import { metaBonus, recordRun, touchDay } from '../meta/meta';
 import { loadMeta, saveMeta } from '../meta/save';
 import { IC } from './icons';
+import { paintPortraits, portraitHtml } from './portrait';
 import { createMenu, rewardHtml, waveChips } from './menu';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -134,23 +135,34 @@ export function startApp(): Game {
     if (s && 'tower' in s) {
       const t = s.tower, b = TOWERS[t.type], cost = upCost(t), st = g.statsOf(t), br = branchOf(t);
       const tgt = targetsOf(t), tg = tgt === 'both' ? 'Air + Land' : tgt === 'air' ? 'Air only' : tgt === 'none' ? 'no attack' : 'Land only';
-      let line = `${GLYPH[b.el]} ${cap(b.el)} · ${tg} · dmg ${st.dmg.toFixed(1)} · ${st.rate.toFixed(2)}/s · range ${st.range.toFixed(1)}`
-        + `${st.splash ? ' · splash ' + st.splash.toFixed(1) : ''}${st.multi > 1 ? ` · ${st.multi} targets` : ''}${b.pulse ? ' · stun ' + st.stun.toFixed(1) + 's' : ''}${t.buff ? ' · buffed' : ''}`;
       const a = auraOf(t);
-      line += `${st.root ? ' · root ' + st.root.toFixed(1) + 's' : ''}${st.poison ? ' · poison ' + st.poison.toFixed(0) + '/s' : ''}${st.knock ? ' · knock-back ' + st.knock : ''}${st.burn ? ' · burn +' + Math.round(st.burn * 100) + '%' : ''}`;
-      if (a && !b.aura) line += ` · banner: allies within ${a.rad} get +${Math.round(a.d * 100)}% damage and speed, no stacking`;
-      else if (a && !b.auraDmgOnly) line = `Aura +${Math.round(a.d * 100)}% damage, +${Math.round(a.r * 100)}% speed · radius ${a.rad}. Auras do not stack.`;
-      else if (a) line += ` · ring ${a.rad}: +${Math.round(a.d * 100)}% damage${a.wood ? ` (Wood +${Math.round((a.d + a.wood) * 100)}%)` : ''}${a.range ? `, +${a.range} range` : ''}, no stacking`;
+      const chip = (k: string, v: string) => `<span class="sc"><i>${k}</i>${v}</span>`;
+      let chips = '', line = '';
+      if (b.gen) {
+        chips = chip('Sugar', '+' + st.genAmt) + chip('Every', st.gen.toFixed(0) + 's');
+        line = 'Only while a wave runs.' + (st.tip ? ` +${st.tip} per kill within ${RULES.tipRadius} tiles; one Tip Jar pays per kill.` : '');
+      } else if (st.mist) {
+        chips = chip('Slow', '30%') + chip('Range', st.range.toFixed(1));
+        line = 'Mist slows everything in range. No shots.';
+      } else {
+        chips = chip('Dmg', st.dmg.toFixed(0)) + chip('Spd', st.rate.toFixed(1) + '/s') + chip('Rng', st.range.toFixed(1));
+        const fx = [
+          st.splash ? 'splash ' + st.splash.toFixed(1) : '', st.multi > 1 ? st.multi + ' targets' : '', b.pulse && st.stun ? 'stun ' + st.stun.toFixed(1) + 's' : '',
+          b.slow ? 'slows' : '', st.root ? 'root ' + st.root.toFixed(1) + 's' : '', st.poison ? 'poison ' + st.poison.toFixed(0) + '/s' : '',
+          st.knock ? 'knock-back' : '', st.burn ? 'burn +' + Math.round(st.burn * 100) + '%' : '', st.crit ? 'crits' : '', t.buff ? 'buffed' : '',
+        ].filter(Boolean);
+        line = fx.join(' · ');
+      }
+      if (a) line = `Ring ${a.rad}: allies +${Math.round(a.d * 100)}% dmg${a.r ? `, +${Math.round(a.r * 100)}% speed` : ''}${a.wood ? ` (Wood +${Math.round((a.d + a.wood) * 100)}%)` : ''}${a.range ? `, +${a.range} range` : ''}. No stacking.`;
       if (t.off! > 0) line = `Knocked out for ${Math.ceil(t.off!)} s. ` + line;
-      if (b.gen) line = `+${st.genAmt} Sugar every ${st.gen.toFixed(1)}s while a wave runs${st.tip ? ` · +${st.tip} per kill within ${RULES.tipRadius} tiles (one Tip Jar pays per kill)` : ''}`;
-      if (st.mist) line = `Mist: 30% slow to everything within ${st.range.toFixed(1)} · no shots`;
+      line = `<span class="tgTag" style="color:${EL_COLOR[b.el]}">${GLYPH[b.el]} ${tg}</span> ` + line;
       const who = !g.coop ? '' : t.owner === 2 ? '<span class="pp ps">Shared</span> ' : `<span class="pp p${t.owner + 1}">P${t.owner + 1}</span> `;
       const P_ = `data-o="${t.owner}"`;
-      body = `<div class="row"><div class="info"><b>${who}</b><b style="color:${b.color === '#4a4652' ? '#c9c2d2' : b.color}">${b.name}${br ? ' · ' + br.name : ''} <span class="bars">${[0, 1, 2, 3, 4].map((i) => `<i class="${i <= t.lvl ? 'on' : ''}"></i>`).join('')}</span></b><small>${line}</small></div>`;
+      body = `<div class="row">${portraitHtml(t.type, 46)}<div class="info"><b>${who}</b><b style="color:${b.color === '#4a4652' ? '#c9c2d2' : b.color}">${b.name}${br ? ' · ' + br.name : ''} <span class="bars">${[0, 1, 2, 3, 4].map((i) => `<i class="${i <= t.lvl ? 'on' : ''}"></i>`).join('')}</span></b><div class="chips">${chips}</div><small>${line}</small></div>`;
       if (t.lvl !== 1 && t.lvl < RULES.maxLvl) body += `<button class="btn2" data-a="up" ${P_} data-cost="${cost}">Level ${t.lvl + 2}<small>${IC.sugar}${cost}</small></button>`;
       else if (t.lvl === 1) {
         // Room for three paths: the stat line gives way to the choices.
-        body = body.replace('<div class="row">', '<div class="row split">').replace(/<small>.*<\/small><\/div>$/, '<small>Pick a speciality</small></div>');
+        body = body.replace('<div class="row">', '<div class="row split">').replace(/<div class="chips">.*<\/small><\/div>$/, '<small>Pick a speciality</small></div>');
         body += b.branches.map((B, i) =>
           `<button class="btn2" data-a="branch" data-b="${'abc'[i]}" ${P_} data-cost="${cost}" style="min-width:0;flex:1"><b style="font-size:12px">${B.name}</b><small class="muted">${B.desc}</small><small>${IC.sugar}${cost}</small></button>`).join('');
       } else body += `<button class="btn2" disabled>MAX</button>`;
@@ -161,7 +173,7 @@ export function startApp(): Game {
       body = '<div class="row">' + g.loadout.map((k) => {
         const b = TOWERS[k];
         const tg = b.tg === 'both' ? 'A+L' : b.tg === 'air' ? 'AIR' : b.tg === 'none' ? 'ECO' : 'LAND';
-        return `<button class="slot ${s ? 'ready' : ''}" data-a="build" data-t="${k}" data-o="${o ?? (g.coop ? 'any' : 0)}" data-cost="${b.cost}" style="--c:${b.color}"><span class="tg">${tg}</span><span class="dot">${GLYPH[b.el]}</span><b>${b.name}</b><small>${IC.sugar}${b.cost}</small></button>`;
+        return `<button class="slot ${s ? 'ready' : ''}" data-a="build" data-t="${k}" data-o="${o ?? (g.coop ? 'any' : 0)}" data-cost="${b.cost}" style="--c:${b.color}"><span class="tg">${tg}</span><span class="elc" style="background:${EL_COLOR[b.el]}">${GLYPH[b.el]}</span>${portraitHtml(k, 40)}<b>${b.name}</b><small>${IC.sugar}${b.cost}</small></button>`;
       }).join('') + '</div>';
       const perks = g.perksTaken.length ? ` · ${g.perksTaken.length} perk${g.perksTaken.length > 1 ? 's' : ''}` : '';
       const pick = o === null ? 'Pick a guardian for this pad.'
@@ -180,6 +192,7 @@ export function startApp(): Game {
     const hero = H ? `<button id="heroBtn" class="btn2 heroBtn${g.aiming ? ' on' : ''}" data-a="hero" title="${H.name}: ${H.ability.desc}">${H.ability.name}<small id="heroCd"></small></button>` : '';
     P.innerHTML = `<div class="top${loadout ? ' loadout' : ''}">${body}</div><div class="row" style="margin-top:6px">${hero}${waveBtn}${gift}${forge}</div>`;
     refreshHero(true);
+    paintPortraits(P, g.clock);
     lastWaveText = waveBtnText();
     refreshAfford();
   }
@@ -202,10 +215,21 @@ export function startApp(): Game {
     b.disabled = !g.heroReady;
     b.classList.toggle('on', g.aiming);
     document.getElementById('heroCd')!.textContent = txt;
+    b.style.setProperty('--p', String(Math.round(100 * (1 - g.hero.ability / HEROES[g.hero.id].ability.cd))));
   }
   let lastWaveText = '';
+  let waveTotal = 0, waveSeen = -1, lastPct = -1;
+  function refreshWaveBar() {
+    const left = g.enemies.length + g.queue.length;
+    if (g.wave !== waveSeen) { waveSeen = g.wave; waveTotal = 0; }
+    waveTotal = Math.max(waveTotal, left);
+    const pct = g.phase === 'wave' && waveTotal ? Math.round(100 * (1 - g.queue.length / waveTotal) * 0.5 + 50 * (1 - left / waveTotal)) : 0;
+    if (pct === lastPct) return;
+    lastPct = pct;
+    $('waveBar').style.width = pct + '%';
+  }
   function refreshWaveBtn() {
-    refreshHero();
+    refreshHero(); refreshWaveBar();
     const txt = waveBtnText();
     if (txt === lastWaveText) return;
     lastWaveText = txt;
