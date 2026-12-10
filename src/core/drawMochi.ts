@@ -10,7 +10,6 @@ export interface GuardianUnit {
   /** 0-based level (0 = Lv1). */
   lvl: number;
   branch: 'a' | 'b' | null;
-  branchName?: string;
 }
 
 export interface EnemyUnit {
@@ -102,47 +101,134 @@ function face(ctx: Ctx, x: number, y: number, r: number, kind: 'happy' | 'spoile
   ctx.restore();
 }
 
-/** Unique prop per guardian, drawn around (0,0) after translate to the body centre. */
-function prop(ctx: Ctx, u: GuardianUnit, r: number, ang: number) {
-  const B = u.lvl === 2 && u.branch === 'b';
-  ctx.strokeStyle = '#6b4b2a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+function kite(ctx: Ctx, x: number, y: number, r: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(42,36,48,.5)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x, y + r); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.stroke();
+}
+
+/**
+ * Unique prop per guardian, drawn around (0,0) after translate to the body centre.
+ * Lv3 branches each change the prop so A and B are told apart by shape, never by a label.
+ */
+function prop(ctx: Ctx, u: GuardianUnit, r: number, ang: number, clock: number) {
+  const A = u.lvl === 2 && u.branch === 'a', B = u.lvl === 2 && u.branch === 'b';
+  const wood = '#6b4b2a';
+  ctx.strokeStyle = wood; ctx.lineWidth = 2; ctx.lineCap = 'round';
   switch (u.id) {
-    case 'pip': // tiny bow
+    case 'pip': { // tiny bow · Ranger: longbow with a nocked green arrow · Volley: three fanned arrows
       ctx.rotate(ang);
-      ctx.beginPath(); ctx.arc(r * 0.9, 0, r * 0.55, -1.2, 1.2); ctx.stroke();
+      const br = A ? 0.8 : 0.55, sweep = A ? 1.3 : 1.2;
+      ctx.beginPath(); ctx.arc(r * 0.9, 0, r * br, -sweep, sweep); ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(r * 0.9 + r * 0.55 * Math.cos(-1.2), r * 0.55 * Math.sin(-1.2));
-      ctx.lineTo(r * 0.9 + r * 0.55 * Math.cos(1.2), r * 0.55 * Math.sin(1.2));
+      ctx.moveTo(r * 0.9 + r * br * Math.cos(-sweep), r * br * Math.sin(-sweep));
+      ctx.lineTo(r * 0.9 + r * br * Math.cos(sweep), r * br * Math.sin(sweep));
       ctx.strokeStyle = '#e8d9bf'; ctx.lineWidth = 1; ctx.stroke();
-      if (B) { ctx.strokeStyle = '#6b4b2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r * 0.9, 0, r * 0.75, -1.1, 1.1); ctx.stroke(); }
+      if (A) {
+        ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(r * 0.7, 0); ctx.lineTo(r * 2.0, 0); ctx.stroke();
+        ctx.fillStyle = '#7fd68a';
+        ctx.beginPath(); ctx.moveTo(r * 2.25, 0); ctx.lineTo(r * 1.9, -r * 0.16); ctx.lineTo(r * 1.9, r * 0.16); ctx.closePath(); ctx.fill();
+      }
+      if (B) {
+        ctx.strokeStyle = '#e8d9bf'; ctx.lineWidth = 1.5; ctx.fillStyle = '#ffd27a';
+        for (const a of [-0.4, 0, 0.4]) {
+          ctx.save(); ctx.rotate(a);
+          ctx.beginPath(); ctx.moveTo(r * 0.8, 0); ctx.lineTo(r * 1.75, 0); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(r * 1.95, 0); ctx.lineTo(r * 1.7, -r * 0.12); ctx.lineTo(r * 1.7, r * 0.12); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+      }
       break;
-    case 'ichi': // cannon
+    }
+    case 'ichi': { // cannon · Inferno: flame at the muzzle · Big Boom: fat barrel with a flared mouth
       ctx.rotate(ang);
-      ctx.fillStyle = '#3b3340'; ctx.fillRect(r * 0.3, -r * 0.22, r * 1.1, r * 0.44);
-      if (B) ctx.fillRect(r * 0.3, -r * 0.5, r * 1.0, r * 0.2);
+      ctx.fillStyle = '#3b3340';
+      if (B) {
+        ctx.fillRect(r * 0.3, -r * 0.36, r * 1.0, r * 0.72);
+        ctx.fillStyle = '#5a5060'; ctx.fillRect(r * 1.2, -r * 0.46, r * 0.2, r * 0.92);
+      } else ctx.fillRect(r * 0.3, -r * 0.22, r * 1.1, r * 0.44);
       ctx.fillStyle = '#ffd27a'; ctx.fillRect(-r * 0.1, -r * 0.1, r * 0.2, r * 0.2);
+      if (A) {
+        const f = 0.5 + 0.5 * Math.sin(clock * 9);
+        ctx.fillStyle = '#ff8a3c';
+        ctx.beginPath(); ctx.ellipse(r * 1.65, 0, r * (0.3 + 0.08 * f), r * 0.2, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fff1a8';
+        ctx.beginPath(); ctx.ellipse(r * 1.55, 0, r * 0.14, r * 0.1, 0, 0, TAU); ctx.fill();
+      }
       break;
-    case 'mimi': // glass wand
+    }
+    case 'mimi': { // glass wand · Frostbite: ice-crystal wand · Mist: no wand, drifting cloud puffs
+      if (B) {
+        ctx.fillStyle = 'rgba(215,240,255,.8)';
+        for (let i = 0; i < 3; i++) {
+          const a = clock * 1.1 + i * (TAU / 3);
+          ctx.beginPath(); ctx.arc(Math.cos(a) * r * 1.15, Math.sin(a) * r * 0.75, r * 0.26, 0, TAU); ctx.fill();
+        }
+        break;
+      }
       ctx.rotate(ang);
       ctx.beginPath(); ctx.moveTo(r * 0.5, r * 0.3); ctx.lineTo(r * 1.2, -r * 0.3); ctx.stroke();
-      ctx.fillStyle = 'rgba(180,230,255,.9)';
-      ctx.beginPath(); ctx.arc(r * 1.25, -r * 0.35, r * 0.22, 0, TAU); ctx.fill();
+      if (A) {
+        const x = r * 1.3, y = -r * 0.4, k = r * 0.36;
+        ctx.fillStyle = '#dff6ff'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, y - k); ctx.lineTo(x + k * 0.6, y); ctx.lineTo(x, y + k); ctx.lineTo(x - k * 0.6, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x - k * 0.9, y - k * 0.5); ctx.lineTo(x - k * 0.55, y - k * 0.2); ctx.moveTo(x + k * 0.9, y - k * 0.5); ctx.lineTo(x + k * 0.55, y - k * 0.2); ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(180,230,255,.9)';
+        ctx.beginPath(); ctx.arc(r * 1.25, -r * 0.35, r * 0.22, 0, TAU); ctx.fill();
+      }
       break;
-    case 'goma': // kite launcher
+    }
+    case 'goma': { // kite launcher · Sniper: one tall red kite with a crosshair · Twin Kites: two kites
       ctx.strokeStyle = '#8a8390';
-      ctx.beginPath(); ctx.moveTo(0, -r * 0.8); ctx.lineTo(0, -r * 1.7); ctx.stroke();
-      ctx.fillStyle = '#ff9f68';
-      ctx.beginPath(); ctx.moveTo(0, -r * 2.2); ctx.lineTo(r * 0.5, -r * 1.7); ctx.lineTo(0, -r * 1.2); ctx.lineTo(-r * 0.5, -r * 1.7); ctx.closePath(); ctx.fill();
+      if (B) {
+        ctx.beginPath(); ctx.moveTo(0, -r * 0.8); ctx.lineTo(-r * 0.6, -r * 1.6); ctx.moveTo(0, -r * 0.8); ctx.lineTo(r * 0.6, -r * 1.6); ctx.stroke();
+        kite(ctx, -r * 0.6, -r * 1.8, r * 0.42, '#ff9f68'); kite(ctx, r * 0.6, -r * 1.8, r * 0.42, '#ffd27a');
+      } else if (A) {
+        ctx.beginPath(); ctx.moveTo(0, -r * 0.8); ctx.lineTo(0, -r * 2.0); ctx.stroke();
+        kite(ctx, 0, -r * 2.3, r * 0.62, '#ef4a5a');
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(0, -r * 2.3, r * 0.22, 0, TAU); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(0, -r * 0.8); ctx.lineTo(0, -r * 1.7); ctx.stroke();
+        kite(ctx, 0, -r * 1.7, r * 0.5, '#ff9f68');
+      }
       break;
-    case 'wabi': // lantern
-      ctx.fillStyle = '#b55a3c';
-      ctx.beginPath(); ctx.ellipse(r * 0.9, r * 0.35, r * 0.35, r * 0.25, 0, 0, TAU); ctx.fill();
+    }
+    case 'wabi': { // lantern · Tempo: blue lantern with orbiting sparks · Might: big red lantern with a flame
+      const lx = r * 0.9, ly = r * 0.35;
+      if (A) {
+        ctx.fillStyle = '#4aa3df'; ctx.beginPath(); ctx.ellipse(lx, ly, r * 0.35, r * 0.25, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#dff6ff';
+        for (let i = 0; i < 2; i++) {
+          const a = clock * 6 + i * Math.PI;
+          ctx.beginPath(); ctx.arc(Math.cos(a) * r * 1.25, Math.sin(a) * r * 0.5 - r * 0.1, r * 0.1, 0, TAU); ctx.fill();
+        }
+      } else if (B) {
+        ctx.fillStyle = '#d9433a'; ctx.beginPath(); ctx.ellipse(lx, ly, r * 0.48, r * 0.36, 0, 0, TAU); ctx.fill();
+        const f = 0.5 + 0.5 * Math.sin(clock * 8);
+        ctx.fillStyle = '#ffb347';
+        ctx.beginPath(); ctx.moveTo(lx - r * 0.16, ly - r * 0.3); ctx.quadraticCurveTo(lx, ly - r * (0.85 + 0.15 * f), lx + r * 0.16, ly - r * 0.3); ctx.closePath(); ctx.fill();
+      } else {
+        ctx.fillStyle = '#b55a3c'; ctx.beginPath(); ctx.ellipse(lx, ly, r * 0.35, r * 0.25, 0, 0, TAU); ctx.fill();
+      }
       break;
-    case 'mitsu': // syrup jar
-      ctx.fillStyle = '#e9eef5'; ctx.fillRect(r * 0.55, -r * 0.1, r * 0.6, r * 0.7);
-      ctx.fillStyle = '#d9534f'; ctx.fillRect(r * 0.5, -r * 0.3, r * 0.7, r * 0.25);
-      ctx.fillStyle = '#f6c86a'; ctx.fillRect(r * 0.6, r * 0.1, r * 0.5, r * 0.45);
+    }
+    case 'mitsu': { // syrup jar · Jam Jar: big jar of red jam · Tip Jar: jar with a coin dropping in
+      const k = A ? 1.35 : 1;
+      ctx.save(); ctx.translate(r * 0.85, r * 0.6); ctx.scale(k, k);
+      ctx.fillStyle = '#e9eef5'; ctx.fillRect(-r * 0.3, -r * 0.7, r * 0.6, r * 0.7);
+      ctx.fillStyle = '#d9534f'; ctx.fillRect(-r * 0.35, -r * 0.9, r * 0.7, r * 0.25);
+      ctx.fillStyle = A ? '#c8324a' : '#f6c86a'; ctx.fillRect(-r * 0.25, -r * (A ? 0.6 : 0.5), r * 0.5, r * (A ? 0.55 : 0.45));
+      ctx.restore();
+      if (B) {
+        const hop = Math.abs(Math.sin(clock * 3)) * r * 0.35;
+        ctx.fillStyle = '#ffd27a'; ctx.strokeStyle = '#8a6a1a'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(r * 0.85, -r * 0.55 - hop, r * 0.2, 0, TAU); ctx.fill(); ctx.stroke();
+      }
       break;
+    }
   }
 }
 
@@ -173,8 +259,10 @@ function drawGuardian(ctx: Ctx, u: GuardianUnit, s: MochiState) {
       face(ctx, sx, sy, sr, 'happy');
       ctx.strokeStyle = '#6b4b2a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(sx + sr * 0.6, sy + sr * 0.3); ctx.lineTo(sx + sr * 1.4, sy - sr * 0.6); ctx.stroke();
-      ctx.fillStyle = '#e8d9bf';
-      ctx.beginPath(); ctx.ellipse(sx + sr * 1.45, sy - sr * 0.7, sr * 0.28, sr * 0.18, -0.7, 0, TAU); ctx.fill();
+      const quake = u.lvl === 2 && u.branch === 'a';
+      ctx.fillStyle = quake ? '#8c8893' : '#e8d9bf';
+      ctx.beginPath(); ctx.ellipse(sx + sr * 1.45, sy - sr * 0.7, sr * (quake ? 0.5 : 0.28), sr * (quake ? 0.34 : 0.18), -0.7, 0, TAU); ctx.fill();
+      if (quake) { ctx.strokeStyle = '#4a4652'; ctx.lineWidth = 1; ctx.stroke(); }
     }
   } else {
     if (u.aura) {
@@ -185,7 +273,7 @@ function drawGuardian(ctx: Ctx, u: GuardianUnit, s: MochiState) {
     } else blob(ctx, cx, cy, r, u.color, { bob, squash });
     face(ctx, cx, cy - r * 0.05, r, 'happy');
     ctx.save(); ctx.translate(cx, cy);
-    prop(ctx, u, r, s.angle || 0);
+    prop(ctx, u, r, s.angle || 0, clock);
     ctx.restore();
     if (s.mistRange) {
       ctx.strokeStyle = 'rgba(180,230,255,.45)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 5]);
@@ -194,17 +282,16 @@ function drawGuardian(ctx: Ctx, u: GuardianUnit, s: MochiState) {
     }
   }
 
-  // Element glyph, level pips, branch name.
+  // Element glyph, and one star per level centred under the guardian. Branches are shown by shape, not by name.
   const tx = s.x * cell, ty = s.y * cell;
   ctx.fillStyle = EL_COLOR[u.el]; ctx.font = `bold ${cell * 0.24}px sans-serif`;
   ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
   ctx.fillText(GLYPH[u.el], tx + cell - 3, ty + cell * 0.3);
-  ctx.fillStyle = '#ffd27a';
-  for (let i = 0; i <= u.lvl; i++) ctx.fillRect(tx + 4 + i * 6, ty + cell - 7, 4, 4);
-  if (u.lvl === 2 && u.branchName) {
-    ctx.fillStyle = '#f3eee4'; ctx.font = `bold ${cell * 0.18}px sans-serif`; ctx.textAlign = 'left';
-    ctx.fillText(u.branchName, tx + 22, ty + cell - 3);
-  }
+  ctx.font = `${cell * 0.2}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  const stars = '★'.repeat(u.lvl + 1);
+  ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+  ctx.strokeText(stars, cx, ty + cell - 1);
+  ctx.fillStyle = '#ffd27a'; ctx.fillText(stars, cx, ty + cell - 1);
 }
 
 function drawEnemy(ctx: Ctx, u: EnemyUnit, s: MochiState) {

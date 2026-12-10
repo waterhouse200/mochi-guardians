@@ -32,3 +32,9 @@ No balance numbers changed.
 - The canvas now fills the whole play area; the 9×13 board scales to fit and grass continues into the margins.
 - Entrance marker is a drawn mochi mallet, exit marker a drawn smiling Snack Jar (were 🚪 and 🏠 emoji).
 - The bottom panel has a fixed height and the wave detail overlays the board. Why: owner reported the board zooming in and out when tapping a pad, caused by the panel changing height.
+
+## 2026-12-10 — Branches told apart by shape, stars for level
+
+No balance numbers changed. Owner request: each Lv3 branch must look different, no branch name on the board, stars under the guardian for level.
+- Removed the branch name label and the square level pips; one to three gold stars sit under each guardian.
+- Every branch now has its own prop: Pip longbow / three arrows, Taro stone mallets / fourth stomper, Ichi muzzle flame / fat barrel, Mimi ice crystal / cloud puffs, Goma tall red kite / two kites, Wabi blue lantern with sparks / big red lantern with flame, Mitsu big jam jar / jar with hopping coin.

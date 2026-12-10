@@ -2,7 +2,7 @@ import { drawMochi } from '../core/drawMochi';
 import { COLS, ROWS } from '../data/maps';
 import { TOWERS } from '../data/towers';
 import type { EnemyInst, Game } from './game';
-import { auraOf, branchOf, stats, type TowerInst } from './towers';
+import { auraOf, stats, type TowerInst } from './towers';
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
@@ -100,7 +100,7 @@ function tower(ctx: Ctx, g: Game, t: TowerInst, cell: number) {
   const b = TOWERS[t.type];
   drawMochi(
     ctx,
-    { kind: 'guardian', id: t.type, el: b.el, color: b.color, aura: !!b.aura, lvl: t.lvl, branch: t.branch, branchName: branchOf(t)?.name },
+    { kind: 'guardian', id: t.type, el: b.el, color: b.color, aura: !!b.aura, lvl: t.lvl, branch: t.branch },
     { cell, clock: g.clock, x: t.x, y: t.y, squash: t.squash, angle: t.angle, buffed: !!t.buff, mistRange: stats(t).mist ? stats(t).range : undefined },
   );
 }
