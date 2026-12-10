@@ -9,7 +9,13 @@ export interface GuardianUnit {
   aura?: boolean;
   /** 0-based level (0 = Lv1). */
   lvl: number;
-  branch: 'a' | 'b' | null;
+  branch: 'a' | 'b' | 'c' | null;
+}
+
+export interface HeroUnit {
+  kind: 'hero';
+  id: string;
+  color: string;
 }
 
 export interface EnemyUnit {
@@ -25,7 +31,7 @@ export interface EnemyUnit {
   homeGold?: number;
 }
 
-export type MochiUnit = GuardianUnit | EnemyUnit;
+export type MochiUnit = GuardianUnit | EnemyUnit | HeroUnit;
 
 export interface MochiState {
   /** Pixels per tile. */
@@ -36,6 +42,10 @@ export interface MochiState {
   y: number;
   squash?: number;
   angle?: number;
+  /** Hero: ability is ready. */
+  ready?: boolean;
+  /** Enemy: colour of the shield ring. */
+  shield?: string;
   buffed?: boolean;
   /** Mist ring radius in tiles (Mimi's Mist branch). */
   mistRange?: number;
@@ -113,7 +123,7 @@ function kite(ctx: Ctx, x: number, y: number, r: number, color: string) {
  * Lv3 branches each change the prop so A and B are told apart by shape, never by a label.
  */
 function prop(ctx: Ctx, u: GuardianUnit, r: number, ang: number, clock: number) {
-  const A = u.lvl === 2 && u.branch === 'a', B = u.lvl === 2 && u.branch === 'b';
+  const A = u.lvl >= 2 && u.branch === 'a', B = u.lvl >= 2 && u.branch === 'b';
   const wood = '#6b4b2a';
   ctx.strokeStyle = wood; ctx.lineWidth = 2; ctx.lineCap = 'round';
   switch (u.id) {
@@ -333,7 +343,7 @@ function prop(ctx: Ctx, u: GuardianUnit, r: number, ang: number, clock: number) 
 function drawGuardian(ctx: Ctx, u: GuardianUnit, s: MochiState) {
   const { cell, clock } = s;
   const cx = (s.x + 0.5) * cell, cy = (s.y + 0.5) * cell;
-  const r = cell * (0.26 + 0.04 * u.lvl);
+  const r = cell * (0.26 + 0.025 * u.lvl);
   const bob = Math.sin((clock * TAU) / 1.2 + s.x * 1.7 + s.y * 2.3);
   const squash = s.squash || 0;
 
@@ -349,7 +359,7 @@ function drawGuardian(ctx: Ctx, u: GuardianUnit, s: MochiState) {
 
   if (u.id === 'taro') {
     // A little crew of stompers, each with a mallet.
-    const sr = r * 0.62, n = 3 + (u.lvl === 2 && u.branch === 'b' ? 1 : 0);
+    const sr = r * 0.62, n = 3 + (u.lvl >= 2 && u.branch === 'b' ? 1 : 0);
     const pos = [[-0.5, 0.15], [0.5, 0.15], [0, -0.35], [0, 0.55]];
     for (let i = 0; i < n; i++) {
       const sx = cx + pos[i][0] * r * 1.1, sy = cy + pos[i][1] * r;
@@ -357,7 +367,7 @@ function drawGuardian(ctx: Ctx, u: GuardianUnit, s: MochiState) {
       face(ctx, sx, sy, sr, 'happy');
       ctx.strokeStyle = '#6b4b2a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(sx + sr * 0.6, sy + sr * 0.3); ctx.lineTo(sx + sr * 1.4, sy - sr * 0.6); ctx.stroke();
-      const quake = u.lvl === 2 && u.branch === 'a';
+      const quake = u.lvl >= 2 && u.branch === 'a';
       ctx.fillStyle = quake ? '#8c8893' : '#e8d9bf';
       ctx.beginPath(); ctx.ellipse(sx + sr * 1.45, sy - sr * 0.7, sr * (quake ? 0.5 : 0.28), sr * (quake ? 0.34 : 0.18), -0.7, 0, TAU); ctx.fill();
       if (quake) { ctx.strokeStyle = '#4a4652'; ctx.lineWidth = 1; ctx.stroke(); }
@@ -385,11 +395,37 @@ function drawGuardian(ctx: Ctx, u: GuardianUnit, s: MochiState) {
   ctx.fillStyle = EL_COLOR[u.el]; ctx.font = `bold ${cell * 0.24}px sans-serif`;
   ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
   ctx.fillText(GLYPH[u.el], tx + cell - 3, ty + cell * 0.3);
-  ctx.font = `${cell * 0.2}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  const stars = '★'.repeat(u.lvl + 1);
-  ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
-  ctx.strokeText(stars, cx, ty + cell - 1);
-  ctx.fillStyle = '#ffd27a'; ctx.fillText(stars, cx, ty + cell - 1);
+  if (u.lvl >= 2 && u.branch === 'c') {
+    // Third path (buffer): a little banner on a pole.
+    ctx.strokeStyle = '#6b4b2a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.95, cy + r * 0.3); ctx.lineTo(cx - r * 0.95, cy - r * 1.5); ctx.stroke();
+    ctx.fillStyle = '#ffd27a';
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.95, cy - r * 1.5); ctx.lineTo(cx - r * 0.15, cy - r * 1.25 + Math.sin(clock * 5) * r * 0.08); ctx.lineTo(cx - r * 0.95, cy - r * 1.0); ctx.closePath(); ctx.fill();
+  }
+  // Five bars under the guardian, one lit per level.
+  const n = 5, bw = cell * 0.12, gap = cell * 0.03, bh = cell * 0.07, x0 = cx - (n * bw + (n - 1) * gap) / 2, by = ty + cell - bh - 2;
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x0 + i * (bw + gap) - 1, by - 1, bw + 2, bh + 2);
+    ctx.fillStyle = i <= u.lvl ? (i >= 2 ? '#ffb347' : '#ffd27a') : '#4a4652';
+    ctx.fillRect(x0 + i * (bw + gap), by, bw, bh);
+  }
+}
+
+function drawHero(ctx: Ctx, u: HeroUnit, s: MochiState) {
+  const { cell, clock } = s, r = cell * 0.25;
+  const cx = s.x * cell, cy = s.y * cell;
+  if (s.ready) {
+    ctx.strokeStyle = `rgba(255,138,60,${0.5 + 0.4 * Math.sin(clock * 6)})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, r * 1.5, 0, TAU); ctx.stroke();
+  }
+  blob(ctx, cx, cy, r, u.color, { squash: s.squash || 0, bob: Math.sin(clock * 3) });
+  // chef hat
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(42,36,48,.7)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx - r * 0.4, cy - r * 1.25, r * 0.36, 0, TAU); ctx.arc(cx + r * 0.4, cy - r * 1.25, r * 0.36, 0, TAU); ctx.arc(cx, cy - r * 1.45, r * 0.42, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.rect(cx - r * 0.6, cy - r * 1.15, r * 1.2, r * 0.42); ctx.fill(); ctx.stroke();
+  // peach leaf
+  ctx.fillStyle = '#7fd68a'; ctx.beginPath(); ctx.ellipse(cx + r * 0.75, cy - r * 0.75, r * 0.26, r * 0.12, -0.6, 0, TAU); ctx.fill();
+  face(ctx, cx, cy, r, 'cute');
 }
 
 function drawEnemy(ctx: Ctx, u: EnemyUnit, s: MochiState) {
@@ -422,6 +458,10 @@ function drawEnemy(ctx: Ctx, u: EnemyUnit, s: MochiState) {
     ctx.fill();
   }
   enemyExtras(ctx, u, cx, cy, r, color, clock);
+  if (s.shield) {
+    ctx.strokeStyle = s.shield; ctx.lineWidth = Math.max(2, r * 0.14); ctx.setLineDash([r * 0.5, r * 0.25]);
+    ctx.beginPath(); ctx.arc(cx, cy, r * 1.35, clock * 2, clock * 2 + TAU); ctx.stroke(); ctx.setLineDash([]);
+  }
   face(ctx, cx, cy, r, u.cute ? 'cute' : 'spoiled');
 
   if (s.stunned) { // yellow star ring
@@ -462,6 +502,50 @@ function drawEnemy(ctx: Ctx, u: EnemyUnit, s: MochiState) {
 /** Shapes that tell the bosses and the Tortoise apart at a glance. Drawn over the body, under the face. */
 function enemyExtras(ctx: Ctx, u: EnemyUnit, cx: number, cy: number, r: number, color: string, clock: number) {
   switch (u.id) {
+    case 'crust': { // burnt top crust and a little shield
+      ctx.fillStyle = '#2f2622'; ctx.beginPath(); ctx.ellipse(cx, cy - r * 0.45, r * 1.02, r * 0.55, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#c9c2d2'; ctx.strokeStyle = '#2a2430'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx + r * 0.55, cy + r * 0.1); ctx.lineTo(cx + r * 1.15, cy + r * 0.1); ctx.lineTo(cx + r * 1.15, cy + r * 0.5); ctx.lineTo(cx + r * 0.85, cy + r * 0.85); ctx.lineTo(cx + r * 0.55, cy + r * 0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      break;
+    }
+    case 'spark': { // chilli stem and a flame trail
+      ctx.fillStyle = '#5f9a3a'; ctx.beginPath(); ctx.ellipse(cx + r * 0.2, cy - r * 1.05, r * 0.16, r * 0.3, 0.5, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffb347';
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.8, cy - r * 0.3); ctx.lineTo(cx - r * (1.6 + 0.2 * Math.sin(clock * 12)), cy); ctx.lineTo(cx - r * 0.8, cy + r * 0.3); ctx.closePath(); ctx.fill();
+      break;
+    }
+    case 'hare': { // long icy ears
+      ctx.fillStyle = '#dff6ff'; ctx.strokeStyle = '#7fb8ff'; ctx.lineWidth = 1.5;
+      for (const k of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + k * r * 0.4, cy - r * 1.3, r * 0.2, r * 0.6, k * 0.2, 0, TAU); ctx.fill(); ctx.stroke(); }
+      break;
+    }
+    case 'ray': { // wide flat fins and a whip tail
+      ctx.fillStyle = color;
+      for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + k * r * 0.5, cy - r * 0.3); ctx.lineTo(cx + k * r * 1.8, cy + Math.sin(clock * 5) * r * 0.25); ctx.lineTo(cx + k * r * 0.5, cy + r * 0.5); ctx.closePath(); ctx.fill(); }
+      ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, r * 0.12); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx, cy + r * 0.8); ctx.quadraticCurveTo(cx + Math.sin(clock * 4) * r * 0.4, cy + r * 1.3, cx, cy + r * 1.7); ctx.stroke();
+      break;
+    }
+    case 'spore': { // drifting spore dots and a green healing plus
+      ctx.fillStyle = 'rgba(190,230,120,.85)';
+      for (let i = 0; i < 5; i++) { const a = clock * 1.5 + i * (TAU / 5); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r * 1.3, cy + Math.sin(a) * r * 1.3, r * 0.16, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#7fd68a'; ctx.fillRect(cx - r * 0.12, cy - r * 1.55, r * 0.24, r * 0.6); ctx.fillRect(cx - r * 0.3, cy - r * 1.37, r * 0.6, r * 0.24);
+      break;
+    }
+    case 'toad': { // mushroom cap with spots and bulging eyes
+      ctx.fillStyle = '#b5523a'; ctx.beginPath(); ctx.ellipse(cx, cy - r * 0.75, r * 1.1, r * 0.6, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#fff7ef';
+      for (const [x, y] of [[-0.55, -1.0], [0.05, -1.15], [0.6, -0.95]]) { ctx.beginPath(); ctx.arc(cx + x * r, cy + y * r, r * 0.13, 0, TAU); ctx.fill(); }
+      break;
+    }
+    case 'bee': { // stripes, stinger and buzzing wings
+      ctx.fillStyle = '#3a2f22';
+      for (const x of [-0.35, 0.2]) ctx.fillRect(cx + x * r, cy - r * 0.8, r * 0.22, r * 1.5);
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      const w = Math.sin(clock * 30) * 0.3;
+      for (const k of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + k * r * 0.5, cy - r * 1.05, r * 0.45, r * 0.22, k * (0.6 + w), 0, TAU); ctx.fill(); }
+      break;
+    }
     case 'tortoise': { // macaron shell: two domes with a cream line
       ctx.fillStyle = '#8a6a4a'; ctx.beginPath(); ctx.ellipse(cx, cy - r * 0.35, r * 1.05, r * 0.6, 0, Math.PI, 0); ctx.fill();
       ctx.strokeStyle = '#f3e6c8'; ctx.lineWidth = Math.max(2, r * 0.14);
@@ -518,5 +602,6 @@ function enemyExtras(ctx: Ctx, u: EnemyUnit, cx: number, cy: number, r: number, 
 
 export function drawMochi(ctx: Ctx, unit: MochiUnit, state: MochiState): void {
   if (unit.kind === 'guardian') drawGuardian(ctx, unit, state);
+  else if (unit.kind === 'hero') drawHero(ctx, unit, state);
   else drawEnemy(ctx, unit, state);
 }

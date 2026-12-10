@@ -6,6 +6,7 @@ import { ENEMIES } from '../data/enemies';
 import { COOP_MAPS, MAPS, MAP_ORDER, type MapId } from '../data/maps';
 import { META } from '../data/meta';
 import { RULES } from '../data/rules';
+import { HEROES } from '../data/heroes';
 import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
 import { challengeWave } from '../guardians/challenge';
 import type { Mode } from '../guardians/game';
@@ -247,6 +248,7 @@ export function createMenu(d: MenuDeps) {
         return `<button class="pick ${on ? 'on' : ''}" data-pick="${k}">${portraitHtml(k, 38)}<b>${b.name}</b><small style="color:${EL_COLOR[b.el]}">${GLYPH[b.el]} ${tg}</small></button>`;
       }).join('')}</div>
       ${teamWarn()}
+      <div class="heroLine"><b>Hero · ${HEROES.momo.name}</b><small class="muted">Shoots across the whole map. ${HEROES.momo.ability.name}: ${HEROES.momo.ability.desc}.</small></div>
       <small class="muted">${sheetMode === 'challenge' ? 'First waves' : 'All 10 waves'} — plan your counters</small>
       <div class="waveList">${waves.map((w) => `<div class="waveRow"><b>${w.n}</b>${waveChips(w)}${w.label ? `<span class="tag ${w.label === 'boss' ? 'red' : ''}">${w.label}</span>` : ''}</div>`).join('')}</div>
       <button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start</button>

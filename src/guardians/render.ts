@@ -1,3 +1,5 @@
+import { EL_COLOR } from '../data/elements';
+import { HEROES } from '../data/heroes';
 import { drawMochi } from '../core/drawMochi';
 import { COLS, ROWS } from '../data/maps';
 import { TOWERS } from '../data/towers';
@@ -131,6 +133,7 @@ function enemy(ctx: Ctx, g: Game, e: EnemyInst, cell: number) {
     {
       cell, clock: g.clock, x: e.x, y: e.y, bob: e.bob, flash: e.flash > 0, burning: e.burnT > 0,
       slowed: e.slow > 0 || e.mist > 0, stunned: e.stun > 0, bubble: e.bubble > 0, hpFrac: e.hp / e.maxHp,
+      shield: e.shield > 0 ? (e.shieldEl ? EL_COLOR[e.shieldEl] : '#d8f5d0') : undefined,
     },
   );
 }
@@ -184,6 +187,8 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
     });
   }
   for (const [x, y] of map.exits) drawJar(ctx, x, y, cell, g.clock);
+  if (g.hero) drawMochi(ctx, { kind: 'hero', id: g.hero.id, color: HEROES[g.hero.id].color }, { cell, clock: g.clock, x: g.hero.x, y: g.hero.y, squash: g.hero.squash, ready: g.heroReady });
+  if (g.aiming) { ctx.fillStyle = 'rgba(255,138,60,.10)'; ctx.fillRect(0, 0, COLS * cell, ROWS * cell); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (map.lanes.length > 1 && g.phase === 'wave' && !g.coop) {
     const en = map.entrances[g.heavy];
@@ -231,8 +236,8 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
   for (const o of objs) o.d();
 
   for (const p of g.proj) {
-    ctx.fillStyle = TOWERS[p.t.type].color; ctx.strokeStyle = '#2a2430'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(p.x * cell, p.y * cell, cell * (TOWERS[p.t.type].splash ? 0.13 : 0.08), 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = p.t ? TOWERS[p.t.type].color : '#ffc4a3'; ctx.strokeStyle = '#2a2430'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(p.x * cell, p.y * cell, cell * (p.t && TOWERS[p.t.type].splash ? 0.13 : 0.08), 0, TAU); ctx.fill(); ctx.stroke();
   }
   for (const e of air) enemy(ctx, g, e, cell);
   ctx.restore();
@@ -247,7 +252,13 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
   for (const f of g.floats) {
     const a = Math.max(0, f.t / f.life);
     ctx.globalAlpha = a;
-    if (f.ring) {
+    if (f.box) {
+      const k = f.box * cell;
+      ctx.fillStyle = f.color; ctx.globalAlpha = a * 0.6;
+      ctx.fillRect(f.x * cell - k / 2, f.y * cell - k / 2, k, k);
+      ctx.globalAlpha = a; ctx.strokeStyle = '#fff1a8'; ctx.lineWidth = 3;
+      ctx.strokeRect(f.x * cell - k / 2, f.y * cell - k / 2, k, k);
+    } else if (f.ring) {
       ctx.strokeStyle = f.color; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(f.x * cell, f.y * cell, f.r! * cell * (1.3 - a * 0.3), 0, TAU); ctx.stroke();
     } else {

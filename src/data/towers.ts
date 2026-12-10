@@ -41,6 +41,8 @@ export interface BranchMod {
   auraWood?: number;
   /** Aura also adds range (tiles). */
   auraRange?: number;
+  /** Replaces what the guardian can hit. */
+  tg?: Targets;
 }
 
 export interface Branch {
@@ -91,17 +93,19 @@ export interface Tower {
   proj?: number;
   color: string;
   desc: string;
-  branches: [Branch, Branch];
+  /** Two or three Lv3 paths. */
+  branches: Branch[];
 }
 
 export const TOWERS: Record<TowerId, Tower> = {
   pip: {
     id: 'pip', name: 'Pip', sub: 'Archer', mochi: 'shiratama', el: 'neutral', tg: 'both',
     cost: 50, dmg: 8, rate: 2.5, range: 2.6, proj: 11, color: '#f3eee4',
-    desc: 'Fast, hits ground and air. The safe pick.',
+    desc: 'Fast, hits ground and air. Splits three ways at level 3.',
     branches: [
-      { name: 'Ranger', desc: '+0.8 range, +25% dmg, 20% crits x2', mod: { rangeAdd: 0.8, dmgMul: 1.25, crit: 0.2 } },
-      { name: 'Volley', desc: '3 targets, -20% speed', mod: { multi: 3, rateMul: 0.8 } },
+      { name: 'Longshot', desc: 'range 6, almost half the map. +60% dmg, half speed, crits', mod: { rangeAdd: 3.2, dmgMul: 1.6, rateMul: 0.5, crit: 0.2 } },
+      { name: 'Sky Watch', desc: 'Air only. Double dmg, hits 3 fliers', mod: { tg: 'air', dmgMul: 2, multi: 3 } },
+      { name: 'Banner', desc: 'allies within 1.5 tiles: +15% dmg and speed', mod: { aura: [0.15, 0.15], auraRad: 1.5 } },
     ],
   },
   taro: {

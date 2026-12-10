@@ -1,5 +1,5 @@
 import { RULES } from '../data/rules';
-import { TOWERS, type Branch, type TowerId } from '../data/towers';
+import { TOWERS, type Branch, type Targets, type TowerId } from '../data/towers';
 
 export interface Buff {
   /** Damage bonus (0.1 = +10%). */
@@ -11,15 +11,17 @@ export interface Buff {
 }
 
 export type Owner = 0 | 1 | 2;
+export type BranchKey = 'a' | 'b' | 'c';
+export const BRANCH_KEYS: BranchKey[] = ['a', 'b', 'c'];
 
 export interface TowerInst {
   type: TowerId;
   /** Tile coords. */
   x: number;
   y: number;
-  /** 0 = Lv1, 1 = Lv2, 2 = Lv3 (branched). */
-  lvl: 0 | 1 | 2;
-  branch: 'a' | 'b' | null;
+  /** 0 = Lv1, 1 = Lv2, 2 = Lv3 (the split), 3 = Lv4, 4 = Lv5. */
+  lvl: number;
+  branch: BranchKey | null;
   cd: number;
   /** Total Sugar spent on this guardian (sell refunds all of it). */
   spent: number;
@@ -55,22 +57,27 @@ export interface Stats {
 }
 
 export function branchOf(t: TowerInst): Branch | null {
-  return t.lvl === 2 && t.branch ? TOWERS[t.type].branches[t.branch === 'a' ? 0 : 1] : null;
+  return t.lvl >= 2 && t.branch ? TOWERS[t.type].branches[BRANCH_KEYS.indexOf(t.branch)] ?? null : null;
 }
 
 /** Cost of the next upgrade (0 at max). */
 export function upCost(t: TowerInst): number {
   const c = TOWERS[t.type].cost;
-  return t.lvl === 0 ? Math.round(c * RULES.lv2.costMul) : t.lvl === 1 ? Math.round(c * RULES.lv3.costMul) : 0;
+  const mul = [RULES.lv2.costMul, RULES.lv3.costMul, RULES.lv4.costMul, RULES.lv5.costMul][t.lvl];
+  return mul ? Math.round(c * mul) : 0;
 }
 
 export function auraOf(t: TowerInst): (Buff & { rad: number; wood: number }) | null {
   const b = TOWERS[t.type];
-  if (!b.aura || !b.buff) return null;
-  let d = b.buff[t.lvl], r = b.auraDmgOnly ? 0 : b.buff[t.lvl];
-  const m = branchOf(t)?.mod;
+  const m = branchOf(t)?.mod, li = Math.min(t.lvl, 2);
+  let d: number, r: number, rad: number;
+  if (b.aura && b.buff) { d = b.buff[li]; r = b.auraDmgOnly ? 0 : b.buff[li]; rad = m?.auraRad ?? b.aura[li]; }
+  else if (m?.aura && m.auraRad) { d = r = 0; rad = m.auraRad; } // a branch that turns the guardian into a buffer
+  else return null;
   if (m?.aura) [d, r] = m.aura;
-  return { d, r, rad: m?.auraRad ?? b.aura[t.lvl], wood: m?.auraWood ?? 0, range: m?.auraRange ?? 0 };
+  const extra = (t.lvl >= 3 ? RULES.lv4.auraAdd : 0) + (t.lvl >= 4 ? RULES.lv5.auraAdd : 0);
+  d += extra; if (r > 0) r += extra;
+  return { d, r, rad, wood: m?.auraWood ?? 0, range: m?.auraRange ?? 0 };
 }
 
 export function stats(t: TowerInst): Stats {
@@ -103,23 +110,33 @@ export function stats(t: TowerInst): Stats {
     if (m.genAmt) s.genAmt = m.genAmt;
     s.tip = m.tip ?? 0;
   }
+  for (const L of [t.lvl >= 3 ? RULES.lv4 : null, t.lvl >= 4 ? RULES.lv5 : null]) {
+    if (!L) continue;
+    s.dmg *= L.dmgMul; s.poison *= L.dmgMul; s.range += L.rangeAdd;
+    if (s.gen) s.genAmt += L.genAdd;
+  }
   s.multiRad = b.multiRad ?? RULES.multiRadius[s.multi] ?? 0;
   if (t.buff) { s.dmg *= 1 + t.buff.d; s.poison *= 1 + t.buff.d; s.rate *= 1 + t.buff.r; s.range += t.buff.range ?? 0; }
   return s;
 }
 
+/** What the guardian can hit; a branch may narrow it. */
+export function targetsOf(t: TowerInst): Targets {
+  return branchOf(t)?.mod.tg ?? TOWERS[t.type].tg;
+}
+
 export function canTarget(t: TowerInst, e: { air: boolean }): boolean {
-  const tg = TOWERS[t.type].tg;
+  const tg = targetsOf(t);
   if (tg === 'none') return false;
   return tg === 'both' || (tg === 'air') === e.air;
 }
 
 /** Auras do not stack: each guardian takes only the strongest aura covering it. Aura guardians are never buffed. */
 export function applyAuras(towers: TowerInst[]): void {
-  const lanterns = towers.filter((t) => TOWERS[t.type].aura);
+  const lanterns = towers.filter((t) => auraOf(t));
   for (const t of towers) {
     t.buff = null;
-    if (TOWERS[t.type].aura) continue;
+    if (auraOf(t)) continue;
     let best = 0;
     for (const l of lanterns) {
       const a = auraOf(l)!;

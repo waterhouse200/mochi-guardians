@@ -108,3 +108,21 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 
 **Open**
 - The new guardians have not been played by a person, so their numbers are untested for feel.
+
+## 2026-12-11 — Five levels with bars, three-way split, Chef Momo, seven more Spoiled
+
+**Changed** (owner direction: split further, 2 more levels after the Lv3 split, max 5, bars not stars, specialities such as Air only / buff ring / half-map range; add Chef Momo and the missing enemies)
+- Guardians now have 5 levels: Lv1, Lv2, the split at Lv3, then Lv4 and Lv5 on the chosen path. Five bars under each guardian replace the stars.
+- Lv4 costs 1.8× build, Lv5 2.4×. Each gives ×1.3 damage and +0.2 range; aura guardians get +5% buff; the Sugar Mill +1 Sugar per tick. First-pass numbers.
+- Pip now splits three ways: Longshot (range 6, +60% damage, half speed, crits), Sky Watch (Air only, double damage, 3 fliers), Banner (keeps shooting; allies within 1.5 tiles +15% damage and speed, inside the no-stack rule). Ranger and Volley are gone. The other 11 guardians keep their two paths.
+- Hero: Chef Momo stands on the jars, shoots the lead enemy anywhere (6 dmg, 1/s, 20% crit, about 30% of a Pip) and has Meteor: 160 Fire on a 3×3 block, Air and Land, burn +30%, 45 s cooldown that only runs during a wave. Hero damage takes the menu rank, perks and forge. Hero ranks and relics are not built.
+- Spoiled added (BRIEF §3.3): Burnt Crust (Bodyguard), Chilli Spark, Freezer-Burn Hare (cannot be slowed), Spilled-Tea Ray (Water-immune until a 20% HP shield breaks), Mould Spore (heals ground units 2%/s within 1.2 tiles), Fungus Toad (50-point shield to the unit ahead every 6 s), Honey Bee (air bounty). The Tortoise is now slow-proof too, as in the brief.
+- Challenge: they unlock from wave 8 to 17. A Crust always comes with runners and a Spore with ground tanks. The bounty wave alternates Bunny and Bee. Level 1 waves are unchanged.
+
+**Measured (scripted player, now levels to Lv5 and uses the hero; old guardians only)**
+- Level 1: Meadow 3★, Twin Bridges 2★, Crossroads 2★, Canyon 2★.
+- Challenge on Meadow: 59–67 waves (was 43–58). Lv4/Lv5 and the Meteor are the gain; the 200-wave curve has not been retuned for them.
+
+**Open**
+- "Bosses take slows at half" from the brief is still not built.
+- Not played by a person.

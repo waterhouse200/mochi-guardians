@@ -39,7 +39,7 @@ export function challengeWave(n: number): WaveDef {
   const ground = unlocked(n, false);
   if (slot === C.bountyAt) {
     const main = pick(ground);
-    return [[main, count(budget, main, 4)], ['bunny', 1 + Math.floor(n / 40)]];
+    return [[main, count(budget, main, 4)], [C.bounties[Math.floor(n / 10) % C.bounties.length], 1 + Math.floor(n / 40)]];
   }
   if (slot === C.puffAt) {
     const main = pick(ground);
@@ -47,8 +47,9 @@ export function challengeWave(n: number): WaveDef {
   }
   const all = unlocked(n, null);
   const main = pick(all);
-  const rest = all.filter((k) => k !== main);
-  if (!rest.length || rng.next() >= C.secondaryChance) return [[main, count(budget, main, 4)]];
+  const partners = C.partners[main];
+  const rest = partners ?? all.filter((k) => k !== main);
+  if (!rest.length || (!partners && rng.next() >= C.secondaryChance)) return [[main, count(budget, main, 4)]];
   const sec = pick(rest);
   return [[main, count(budget * (1 - C.secondaryShare), main, 3)], [sec, count(budget * C.secondaryShare, sec, 2)]];
 }

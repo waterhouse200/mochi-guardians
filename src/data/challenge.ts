@@ -11,9 +11,9 @@ export const CHALLENGE = {
   /** Wave size in "weight" units: base + perWave·n, capped. */
   budget: { base: 8, perWave: 0.35, max: 36 },
   /** How much of the budget one unit uses. */
-  weight: { crumb: 1, rush: 1, leafbun: 1, dumpling: 3, rockcake: 3.5, bat: 1.2, ghost: 1.2, tortoise: 4 } as Partial<Record<EnemyId, number>>,
+  weight: { crumb: 1, rush: 1, leafbun: 1, dumpling: 3, rockcake: 3.5, bat: 1.2, ghost: 1.2, tortoise: 4, spark: 1, hare: 1.1, crust: 3.5, ray: 3, toad: 2, spore: 2 } as Partial<Record<EnemyId, number>>,
   /** First wave each type can appear on. */
-  unlock: { crumb: 1, rush: 2, leafbun: 3, bat: 4, dumpling: 5, rockcake: 6, ghost: 7 } as Partial<Record<EnemyId, number>>,
+  unlock: { crumb: 1, rush: 2, leafbun: 3, bat: 4, dumpling: 5, rockcake: 6, ghost: 7, spark: 8, hare: 9, crust: 11, ray: 13, toad: 15, spore: 17 } as Partial<Record<EnemyId, number>>,
   /** A wave is one type, or a main type plus one secondary. Never more than two. */
   secondaryChance: 0.55,
   secondaryShare: 0.35,
@@ -21,6 +21,10 @@ export const CHALLENGE = {
   bountyAt: 4,
   puffAt: 5,
   airRaidAt: 7,
+  /** Supports that only make sense beside a partner: the second type is picked from this list. */
+  partners: { crust: ['rush', 'spark', 'hare'], spore: ['dumpling', 'rockcake', 'crust'] } as Partial<Record<EnemyId, EnemyId[]>>,
+  /** Bounty unit on the bounty wave, alternating. */
+  bounties: ['bunny', 'bee'] as EnemyId[],
   bossEvery: 10,
   /** Boss order: wave 10, 20, 30… then round again. */
   bosses: ['glutton', 'scorch', 'slurp', 'gourd', 'colossus', 'kite'] as EnemyId[],

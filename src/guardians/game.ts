@@ -4,11 +4,12 @@ import { makeRng, type Rng } from '../core/rng';
 import { CHALLENGE, type PerkDef } from '../data/challenge';
 import type { Element } from '../data/elements';
 import { ENEMIES, type Enemy, type EnemyId } from '../data/enemies';
+import { HEROES, type HeroId } from '../data/heroes';
 import { COLS, MAPS, ROWS, type MapId } from '../data/maps';
 import { RULES, type Tier } from '../data/rules';
 import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
 import { loadMap, type LoadedMap } from './map';
-import { applyAuras, branchOf, canTarget, stats, upCost, type Stats, type TowerInst, type Owner } from './towers';
+import { applyAuras, branchOf, canTarget, stats, upCost, type BranchKey, type Stats, type TowerInst, type Owner } from './towers';
 import type { WaveDef } from '../data/waves';
 import { challengeHp, challengeWave, forgeCost, rollPerks } from './challenge';
 import { buildQueue, heavyLane, soloWave, type QueueItem } from './waves';
@@ -44,10 +45,15 @@ export interface EnemyInst extends Enemy {
   /** Submerge steps already used. */
   dives: number;
   swarmed: boolean;
+  /** Damage the shield still soaks. While `shieldEl` is set, hits of that element do nothing. */
+  shield: number;
+  shieldEl?: Element;
 }
 
-export interface Proj { x: number; y: number; tgt: EnemyInst; sp: number; t: TowerInst; done?: boolean }
-export interface Float { x: number; y: number; text?: string; color: string; t: number; life: number; big?: boolean; ring?: boolean; r?: number }
+export interface HeroInst { id: HeroId; x: number; y: number; cd: number; ability: number; squash: number }
+/** `t` is missing on the hero's shots. */
+export interface Proj { x: number; y: number; tgt: EnemyInst; sp: number; t?: TowerInst; done?: boolean }
+export interface Float { x: number; y: number; text?: string; color: string; t: number; life: number; big?: boolean; ring?: boolean; r?: number; box?: number }
 export interface Coin { x: number; y: number; vx: number; vy: number; t: number; life: number }
 export interface Smoke { x: number; y: number; t: number; life: number; r: number }
 export type Sel = { tower: TowerInst } | { x: number; y: number } | null;
@@ -82,6 +88,8 @@ const freshMods = (): Mods => ({
 
 interface HitOpts { splash?: boolean; crit?: number; burn?: number; frost?: boolean; slow?: number; root?: number; poison?: number; knock?: number }
 
+const slowProof = (e: EnemyInst) => e.trait?.kind === 'rooted';
+
 export class Game {
   mapKey: MapId;
   map!: LoadedMap;
@@ -106,6 +114,11 @@ export class Game {
   gold2 = 0;
   /** Guardians offered in the build bar for this run. */
   loadout: TowerId[] = LOADOUT;
+  /** The hero, standing by the jars. Null in runs without one. */
+  hero: HeroInst | null = null;
+  private heroId: HeroId | null;
+  /** The next board tap drops the hero's ability there. */
+  aiming = false;
   /** Two players on one device, each with their own purse and half of the cast. */
   coop = false;
   private oddTo: 0 | 1 = 0;
@@ -140,8 +153,9 @@ export class Game {
   /** Called when the panel / preview need a full re-render. */
   onChange: () => void = () => {};
 
-  constructor(mapKey: MapId = 'meadow', seed: number = Date.now(), opts: { mode?: Mode; meta?: MetaBonus; coop?: boolean } = {}) {
+  constructor(mapKey: MapId = 'meadow', seed: number = Date.now(), opts: { mode?: Mode; meta?: MetaBonus; coop?: boolean; hero?: HeroId | null } = {}) {
     this.coop = opts.coop ?? false;
+    this.heroId = opts.hero ?? null;
     this.mapKey = mapKey;
     this.mode = opts.mode ?? 'solo';
     this.meta = opts.meta ?? { rank: 0, char: {} };
@@ -162,6 +176,9 @@ export class Game {
     this.over = false; this.won = false; this.stars = 0; this.bubbleCd = 0; this.heavy = 0;
     this.mods = freshMods(); this.forgeLvl = 0; this.pendingPerks = null; this.perksTaken = [];
     this.kills = 0; this.used = new Set(); this.shake = 0;
+    const ex = this.map.exits[0];
+    this.hero = this.heroId ? { id: this.heroId, x: ex[0] + 0.5, y: ex[1] + 0.1, cd: 0, ability: 0, squash: 0 } : null;
+    this.aiming = false;
     this.onChange();
   }
 
@@ -318,18 +335,19 @@ export class Game {
     return t;
   }
 
+  /** Lv1→2, and Lv3→4→5 after the split. Lv2→3 goes through chooseBranch. */
   upgrade(t: TowerInst): boolean {
-    if (t.lvl !== 0) return false;
+    if (t.lvl === 1 || t.lvl >= RULES.maxLvl) return false;
     const c = upCost(t);
     if (!this.pay(t.owner, c)) return false;
-    t.spent += c; t.lvl = 1;
-    this.addFloat(t.x + 0.5, t.y, 'Lv2 ✨', '#ffd27a', 0.8);
+    t.spent += c; t.lvl++;
+    this.addFloat(t.x + 0.5, t.y, 'Lv' + (t.lvl + 1) + ' ✨', '#ffd27a', 0.8);
     this.onChange();
     return true;
   }
 
-  chooseBranch(t: TowerInst, branch: 'a' | 'b'): boolean {
-    if (t.lvl !== 1) return false;
+  chooseBranch(t: TowerInst, branch: BranchKey): boolean {
+    if (t.lvl !== 1 || !TOWERS[t.type].branches['abc'.indexOf(branch)]) return false;
     const c = upCost(t);
     if (!this.pay(t.owner, c)) return false;
     t.spent += c; t.lvl = 2; t.branch = branch;
@@ -350,6 +368,12 @@ export class Game {
   /** Tap on the board at tile coords (fractional). */
   tap(px: number, py: number): void {
     const x = Math.floor(px), y = Math.floor(py);
+    if (this.aiming) {
+      if (x >= 0 && y >= 0 && x < COLS && y < ROWS) this.meteor(px, py);
+      this.aiming = false;
+      this.onChange();
+      return;
+    }
     const puff = this.enemies.find((e) => e.homeGold && !e.dead && Math.hypot(e.x - px, e.y - py) < RULES.puff.tapRadius);
     if (puff) {
       if (this.bubbleCd <= 0) {
@@ -387,6 +411,7 @@ export class Game {
       ...b, type: q.type, lane: q.lane, hp, maxHp: hp, rw, x: wps[0][0], y: wps[0][1], wp: 1, dist: 0,
       slow: 0, slowAmt: RULES.slowFactor, stun: 0, stunImm: 0, mist: 0, burnT: 0, burnDps: 0, frost: 0, dead: false, flash: 0, bubble: 0,
       bob: this.rng.next() * 6, smokeT: this.rng.next() * 0.3,
+      shield: b.trait?.kind === 'shielded' ? hp * RULES.shieldedFrac : 0, shieldEl: b.trait?.kind === 'shielded' ? b.trait.el : undefined,
       poisT: 0, poisDps: 0, dives: 0, swarmed: false,
       // A timed ability is first used at half its interval.
       timers: (b.abilities ?? []).map((a) => ('every' in a ? a.every / 2 : 0)),
@@ -400,7 +425,7 @@ export class Game {
     const e: EnemyInst = {
       ...b, type, lane: from.lane, hp, maxHp: hp, rw: 0, x: from.x, y: from.y, wp: from.wp, dist: from.dist,
       slow: 0, slowAmt: RULES.slowFactor, stun: 0, stunImm: 0, mist: 0, burnT: 0, burnDps: 0, frost: 0, dead: false, flash: 0, bubble: 0,
-      bob: this.rng.next() * 6, smokeT: this.rng.next() * 0.3, poisT: 0, poisDps: 0, timers: [], dives: 0, swarmed: false,
+      bob: this.rng.next() * 6, smokeT: this.rng.next() * 0.3, poisT: 0, poisDps: 0, timers: [], dives: 0, swarmed: false, shield: 0,
     };
     this.pushBack(e, back);
     return e;
@@ -444,6 +469,19 @@ export class Game {
           e.dives++; e.bubble = a.dur;
           this.addFloat(e.x, e.y - 0.7, 'dives!', '#b4e6ff', 1);
         }
+      } else if (a.kind === 'heal') {
+        for (const x of this.enemies)
+          if (x !== e && !x.dead && !x.air && x.hp < x.maxHp && Math.hypot(x.x - e.x, x.y - e.y) <= a.radius)
+            x.hp = Math.min(x.maxHp, x.hp + x.maxHp * a.pct * dt);
+      } else if (a.kind === 'shield') {
+        e.timers[i] -= dt;
+        if (e.timers[i] > 0) return;
+        let best: EnemyInst | null = null;
+        for (const x of this.enemies)
+          if (x !== e && !x.dead && x.lane === e.lane && x.shield <= 0 && x.dist > e.dist && x.dist - e.dist <= a.radius && (!best || x.dist < best.dist)) best = x;
+        if (!best) return; // keeps trying until someone walks ahead
+        best.shield = a.amount * this.hpMul; e.timers[i] = a.every;
+        this.addFloat(best.x, best.y - 0.5, 'shield', '#9fe0a0', 0.7);
       } else if (a.kind === 'swarm') {
         if (!e.swarmed && e.hp / e.maxHp <= a.at) {
           e.swarmed = true;
@@ -553,7 +591,7 @@ export class Game {
       }
       if (st.mist) {
         for (const e of this.enemies)
-          if (!e.bubble && canTarget(t, e) && Math.hypot(e.x - cx, e.y - cy) <= st.range) e.mist = RULES.mistLinger;
+          if (!e.bubble && !slowProof(e) && canTarget(t, e) && Math.hypot(e.x - cx, e.y - cy) <= st.range) e.mist = RULES.mistLinger;
         t.squash = 0.2 * (0.5 + 0.5 * Math.sin(this.clock * 4));
         continue;
       }
@@ -566,7 +604,7 @@ export class Game {
           for (const e of hits) {
             this.hit(e, st.dmg, t, { splash: true });
             if (e.dead) continue;
-            if (b.slow) e.slow = b.slow;
+            if (b.slow && !slowProof(e)) e.slow = b.slow;
             if (st.stun > 0 && e.stunImm <= 0) {
               e.stun = Math.max(e.stun, e.boss ? st.stun * RULES.bossStunMul : st.stun);
               e.stunImm = RULES.stunImmunity;
@@ -585,11 +623,29 @@ export class Game {
       }
     }
 
+    const h = this.hero;
+    if (h) {
+      const H = HEROES[h.id];
+      h.squash = Math.max(0, h.squash - dt * 3);
+      if (this.phase === 'wave') h.ability = Math.max(0, h.ability - dt);
+      h.cd -= dt;
+      if (h.cd <= 0) {
+        // Map-wide reach: always the enemy furthest along.
+        let best: EnemyInst | null = null;
+        for (const e of this.enemies) if (!e.bubble && !e.cute && (!best || e.dist > best.dist)) best = e;
+        if (best) { h.cd = 1 / H.rate; h.squash = 0.4; this.proj.push({ x: h.x, y: h.y, tgt: best, sp: H.proj }); }
+      }
+    }
+
     for (const p of this.proj) {
-      const e = p.tgt, sp = this.statsOf(p.t);
-      if (e.dead && !sp.splash) { p.done = true; continue; }
+      const e = p.tgt, sp = p.t ? this.statsOf(p.t) : null;
+      if (e.dead && !sp?.splash) { p.done = true; continue; }
       const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy), step = p.sp * dt;
-      if (d <= step || d < 0.1) { p.done = true; this.impact(p, sp); }
+      if (d <= step || d < 0.1) {
+        p.done = true;
+        if (sp) this.impact(p, sp);
+        else if (h) { const H = HEROES[h.id]; this.hit(e, this.heroDmg(H.el, H.dmg), H.el, { crit: H.crit }); }
+      }
       else { p.x += (dx / d) * step; p.y += (dy / d) * step; }
     }
     this.proj = this.proj.filter((p) => !p.done);
@@ -603,7 +659,7 @@ export class Game {
   }
 
   private impact(p: Proj, sp: Stats): void {
-    const t = p.t, b = TOWERS[t.type];
+    const t = p.t!, b = TOWERS[t.type];
     if (sp.splash) {
       for (const e of this.enemies)
         if (!e.dead && !e.bubble && canTarget(t, e) && Math.hypot(e.x - p.x, e.y - p.y) <= sp.splash)
@@ -634,9 +690,34 @@ export class Game {
     }
   }
 
-  private hit(e: EnemyInst, dmg: number, tower: TowerInst, o: HitOpts): void {
+  /** Hero damage gets the menu rank, perks and the forge, like guardians. */
+  private heroDmg(el: Element, base: number): number {
+    return base * (1 + RULES.rankDmg * this.meta.rank) * (1 + this.mods.dmg + this.mods.el[el]) * (1 + CHALLENGE.forge.dmg * this.forgeLvl);
+  }
+
+  get heroReady(): boolean {
+    return !!this.hero && this.hero.ability <= 0 && !this.over;
+  }
+
+  /** Drop the hero's ability on the 3×3 block of tiles around the tapped tile. Hits Air and Land. */
+  meteor(px: number, py: number): boolean {
+    const h = this.hero;
+    if (!h || !this.heroReady) return false;
+    const A = HEROES[h.id].ability, cx = Math.floor(px) + 0.5, cy = Math.floor(py) + 0.5, half = A.size / 2;
+    h.ability = A.cd; h.squash = 1; this.aiming = false;
+    const dmg = this.heroDmg(A.el, A.dmg);
+    for (const e of [...this.enemies])
+      if (!e.dead && !e.cute && Math.abs(e.x - cx) <= half && Math.abs(e.y - cy) <= half) this.hit(e, dmg, A.el, { splash: true, burn: A.burn });
+    this.floats.push({ x: cx, y: cy, box: A.size, t: 0.5, life: 0.5, color: '#ff8a3c' });
+    this.addFloat(cx, cy - 0.3, A.name + '!', '#ffd27a', 1, true);
+    this.shake = Math.max(this.shake, 0.4);
+    this.onChange();
+    return true;
+  }
+
+  private hit(e: EnemyInst, dmg: number, src: TowerInst | Element, o: HitOpts): void {
     if (e.bubble > 0) return;
-    const el = TOWERS[tower.type].el;
+    const el = typeof src === 'string' ? src : TOWERS[src.type].el;
     if (e.trait?.kind === 'evasive' && !o.splash && this.rng.next() < RULES.evasiveDodge) {
       this.addFloat(e.x, e.y - 0.4, 'miss', '#8d8a99', 0.5);
       return;
@@ -648,8 +729,23 @@ export class Game {
     const isCrit = !!o.crit && this.rng.next() < o.crit;
     if (isCrit) d *= RULES.critMul;
     if (e.frost > 0 && e.slow > 0) d *= RULES.frostbiteMul;
+    if (e.shield > 0) {
+      if (e.shieldEl === el) { this.addFloat(e.x, e.y - 0.4, 'immune', '#8d8a99', 0.5); return; }
+      const soak = Math.min(e.shield, d);
+      e.shield -= soak; d -= soak;
+      if (e.shield <= 0) { e.shieldEl = undefined; this.addFloat(e.x, e.y - 0.7, 'shield broken', '#b4e6ff', 0.8); }
+    }
+    if (e.runner) {
+      // A Bodyguard nearby takes its share of the hit.
+      const B = RULES.bodyguard;
+      const guard = this.enemies.find((x) => !x.dead && x.trait?.kind === 'bodyguard' && Math.hypot(x.x - e.x, x.y - e.y) <= B.radius);
+      if (guard) {
+        guard.hp -= d * B.share; guard.flash = 0.08; d *= 1 - B.share;
+        if (guard.hp <= 0) this.kill(guard);
+      }
+    }
     e.hp -= d; e.flash = 0.08;
-    if (o.slow) { e.slow = o.slow; if (o.frost) e.frost = o.slow; }
+    if (o.slow && !slowProof(e)) { e.slow = o.slow; if (o.frost) e.frost = o.slow; }
     if (o.burn) { e.burnT = RULES.burnDuration; e.burnDps = (d * o.burn) / RULES.burnDuration; }
     if (o.poison) this.poison(e, o.poison * em);
     if (!e.air && e.hp > 0) {
@@ -665,7 +761,11 @@ export class Game {
       (isCrit ? '!' : '') + (base > 1 ? '▲' : base < 1 ? '▼' : '') + Math.round(d),
       isCrit ? '#ffd27a' : base > 1 ? '#7fd68a' : base < 1 ? '#8d8a99' : '#f3eee4', 0.7, isCrit,
     );
-    if (e.hp <= 0 && !e.dead) {
+    if (e.hp <= 0) this.kill(e);
+  }
+
+  private kill(e: EnemyInst): void {
+    if (!e.dead) {
       e.dead = true;
       this.kills++;
       if (e.rw) {

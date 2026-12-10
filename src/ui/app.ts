@@ -7,10 +7,11 @@ import { ENEMIES } from '../data/enemies';
 import type { MapId } from '../data/maps';
 import { META } from '../data/meta';
 import { RULES } from '../data/rules';
+import { HEROES } from '../data/heroes';
 import { TOWERS, type TowerId } from '../data/towers';
 import { Game, type Mode } from '../guardians/game';
 import { draw, fitView, type View } from '../guardians/render';
-import { auraOf, branchOf, upCost, type Owner } from '../guardians/towers';
+import { auraOf, branchOf, upCost, type Owner, targetsOf } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 import { metaBonus, recordRun, touchDay } from '../meta/meta';
 import { loadMeta, saveMeta } from '../meta/save';
@@ -28,7 +29,7 @@ export function startApp(): Game {
   touchDay(meta, Date.now()); save();
   const metaRng = makeRng(Date.now() >>> 0);
 
-  const g = new Game('meadow');
+  const g = new Game('meadow', Date.now(), { hero: 'momo' });
   let view: View = fitView(360, 520);
   let toastT = 0, bannerT = 0, playing = false, recorded = false, quitArm = 0;
 
@@ -132,23 +133,26 @@ export function startApp(): Game {
     const s = g.sel;
     if (s && 'tower' in s) {
       const t = s.tower, b = TOWERS[t.type], cost = upCost(t), st = g.statsOf(t), br = branchOf(t);
-      const tg = b.tg === 'both' ? 'Air + Land' : b.tg === 'air' ? 'Air only' : b.tg === 'none' ? 'no attack' : 'Land only';
+      const tgt = targetsOf(t), tg = tgt === 'both' ? 'Air + Land' : tgt === 'air' ? 'Air only' : tgt === 'none' ? 'no attack' : 'Land only';
       let line = `${GLYPH[b.el]} ${cap(b.el)} · ${tg} · dmg ${st.dmg.toFixed(1)} · ${st.rate.toFixed(2)}/s · range ${st.range.toFixed(1)}`
         + `${st.splash ? ' · splash ' + st.splash.toFixed(1) : ''}${st.multi > 1 ? ` · ${st.multi} targets` : ''}${b.pulse ? ' · stun ' + st.stun.toFixed(1) + 's' : ''}${t.buff ? ' · buffed' : ''}`;
       const a = auraOf(t);
       line += `${st.root ? ' · root ' + st.root.toFixed(1) + 's' : ''}${st.poison ? ' · poison ' + st.poison.toFixed(0) + '/s' : ''}${st.knock ? ' · knock-back ' + st.knock : ''}${st.burn ? ' · burn +' + Math.round(st.burn * 100) + '%' : ''}`;
-      if (a && !b.auraDmgOnly) line = `Aura +${Math.round(a.d * 100)}% damage, +${Math.round(a.r * 100)}% speed · radius ${a.rad}. Auras do not stack.`;
+      if (a && !b.aura) line += ` · banner: allies within ${a.rad} get +${Math.round(a.d * 100)}% damage and speed, no stacking`;
+      else if (a && !b.auraDmgOnly) line = `Aura +${Math.round(a.d * 100)}% damage, +${Math.round(a.r * 100)}% speed · radius ${a.rad}. Auras do not stack.`;
       else if (a) line += ` · ring ${a.rad}: +${Math.round(a.d * 100)}% damage${a.wood ? ` (Wood +${Math.round((a.d + a.wood) * 100)}%)` : ''}${a.range ? `, +${a.range} range` : ''}, no stacking`;
       if (t.off! > 0) line = `Knocked out for ${Math.ceil(t.off!)} s. ` + line;
       if (b.gen) line = `+${st.genAmt} Sugar every ${st.gen.toFixed(1)}s while a wave runs${st.tip ? ` · +${st.tip} per kill within ${RULES.tipRadius} tiles (one Tip Jar pays per kill)` : ''}`;
       if (st.mist) line = `Mist: 30% slow to everything within ${st.range.toFixed(1)} · no shots`;
       const who = !g.coop ? '' : t.owner === 2 ? '<span class="pp ps">Shared</span> ' : `<span class="pp p${t.owner + 1}">P${t.owner + 1}</span> `;
       const P_ = `data-o="${t.owner}"`;
-      body = `<div class="row"><div class="info"><b>${who}</b><b style="color:${b.color === '#4a4652' ? '#c9c2d2' : b.color}">${b.name}${br ? ' · ' + br.name : ''} <span class="goldText">${'★'.repeat(t.lvl + 1)}</span></b><small>${line}</small></div>`;
-      if (t.lvl === 0) body += `<button class="btn2" data-a="up" ${P_} data-cost="${cost}">Upgrade<small>${IC.sugar}${cost}</small></button>`;
+      body = `<div class="row"><div class="info"><b>${who}</b><b style="color:${b.color === '#4a4652' ? '#c9c2d2' : b.color}">${b.name}${br ? ' · ' + br.name : ''} <span class="bars">${[0, 1, 2, 3, 4].map((i) => `<i class="${i <= t.lvl ? 'on' : ''}"></i>`).join('')}</span></b><small>${line}</small></div>`;
+      if (t.lvl !== 1 && t.lvl < RULES.maxLvl) body += `<button class="btn2" data-a="up" ${P_} data-cost="${cost}">Level ${t.lvl + 2}<small>${IC.sugar}${cost}</small></button>`;
       else if (t.lvl === 1) {
+        // Room for three paths: the stat line gives way to the choices.
+        body = body.replace('<div class="row">', '<div class="row split">').replace(/<small>.*<\/small><\/div>$/, '<small>Pick a speciality</small></div>');
         body += b.branches.map((B, i) =>
-          `<button class="btn2" data-a="branch" data-b="${i === 0 ? 'a' : 'b'}" ${P_} data-cost="${cost}" style="min-width:0;flex:1"><b style="font-size:12px">${B.name}</b><small class="muted">${B.desc}</small><small>${IC.sugar}${cost}</small></button>`).join('');
+          `<button class="btn2" data-a="branch" data-b="${'abc'[i]}" ${P_} data-cost="${cost}" style="min-width:0;flex:1"><b style="font-size:12px">${B.name}</b><small class="muted">${B.desc}</small><small>${IC.sugar}${cost}</small></button>`).join('');
       } else body += `<button class="btn2" disabled>MAX</button>`;
       body += `<button class="btn2" data-a="sell">Sell<small>${IC.sugar}${t.spent}</small></button></div>`;
     } else {
@@ -172,7 +176,10 @@ export function startApp(): Game {
     const gift = g.coop
       ? `<button class="btn2 give p1" data-a="gift" data-p="0" data-o="0" data-cost="${RULES.coop.gift}" title="Player 1 gives Sugar to Player 2">Give<small>${RULES.coop.gift} ▸</small></button>`
         + `<button class="btn2 give p2" data-a="gift" data-p="1" data-o="1" data-cost="${RULES.coop.gift}" title="Player 2 gives Sugar to Player 1">Give<small>◂ ${RULES.coop.gift}</small></button>` : '';
-    P.innerHTML = `<div class="top${loadout ? ' loadout' : ''}">${body}</div><div class="row" style="margin-top:6px">${waveBtn}${gift}${forge}</div>`;
+    const H = g.hero ? HEROES[g.hero.id] : null;
+    const hero = H ? `<button id="heroBtn" class="btn2 heroBtn${g.aiming ? ' on' : ''}" data-a="hero" title="${H.name}: ${H.ability.desc}">${H.ability.name}<small id="heroCd"></small></button>` : '';
+    P.innerHTML = `<div class="top${loadout ? ' loadout' : ''}">${body}</div><div class="row" style="margin-top:6px">${hero}${waveBtn}${gift}${forge}</div>`;
+    refreshHero(true);
     lastWaveText = waveBtnText();
     refreshAfford();
   }
@@ -184,8 +191,21 @@ export function startApp(): Game {
     const f = document.getElementById('forgeBtn') as HTMLButtonElement | null;
     if (f) f.disabled = !g.canForge;
   }
+  let lastHero = '';
+  function refreshHero(force = false) {
+    if (!g.hero) return;
+    const txt = g.aiming ? 'aim' : g.hero.ability > 0 ? Math.ceil(g.hero.ability) + 's' : 'ready';
+    if (!force && txt === lastHero) return;
+    lastHero = txt;
+    const b = document.getElementById('heroBtn') as HTMLButtonElement | null;
+    if (!b) return;
+    b.disabled = !g.heroReady;
+    b.classList.toggle('on', g.aiming);
+    document.getElementById('heroCd')!.textContent = txt;
+  }
   let lastWaveText = '';
   function refreshWaveBtn() {
+    refreshHero();
     const txt = waveBtnText();
     if (txt === lastWaveText) return;
     lastWaveText = txt;
@@ -249,7 +269,8 @@ export function startApp(): Game {
       if (!s || 'tower' in s) { toast('Tap a grass pad first'); return; }
       g.build(s.x, s.y, b.dataset.t as TowerId);
     } else if (a === 'up' && t) g.upgrade(t);
-    else if (a === 'branch' && t) g.chooseBranch(t, b.dataset.b as 'a' | 'b');
+    else if (a === 'branch' && t) g.chooseBranch(t, b.dataset.b as 'a' | 'b' | 'c');
+    else if (a === 'hero') { g.aiming = !g.aiming; if (g.aiming) toast('Tap the board: Meteor hits a 3×3 area'); renderPanel(); }
     else if (a === 'sell' && t) g.sell(t);
     updateHud();
   });

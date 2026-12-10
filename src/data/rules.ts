@@ -21,6 +21,15 @@ export const RULES = {
 
   lv2: { dmgMul: 1.6, rateMul: 1.1, rangeAdd: 0.2, costMul: 0.8, genInterval: 2 },
   lv3: { costMul: 1.4 },
+  /** Two more levels after the Lv3 split. auraAdd is added to aura buffs, genAdd to Sugar per tick. */
+  lv4: { costMul: 1.8, dmgMul: 1.3, rangeAdd: 0.2, auraAdd: 0.05, genAdd: 1 },
+  lv5: { costMul: 2.4, dmgMul: 1.3, rangeAdd: 0.2, auraAdd: 0.05, genAdd: 1 },
+  /** Highest level, 0-based (4 = Lv5). */
+  maxLvl: 4,
+  /** Bodyguard: takes this share of damage dealt to runners within the radius (tiles). */
+  bodyguard: { radius: 1, share: 0.5 },
+  /** Shielded: shield worth this share of HP; immune to one element until it breaks. */
+  shieldedFrac: 0.2,
   sellRefund: 1.0,
 
   /** Speed multiplier while slowed (0.6 = 40% slow) and while in mist (0.7 = 30% slow). */

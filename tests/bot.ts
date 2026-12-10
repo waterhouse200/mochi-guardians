@@ -1,3 +1,4 @@
+import { RULES } from '../src/data/rules';
 // A simple scripted player used by acceptance tests: no reflexes, no Lost Puff shielding, branch A only.
 import { COLS, ROWS, type MapId } from '../src/data/maps';
 import { TOWERS, type TowerId } from '../src/data/towers';
@@ -20,7 +21,7 @@ function bestPad(g: Game, range: number): [number, number] | null {
 }
 
 export function botPlay(mapKey: MapId, seed: number, mode: Mode = 'solo'): Game {
-  const g = new Game(mapKey, seed, { mode });
+  const g = new Game(mapKey, seed, { mode, hero: 'momo' });
   let next = 0;
   const spend = () => {
     for (let guard = 0; guard < 50; guard++) {
@@ -34,17 +35,21 @@ export function botPlay(mapKey: MapId, seed: number, mode: Mode = 'solo'): Game 
         }
         next = ORDER.length; // out of pads: upgrades only
       }
-      const up = g.towers.filter((t) => t.lvl < 2).sort((a, b) => a.lvl - b.lvl || upCost(a) - upCost(b))[0];
+      const up = g.towers.filter((t) => t.lvl < RULES.maxLvl).sort((a, b) => a.lvl - b.lvl || upCost(a) - upCost(b))[0];
       if (!up) { if (!g.forge()) return; continue; }
       if (g.gold < upCost(up)) return;
-      if (up.lvl === 0) g.upgrade(up);
-      else g.chooseBranch(up, 'a');
+      if (up.lvl === 1) g.chooseBranch(up, 'a');
+      else g.upgrade(up);
     }
   };
   for (let step = 0; step < 2000000 && !g.over; step++) {
     spend();
     if (g.pendingPerks) g.pickPerk(0);
     if (g.phase === 'build') g.startWave();
+    if (g.heroReady && g.enemies.length >= 4) {
+      const lead = g.enemies.reduce((a, b) => (b.dist > a.dist ? b : a));
+      g.meteor(lead.x, lead.y);
+    }
     g.update(0.05);
   }
   return g;

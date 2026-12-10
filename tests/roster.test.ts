@@ -6,7 +6,7 @@ import { RULES } from '../src/data/rules';
 import { DEFAULT_LOADOUT, LOADOUT, TOWERS, type TowerId } from '../src/data/towers';
 import { challengeWave } from '../src/guardians/challenge';
 import { Game, type EnemyInst } from '../src/guardians/game';
-import { applyAuras, stats, type TowerInst } from '../src/guardians/towers';
+import { applyAuras, canTarget, stats, type TowerInst } from '../src/guardians/towers';
 import { cleanLoadout, newMeta, toggleLoadout } from '../src/meta/meta';
 
 const DT = 0.05;
@@ -211,5 +211,130 @@ describe('bosses', () => {
     g.update(DT); g.update(DT);
     expect(g.enemies.filter((x) => x.type === 'ghost').length).toBe(8);
     expect(g.enemies.filter((x) => x.type === 'ghost').every((x) => x.rw === 0 && x.air)).toBe(true);
+  });
+});
+
+describe('five levels', () => {
+  it('Lv1→2, split at Lv3, then two more levels; costs 0.8/1.4/1.8/2.4 × build', () => {
+    const g = new Game('meadow', 1);
+    g.gold = 99999;
+    const t = g.build(3, 3, 'ichi')!;
+    expect(g.upgrade(t)).toBe(true);
+    expect(g.upgrade(t)).toBe(false); // must pick a path
+    expect(g.chooseBranch(t, 'c')).toBe(false); // Ichi has two paths
+    expect(g.chooseBranch(t, 'a')).toBe(true);
+    const lv3 = stats(t).dmg;
+    expect(g.upgrade(t)).toBe(true);
+    expect(stats(t).dmg).toBeCloseTo(lv3 * 1.3);
+    expect(g.upgrade(t)).toBe(true);
+    expect(t.lvl).toBe(4);
+    expect(stats(t).burn).toBe(0.3);
+    expect(g.upgrade(t)).toBe(false);
+    expect(t.spent).toBe(90 + 72 + 126 + 162 + 216);
+    g.gold = 0; g.sell(t);
+    expect(g.gold).toBe(666);
+  });
+  it('Pip splits three ways: long range, Air only, buff ring', () => {
+    const g = new Game('meadow', 1);
+    g.gold = 99999;
+    const mk = (x: number, y: number, br: 'a' | 'b' | 'c') => { const t = g.build(x, y, 'pip')!; g.upgrade(t); g.chooseBranch(t, br); return t; };
+    const long = mk(3, 3, 'a'), sky = mk(5, 3, 'b'), flag = mk(3, 5, 'c'), near = g.build(3, 6, 'ichi')!;
+    expect(stats(long).range).toBeCloseTo(6);
+    expect(canTarget(sky, { air: true })).toBe(true);
+    expect(canTarget(sky, { air: false })).toBe(false);
+    applyAuras(g.towers);
+    expect(near.buff).toEqual({ d: 0.15, r: 0.15 });
+    expect(flag.buff).toBeNull();
+    g.upgrade(flag); applyAuras(g.towers);
+    expect(near.buff!.d).toBeCloseTo(0.2);
+  });
+});
+
+describe('new Spoiled', () => {
+  it('the Hare cannot be slowed', () => {
+    const { g } = arena(['hare', 'rush'], [[3, 2, 'mimi']]);
+    g.gap = 0.1;
+    let hare = false, rush = false;
+    run(g, 6, () => { for (const e of g.enemies) if (e.slow > 0) { if (e.type === 'hare') hare = true; else rush = true; } });
+    expect(rush).toBe(true);
+    expect(hare).toBe(false);
+  });
+  it('the Ray is immune to Water until its shield breaks', () => {
+    const { g, towers } = arena(['ray'], [[3, 2, 'mimi'], [5, 2, 'goma']]);
+    run(g, 1);
+    const e = g.enemies[0], hit = (t: TowerInst, d: number) => (g as unknown as Priv).hit(e, d, t, { splash: true });
+    e.hp = e.maxHp; e.shield = 28;
+    hit(towers[0], 50);
+    expect(e.hp).toBe(e.maxHp);
+    hit(towers[1], 28);
+    expect(e.hp).toBe(e.maxHp);
+    expect(e.shield).toBe(0);
+    hit(towers[0], 10);
+    expect(e.hp).toBeLessThan(e.maxHp);
+  });
+  it('a Burnt Crust takes half of a nearby runner\'s damage', () => {
+    const { g, towers } = arena(['crust', 'rush'], [[4, 12, 'ichi']]);
+    g.gap = 0.05;
+    run(g, 0.5);
+    const crust = g.enemies.find((e) => e.type === 'crust')!, rush = g.enemies.find((e) => e.type === 'rush')!;
+    rush.x = crust.x; rush.y = crust.y;
+    (g as unknown as Priv).hit(rush, 20, towers[0], { splash: true });
+    expect(rush.maxHp - rush.hp).toBeCloseTo(10);
+    expect(crust.maxHp - crust.hp).toBeCloseTo(10);
+  });
+  it('the Spore heals ground units and the Toad shields the unit ahead', () => {
+    const a = arena(['rockcake', 'spore']);
+    a.g.gap = 0.05;
+    run(a.g, 0.5);
+    const rock = a.g.enemies.find((e) => e.type === 'rockcake')!, spore = a.g.enemies.find((e) => e.type === 'spore')!;
+    rock.hp = 100; spore.x = rock.x; spore.y = rock.y;
+    a.g.update(DT);
+    expect(rock.hp).toBeGreaterThan(100);
+    const b = arena(['dumpling', 'toad']);
+    b.g.gap = 1;
+    run(b.g, 5);
+    expect(b.g.enemies.find((e) => e.type === 'dumpling')!.shield).toBe(50);
+  });
+  it('Challenge pairs a Crust with runners and keeps every wave to two types', () => {
+    for (let n = 1; n <= 200; n++) {
+      const w = challengeWave(n);
+      expect(w.length).toBeLessThanOrEqual(2);
+      if (w[0][0] === 'crust' && n % 10 !== 4 && n % 10 !== 5) expect(ENEMIES[w[1][0]].runner, 'wave ' + n).toBe(true);
+    }
+  });
+});
+
+describe('Chef Momo', () => {
+  it('shoots the lead enemy anywhere on the map and crits are Neutral', () => {
+    const g = new Game('meadow', 3, { hero: 'momo' });
+    g.startWave();
+    g.queue = [{ type: 'rockcake', lane: 0 }];
+    run(g, 4);
+    expect(g.enemies[0].hp).toBeLessThan(g.enemies[0].maxHp);
+  });
+  it('Meteor burns a 3×3 area, Air and Land, then recharges for 45 s only while a wave runs', () => {
+    const g = new Game('meadow', 3, { hero: 'momo' });
+    g.startWave();
+    g.queue = [{ type: 'dumpling', lane: 0 }, { type: 'bat', lane: 0 }, { type: 'dumpling', lane: 0 }];
+    g.gap = 0.1;
+    run(g, 0.5);
+    const [d1, bat, far] = g.enemies;
+    far.x = d1.x + 3; far.hp = far.maxHp;
+    const farHp = far.hp, d1Hp = d1.hp, batHp = bat.hp;
+    expect(g.meteor(d1.x, d1.y)).toBe(true);
+    expect(d1.hp).toBeLessThan(d1Hp);
+    expect(bat.hp).toBeLessThan(batHp);
+    expect(far.hp).toBe(farHp);
+    expect(g.hero!.ability).toBe(45);
+    expect(g.meteor(d1.x, d1.y)).toBe(false);
+    g.enemies = []; g.queue = [];
+    run(g, 1);
+    const left = g.hero!.ability;
+    expect(g.phase).toBe('build');
+    run(g, 2);
+    expect(g.hero!.ability).toBe(left);
+  });
+  it('runs without a hero unless one is picked', () => {
+    expect(new Game('meadow', 1).hero).toBeNull();
   });
 });
