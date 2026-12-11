@@ -1,3 +1,4 @@
+import { RULES } from '../data/rules';
 import { makeRng, type Rng } from '../core/rng';
 import { CHALLENGE, PERKS, type PerkDef } from '../data/challenge';
 import { ENEMIES, type EnemyId } from '../data/enemies';
@@ -59,6 +60,8 @@ export function rollPerks(rng: Rng, allow: (p: PerkDef) => boolean = () => true)
   return rng.shuffle(PERKS.filter(allow)).slice(0, C.perkChoices);
 }
 
-export function forgeCost(level: number): number {
-  return Math.round(C.forge.base * Math.pow(C.forge.growth, level));
+/** Price of Forge level `level + 1` when the first level costs `start`. */
+export function forgeCost(level: number, start: number = C.forge.start): number {
+  const F = RULES.forge;
+  return Math.floor((start * Math.pow(F.growth, level)) / F.roundTo) * F.roundTo;
 }

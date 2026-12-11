@@ -51,8 +51,14 @@ export const RULES = {
   poisonDuration: 3,
   /** Guardians picked per level (BRIEF §3.1). */
   loadoutSize: 6,
-  /** Co-op: each player starts with this share of the map's Sugar; gift = Sugar sent per tap. */
-  coop: { startShare: 0.6, gift: 25 },
+  /** Co-op: each player starts with this share of the map's Sugar. */
+  coop: { startShare: 0.6 },
+  /**
+   * Sugar Forge (owner's ladder, 2026-12-11). `bonus[n-1]` is the total damage bonus at level n. Each level costs
+   * `growth` times the one before, rounded down to `roundTo`; the first price is per mode. In co-op each player
+   * has their own Forge: own Sugar, own guardians.
+   */
+  forge: { bonus: [0.01, 0.02, 0.03, 0.04, 0.06, 0.08, 0.11, 0.14, 0.17, 0.2], growth: 1.75, roundTo: 50 },
   /** Extra-target search radius around the primary target, by target count. */
   multiRadius: { 2: 1.2, 3: 0.7 } as Record<number, number>,
 

@@ -197,14 +197,15 @@ export function startApp(): Game {
       body += `<div class="hint">${s ? pick : (g.coop ? (g.map.def.coop?.split === 'rows' ? 'Tap a pad on your side of the middle lane' : 'Tap a pad on your side, or the shared centre') : 'Tap a pad to build · tap a guardian to upgrade') + perks}</div>`;
     }
     const waveBtn = `<button id="waveBtn" ${g.phase === 'build' && !g.pendingPerks ? 'data-a="next"' : 'disabled'}>${waveBtnText()}</button>`;
-    const fNow = Math.round(g.forgeStep * g.forgeLvl * 100), fStep = Math.round(g.forgeStep * 100);
-    const forge = !g.hasForge ? ''
-      : g.forgeMaxed ? `<button id="forgeBtn" class="btn2" disabled><b>${IC.forge} Forge</b><small>all damage +${fNow}%</small><small>MAX</small></button>`
-        : `<button id="forgeBtn" class="btn2" data-a="forge"><b>${IC.forge} Forge${g.forgeLvl ? ' Lv ' + g.forgeLvl : ''}</b><small class="fx">all damage +${fStep}%</small><small>${IC.sugar}${g.forgeCost}</small></button>`;
+    const pc = (v: number) => Math.round(v * 100);
+    const forgeBtn = (o: 0 | 1) => {
+      const who = g.coop ? `P${o + 1} ` : '', cls = `btn2 forgeBtn${g.coop ? ' p' + (o + 1) : ''}`, lv = g.forgeLvls[o];
+      return g.forgeMaxedFor(o) ? `<button class="${cls}" data-forge="${o}" disabled><b>${IC.forge} ${who}Forge</b><small>${g.coop ? 'your' : 'all'} damage +${pc(g.forgeBonus(o))}%</small><small>MAX</small></button>`
+        : `<button class="${cls}" data-forge="${o}" data-a="forge" data-p="${o}"><b>${IC.forge} ${who}Forge${lv ? ' Lv ' + lv : ''}</b><small class="fx">${g.coop ? 'your' : 'all'} damage +${pc(g.forgeNext(o))}%</small><small>${IC.sugar}${g.forgeCostFor(o)}</small></button>`;
+    };
+    const forge = !g.hasForge ? '' : g.coop ? forgeBtn(0) + forgeBtn(1) : forgeBtn(0);
     const loadout = !(s && 'tower' in s);
-    const gift = g.coop
-      ? `<button class="btn2 give p1" data-a="gift" data-p="0" data-o="0" data-cost="${RULES.coop.gift}" title="Player 1 gives Sugar to Player 2"><b>P1 ▸ P2</b><small>give ${RULES.coop.gift}</small></button>`
-        + `<button class="btn2 give p2" data-a="gift" data-p="1" data-o="1" data-cost="${RULES.coop.gift}" title="Player 2 gives Sugar to Player 1"><b>P2 ▸ P1</b><small>give ${RULES.coop.gift}</small></button>` : '';
+    const gift = '';
     const H = g.hero ? HEROES[g.hero.id] : null;
     const hero = H ? `<button id="heroBtn" class="btn2 heroBtn${g.aiming ? ' on' : ''}" data-a="hero" title="${H.name}: ${H.ability.desc}">${H.ability.name}<small id="heroCd"></small></button>` : '';
     P.innerHTML = `<div class="top${loadout ? ' loadout' : ''}">${body}</div><div class="row" style="margin-top:6px">${hero}${waveBtn}${gift}${forge}</div>`;
@@ -218,14 +219,14 @@ export function startApp(): Game {
       const o = b.dataset.o, c = +b.dataset.cost!;
       b.disabled = o === 'any' ? Math.max(g.gold, g.gold2) < c : !g.canPay(+(o ?? 0) as Owner, c);
     });
-    const f = document.getElementById('forgeBtn') as HTMLButtonElement | null;
-    if (f) {
-      f.disabled = !g.canForge;
+    const maxed = g.towers.length >= 6 && g.towers.every((t) => t.lvl >= RULES.maxLvl);
+    document.querySelectorAll<HTMLButtonElement>('#panel [data-forge]').forEach((f) => {
+      const o = +f.dataset.forge! as 0 | 1, can = g.canForgeFor(o);
+      f.disabled = !can;
       // Everything built is at top level: the Forge is where Sugar goes now, so make it stand out and say so once.
-      const maxed = g.towers.length >= 6 && g.towers.every((t) => t.lvl >= RULES.maxLvl);
-      f.classList.toggle('hot', maxed && g.canForge);
-      if (maxed && g.canForge && !forgeTip) { forgeTip = true; toast(`All guardians are at top level. Spend Sugar at the Forge: +${Math.round(g.forgeStep * 100)}% damage for everyone, each time.`); }
-    }
+      f.classList.toggle('hot', maxed && can);
+      if (maxed && can && !forgeTip) { forgeTip = true; toast(`All guardians are at top level. Spend Sugar at the Forge: ${g.coop ? 'your' : 'all'} damage goes to +${Math.round(g.forgeNext(o) * 100)}%.`); }
+    });
   }
   let lastHero = '';
   function refreshHero(force = false) {
@@ -311,9 +312,8 @@ export function startApp(): Game {
     if (!b || b.disabled) return;
     const a = b.dataset.a, s = g.sel, t = s && 'tower' in s ? s.tower : null;
     if (a === 'next') g.startWave();
-    else if (a === 'forge') g.forge();
+    else if (a === 'forge') g.forge(+(b.dataset.p ?? 0) as 0 | 1);
     else if (a === 'clear') { const c = g.sel; if (c && 'x' in c && !g.clearTile(c.x, c.y)) toast('Not enough Sugar'); }
-    else if (a === 'gift') g.gift(+b.dataset.p! as 0 | 1);
     else if (a === 'build') {
       if (!s || 'tower' in s) { toast('Tap a grass pad first'); return; }
       g.build(s.x, s.y, b.dataset.t as TowerId);

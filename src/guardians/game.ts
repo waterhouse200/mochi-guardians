@@ -110,7 +110,9 @@ export class Game {
   noWait = false;
   mods: Mods = freshMods();
   /** Sugar Forge level (Challenge only). */
-  forgeLvl = 0;
+  /** Forge level per player; solo uses the first. */
+  forgeLvls: [number, number] = [0, 0];
+  get forgeLvl(): number { return this.forgeLvls[0]; }
   /** Perk choices waiting for the player; the next wave cannot start until one is picked. */
   pendingPerks: PerkDef[] | null = null;
   perksTaken: PerkDef[] = [];
@@ -186,7 +188,7 @@ export class Game {
     this.spawned = {};
     this.spawnT = 0; this.hpMul = 1; this.gap = 0.8; this.sel = null; this.speed = 1;
     this.over = false; this.won = false; this.stars = 0; this.bubbleCd = 0; this.heavy = 0;
-    this.mods = freshMods(); this.forgeLvl = 0; this.pendingPerks = null; this.perksTaken = [];
+    this.mods = freshMods(); this.forgeLvls = [0, 0]; this.pendingPerks = null; this.perksTaken = [];
     this.kills = 0; this.used = new Set(); this.shake = 0;
     const ex = this.map.exits[0];
     this.hero = this.heroId ? { id: this.heroId, x: ex[0] + 0.5, y: ex[1] + 0.1, cd: 0, ability: 0, squash: 0 } : null;
@@ -210,7 +212,7 @@ export class Game {
   /** Tower stats with every bonus applied: aura, meta rank, character stars, perks, forge. */
   statsOf(t: TowerInst): Stats {
     const s = stats(t), el = TOWERS[t.type].el, cb = this.meta.char[t.type] ?? 0, m = this.mods;
-    const f = (1 + RULES.rankDmg * this.meta.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + this.forgeStep * this.forgeLvl);
+    const f = (1 + RULES.rankDmg * this.meta.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + this.forgeBonus(t.owner === 1 ? 1 : 0));
     s.dmg *= f; s.poison *= f;
     s.rate *= 1 + m.rate;
     s.range += m.range;
@@ -272,38 +274,41 @@ export class Game {
     else this.earn(n);
   }
 
-  /** Co-op: hand some Sugar to your partner. */
-  gift(from: 0 | 1): boolean {
-    if (!this.coop || this.over || !this.pay(from, RULES.coop.gift)) return false;
-    this.earnTo(from ? 0 : 1, RULES.coop.gift);
-    this.onChange();
-    return true;
-  }
-
-  /** In co-op the Forge is paid half each. */
-  get canForge(): boolean {
-    if (!this.hasForge || this.over || this.forgeMaxed) return false;
-    const c = this.forgeCost;
-    return this.canPay(2, c);
-  }
-
-  /** The Challenge has an endless Forge; a solo stage has a ten-level one with its own prices. Co-op Level 1 has none. */
+  /** The Challenge and solo stages have a Forge; co-op Level 1 has none. In co-op each player has their own. */
   get hasForge(): boolean {
     return this.mode === 'challenge' || !this.coop;
   }
 
-  get forgeMaxed(): boolean {
-    return this.mode !== 'challenge' && this.forgeLvl >= STAGES.forge.costs.length;
+  private get forgeDef(): { start: number; levels: number } {
+    return this.mode === 'challenge' ? CHALLENGE.forge : STAGES.forge;
   }
 
-  /** Damage added by each Forge level in this mode. */
-  get forgeStep(): number {
-    return this.mode === 'challenge' ? CHALLENGE.forge.dmg : STAGES.forge.dmg;
+  /** Total damage bonus this player's Forge gives their guardians. */
+  forgeBonus(o: 0 | 1 = 0): number {
+    const n = this.forgeLvls[this.coop ? o : 0];
+    return n ? RULES.forge.bonus[n - 1] : 0;
   }
 
-  get forgeCost(): number {
-    return this.mode === 'challenge' ? forgeCost(this.forgeLvl) : STAGES.forge.costs[this.forgeLvl] ?? 0;
+  /** What the bonus would be after this player's next Forge level. */
+  forgeNext(o: 0 | 1 = 0): number {
+    return RULES.forge.bonus[Math.min(this.forgeLvls[o], RULES.forge.bonus.length - 1)];
   }
+
+  forgeMaxedFor(o: 0 | 1 = 0): boolean {
+    return this.forgeLvls[o] >= Math.min(this.forgeDef.levels, RULES.forge.bonus.length);
+  }
+
+  forgeCostFor(o: 0 | 1 = 0): number {
+    return forgeCost(this.forgeLvls[o], this.forgeDef.start);
+  }
+
+  canForgeFor(o: 0 | 1 = 0): boolean {
+    return this.hasForge && !this.over && !this.forgeMaxedFor(o) && this.canPay(o, this.forgeCostFor(o));
+  }
+
+  get forgeMaxed(): boolean { return this.forgeMaxedFor(0); }
+  get forgeCost(): number { return this.forgeCostFor(0); }
+  get canForge(): boolean { return this.canForgeFor(0); }
 
   /** Sugar to clear the tree or rock on this tile, or 0 if it cannot be cleared. Solo only. */
   clearCost(x: number, y: number): number {
@@ -322,13 +327,12 @@ export class Game {
     return true;
   }
 
-  /** Sugar Forge: the late-game Sugar sink. More damage for every guardian, for this run. */
-  forge(): boolean {
-    if (!this.canForge) return false;
-    const c = this.forgeCost, half = this.coop ? Math.floor(c / 2) : 0;
-    this.gold -= c - half; this.gold2 -= half;
-    this.forgeLvl++;
-    this.addFloat(COLS / 2, ROWS / 2, 'Forge +' + Math.round(this.forgeStep * this.forgeLvl * 100) + '% damage', '#ffd27a', 1.2, true);
+  /** Sugar Forge: the late-game Sugar sink. More damage for this player's guardians, for this run. */
+  forge(o: 0 | 1 = 0): boolean {
+    if (!this.coop) o = 0;
+    if (!this.canForgeFor(o) || !this.pay(o, this.forgeCostFor(o))) return false;
+    this.forgeLvls[o]++;
+    this.addFloat(COLS / 2, ROWS / 2, (this.coop ? `P${o + 1} ` : '') + 'Forge +' + Math.round(this.forgeBonus(o) * 100) + '% damage', '#ffd27a', 1.2, true);
     this.onChange();
     return true;
   }
@@ -746,7 +750,7 @@ export class Game {
   }
 
   private heroDmg(el: Element, base: number): number {
-    return base * (1 + RULES.rankDmg * (this.meta.heroRank ?? this.meta.rank)) * (1 + this.mods.dmg + this.mods.el[el]) * (1 + this.forgeStep * this.forgeLvl);
+    return base * (1 + RULES.rankDmg * (this.meta.heroRank ?? this.meta.rank)) * (1 + this.mods.dmg + this.mods.el[el]) * (1 + Math.max(this.forgeBonus(0), this.forgeBonus(1)));
   }
 
   get heroReady(): boolean {

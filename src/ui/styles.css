@@ -193,12 +193,12 @@ button.xl{width:100%;padding:13px;font-size:17px;border-radius:14px;margin-top:1
 #panel .info{flex:1;display:flex;flex-direction:column;gap:2px;padding:6px 8px;min-width:0;text-align:left}
 #panel .info b{font-size:13px}#panel .info small{font-size:11px;color:var(--muted);line-height:1.25}
 #panel small .ic{width:12px;height:12px}
-#forgeBtn{flex:none;min-width:104px;border-color:#8a6a1a;gap:1px}
-#forgeBtn b{font-size:12.5px;display:flex;align-items:center;gap:4px;color:#ffd27a}
-#forgeBtn .ic{width:15px;height:15px}
-#forgeBtn small.fx{color:var(--text,#f3eee4);font-size:10px}
-#forgeBtn:disabled b{color:inherit}
-#forgeBtn.hot{border-color:#ffd27a;box-shadow:0 0 0 2px rgba(255,210,122,.35),0 0 16px rgba(255,180,71,.55);animation:forgeHot 1.1s ease-in-out infinite}
+.forgeBtn{flex:none;min-width:104px;border-color:#8a6a1a;gap:1px}
+.forgeBtn b{font-size:12.5px;display:flex;align-items:center;gap:4px;color:#ffd27a}
+.forgeBtn .ic{width:15px;height:15px}
+.forgeBtn small.fx{color:var(--text,#f3eee4);font-size:10px}
+.forgeBtn:disabled b{color:inherit}
+.forgeBtn.hot{border-color:#ffd27a;box-shadow:0 0 0 2px rgba(255,210,122,.35),0 0 16px rgba(255,180,71,.55);animation:forgeHot 1.1s ease-in-out infinite}
 @keyframes forgeHot{50%{transform:scale(1.05);box-shadow:0 0 0 3px rgba(255,210,122,.6),0 0 22px rgba(255,180,71,.85)}}
 .portrait{position:static!important;display:block}
 .chestCard .grow b,.chestCard .grow small{display:block}
@@ -748,4 +748,7 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 .give b{font-size:12px;white-space:nowrap}.give small{font-size:10.5px}
 .give{min-width:58px;padding-left:4px;padding-right:4px}
 #panel #waveBtn{min-width:0;white-space:normal;line-height:1.1;overflow:hidden}
-@media (max-width:430px){#panel .row:has(.give){gap:5px}#panel .row:has(.give) #waveBtn{font-size:14px;padding-left:6px;padding-right:6px}#panel .row:has(.give) #forgeBtn{min-width:0;padding-left:5px;padding-right:5px}#panel .row:has(.give) .heroBtn{flex:none}}
+@media (max-width:430px){#panel .row:has(.give){gap:5px}#panel .row:has(.give) #waveBtn{font-size:14px;padding-left:6px;padding-right:6px}#panel .row:has(.give) .forgeBtn{min-width:0;padding-left:5px;padding-right:5px}#panel .row:has(.give) .heroBtn{flex:none}}
+
+.forgeBtn.p1{border-color:var(--p1)}.forgeBtn.p2{border-color:var(--p2)}
+@media (max-width:430px){#panel .row:has(.forgeBtn.p1){gap:5px}#panel .row:has(.forgeBtn.p1) #waveBtn{font-size:14px;padding-left:6px;padding-right:6px}#panel .row:has(.forgeBtn.p1) .forgeBtn{min-width:0;flex:1 1 0;padding-left:3px;padding-right:3px}#panel .row:has(.forgeBtn.p1) .forgeBtn b{font-size:12px;white-space:nowrap}#panel .row:has(.forgeBtn.p1) .heroBtn{flex:none}}

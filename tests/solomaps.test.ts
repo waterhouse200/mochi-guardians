@@ -92,17 +92,16 @@ describe('no wait option', () => {
 });
 
 describe('stage Sugar Forge and clearing', () => {
-  it('a solo stage has a ten-level Forge at the listed prices, +1% each', () => {
+  it('a solo stage has a five-level Forge: 300 Sugar, x1.75 a level, +1/2/3/4/6% damage in total', () => {
     const g = new Game('meadow', 1);
     expect(g.hasForge).toBe(true);
-    g.gold = 999;
+    g.gold = 299;
     expect(g.forge()).toBe(false);
     const dmg0 = (() => { g.gold = 5000; const t = g.build(3, 2, 'pip')!; return () => g.statsOf(t).dmg; })();
-    const base = dmg0();
-    let paid = 0;
-    for (const c of STAGES.forge.costs) { g.gold = c; expect(g.forgeCost).toBe(c); expect(g.forge()).toBe(true); expect(g.gold).toBe(0); paid += c; }
-    expect(paid).toBe(81500);
-    expect(dmg0() / base).toBeCloseTo(1.1);
+    const base = dmg0(), costs: number[] = [], total: number[] = [];
+    for (let i = 0; i < STAGES.forge.levels; i++) { const c = g.forgeCost; costs.push(c); g.gold = c; expect(g.forge()).toBe(true); expect(g.gold).toBe(0); total.push(Math.round((dmg0() / base - 1) * 100)); }
+    expect(costs).toEqual([300, 500, 900, 1600, 2800]);
+    expect(total).toEqual([1, 2, 3, 4, 6]);
     g.gold = 99999;
     expect(g.forgeMaxed).toBe(true);
     expect(g.forge()).toBe(false);

@@ -476,3 +476,16 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 - **Logo mochi:** tap it and it jumps and laughs, and the whole team jumps.
 - **Special Tokens ×10 (owner direction):** packs 100 / 300 / 800; every price ×10 (Daily Surprise 30, team fragments 80, one mochi's fragments 30, 10 energy for 20, a level = Star Candy ÷ 2.5).
 - **Graded prices (my numbers, first pass):** special mochi Saku 400, Kina 600 (area stun and push-back is the stronger kit); looks Sakura 100, Stargazer 150, Snow Day 200.
+
+## 2026-12-11 — Sugar gifting removed; Forge is per player on a new ladder
+
+**Why:** owner direction after a co-op session: "remove the passing of sugar"; the Forge "should be on individual not both"; new damage ladder and prices.
+
+- **Gifting removed** from co-op (buttons, `gift()`, `RULES.coop.gift`).
+- **Forge ladder (`RULES.forge`, owner's numbers):** total damage bonus by level 1/2/3/4/6/8/11/14/17/20%. Each level costs 1.75× the one before, rounded down to 50.
+  - Stages start at 300: 300, 500, 900, 1600, 2800.
+  - Challenge starts at 1000: 1000, 1750, 3050, 5350, 9350, 16400, 28700, 50250, 87950, 153900.
+- **Levels allowed (my reading of "max 5 times" next to a ten-step ladder):** 5 in a stage (`STAGES.forge.levels`, tops out at +6%), 10 in the Challenge (`CHALLENGE.forge.levels`, +20%). One number each if the owner meant otherwise.
+- **Co-op:** each player has their own Forge, paid from their own Sugar, boosting only their own guardians. The shared hero uses the higher of the two.
+- Replaces the Challenge's old endless +5%-a-level Forge (150 Sugar, ×1.22) and the stage's ten +1% levels (1,000–20,000). The Challenge is harder for it: +20% damage now costs 277,700 Sugar in total, where four old levels gave that for about 830.
+- Scripted player, Challenge on Meadow, Easy: 45 / 44 / 45 waves with no Forge level bought (it only forges once every guardian is maxed).

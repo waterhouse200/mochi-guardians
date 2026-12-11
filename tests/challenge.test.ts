@@ -90,17 +90,21 @@ describe('perks and forge', () => {
     g.pickPerk(0);
     expect(g.jars).toBe(20);
   });
-  it('forge costs Sugar, grows in price and adds 5% damage per level', () => {
+  it('forge costs Sugar, grows 1.75x a level from 1,000 and follows the damage ladder to +20% at level 10', () => {
     const g = new Game('meadow', 1, { mode: 'challenge' });
-    g.gold = 1000;
+    g.gold = 1000 + TOWERS.pip.cost;
     const t = g.build(3, 3, 'pip')!;
     const before = g.gold, base = g.statsOf(t).dmg;
     expect(g.forge()).toBe(true);
     expect(g.gold).toBe(before - forgeCost(0));
-    expect(g.statsOf(t).dmg).toBeCloseTo(base * 1.05);
-    expect(forgeCost(1)).toBeGreaterThan(forgeCost(0));
+    expect(g.statsOf(t).dmg).toBeCloseTo(base * 1.01);
+    expect(Array.from({ length: 10 }, (_, i) => forgeCost(i))).toEqual([1000, 1750, 3050, 5350, 9350, 16400, 28700, 50250, 87950, 153900]);
+    g.gold = 1e9;
+    for (let i = 1; i < 10; i++) expect(g.forge()).toBe(true);
+    expect(g.statsOf(t).dmg).toBeCloseTo(base * 1.2);
+    expect(g.forge()).toBe(false);
     const solo = new Game('meadow', 1);
-    solo.gold = 999; // a solo stage has its own Forge, from 1,000 Sugar
+    solo.gold = 299; // a solo stage has its own Forge, from 300 Sugar
     expect(solo.forge()).toBe(false);
   });
   it('meta rank and character stars raise damage', () => {

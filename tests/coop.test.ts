@@ -104,21 +104,18 @@ describe('co-op rules', () => {
     expect(g.gold).toBe(a);
     expect(g.gold2).toBeGreaterThan(b);
   });
-  it('gifting moves 25 Sugar and needs the Sugar', () => {
-    const g = coop();
-    g.gold = 30; g.gold2 = 0;
-    expect(g.gift(1)).toBe(false);
-    expect(g.gift(0)).toBe(true);
-    expect([g.gold, g.gold2]).toEqual([5, 25]);
-    expect(new Game('meadow', 1).gift(0)).toBe(false);
-  });
-  it('the Forge is paid half each', () => {
-    const g = coop('challenge'), c = g.forgeCost;
-    g.gold = c; g.gold2 = 0;
-    expect(g.forge()).toBe(false);
-    g.gold = g.gold2 = c;
-    expect(g.forge()).toBe(true);
-    expect(g.gold + g.gold2).toBe(c);
+  it('each player has their own Forge: own Sugar, own guardians only', () => {
+    const g = coop('challenge'), c = g.forgeCostFor(0);
+    g.gold = g.gold2 = 5000;
+    const a = g.build(3, 2, 'pip')!, b = g.build(3, 10, 'pip')!;
+    const da = g.statsOf(a).dmg, db = g.statsOf(b).dmg;
+    g.gold = 0; g.gold2 = c;
+    expect(g.forge(0)).toBe(false); // Player 1 cannot spend Player 2's Sugar
+    expect(g.forge(1)).toBe(true);
+    expect([g.gold, g.gold2]).toEqual([0, 0]);
+    expect(g.forgeLvls).toEqual([0, 1]);
+    expect(g.statsOf(a).dmg).toBeCloseTo(da);
+    expect(g.statsOf(b).dmg).toBeCloseTo(db * 1.01);
   });
   it('outside co-op there is one purse and no zones', () => {
     const g = new Game('twin', 1);
