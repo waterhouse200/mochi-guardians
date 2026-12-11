@@ -489,3 +489,7 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 - **Co-op:** each player has their own Forge, paid from their own Sugar, boosting only their own guardians. The shared hero uses the higher of the two.
 - Replaces the Challenge's old endless +5%-a-level Forge (150 Sugar, ×1.22) and the stage's ten +1% levels (1,000–20,000). The Challenge is harder for it: +20% damage now costs 277,700 Sugar in total, where four old levels gave that for about 830.
 - Scripted player, Challenge on Meadow, Easy: 45 / 44 / 45 waves with no Forge level bought (it only forges once every guardian is maxed).
+
+## 2026-12-11 — Stage Forge: 7 levels
+
+**Why:** owner playtest: "7 for solo. seems like enough sugar for that." `STAGES.forge.levels` 5 → 7: prices 300, 500, 900, 1600, 2800, 4900, 8600 (19,600 in all), topping out at +11% damage.

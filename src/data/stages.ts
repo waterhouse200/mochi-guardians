@@ -65,7 +65,7 @@ export const STAGES = {
    * guardian and the hero, for this stage only. costs[i] = Sugar for level i+1.
    */
   /** Sugar Forge in a stage: first price and how many levels can be bought (ladder in RULES.forge). */
-  forge: { start: 300, levels: 5 },
+  forge: { start: 300, levels: 7 },
   /** Sugar to clear one tree or rock and build there. Solo only. */
   clearCost: 2000,
   escortShare: 0.45,
