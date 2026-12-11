@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Google's ads SDK schedules work with WorkManager, which opens a Room database at launch through generated
+# classes that R8 cannot see are used. Without these lines the release build crashes on start.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class androidx.work.** { *; }
