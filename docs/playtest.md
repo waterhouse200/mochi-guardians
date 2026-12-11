@@ -298,3 +298,16 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 **Changed:** `STAGES.mazes` is now `SOLO_MAPS` (Meadow, Canyon, Ribbon Road, Honey Hook, in rotation). Twin Bridges and Crossroads are co-op only (Crossroads is currently in no mode). No stage numbers changed.
 
 **Checked (bot, seed 11, Easy, levels paid for by stage rewards only):** all 100 stages clear. Stars are 3 on most of stages 1–22, mostly 2 after that, with 1 star on seven stages from stage 55 on; the bot ends at Lv 7–8. That is close to the curve on the old mazes. Stars and best scores already saved for a stage number are kept even where that stage's maze changed. Not hand-played.
+
+## 2026-12-11 — Hard and Hell re-checked on the one-lane mazes
+
+**Why:** owner asked for Hard and Hell to be re-run after the journey moved to the one-lane mazes.
+
+**How (bot, seeds 11 and 22):** one continuous save. The bot plays Easy 1–100, then Hard 1–100, then Hell 1–100, buying levels only with stage first-clear Star Candy (×1.5 on Hard, ×2 on Hell) spread over six mochi. Star upgrades from fragments are not counted, and the bot ignores elements.
+
+**Result**
+- Easy: 100 of 100 on both seeds. Bot ends at Lv 7–8.
+- Hard: 98 and 99 of 100. Lost stage 50 and stage 98 (seed 11), stage 98 (seed 22). Bot reaches Lv 10 on most of the line-up by about stage 80.
+- Hell: 89 and 91 of 100, all at Lv 10. Nothing lost before stage 42. Losses: 42, 50, 54, 62, 70, 74, 78, 86, 98, 99. Every one except stage 99 is a Canyon stage (10 fixed pads). Stars on Hell are mostly 1–2.
+
+**Changed:** nothing. Hard is nearly all clearable by a bot that ignores elements, and Hell is the end-game tier where a player is expected to use counters and star upgrades. If Hell on Canyon proves a wall in hand play, the lever is Canyon's starting Sugar or pad count, not the tier HP.
