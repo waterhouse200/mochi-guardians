@@ -37,7 +37,7 @@ const pct = (v: number) => Math.round(v * 100) + '%';
 export function waveChips(pv: WavePreview): string {
   return pv.entries.map((e) => {
     const b = ENEMIES[e.id];
-    if (e.cute) return `<span class="chip" style="--c:${b.color}"><i>♥</i><b>${b.name}</b><small>×${e.count}</small></span>`;
+    if (e.cute) return `<span class="chip bonus" style="--c:${b.color}"><i>♥</i><b>${b.rw ? 'Bonus: ' : ''}${b.name}</b><small>${b.rw ? `+${b.rw} Sugar` : b.homeGold ? `+${b.homeGold} if it gets home` : '×' + e.count}</small></span>`;
     return `<span class="chip" style="--c:${EL_COLOR[e.el]}"><i>${GLYPH[e.el]}</i><b>${e.boss ? 'Boss' : e.el[0].toUpperCase() + e.el.slice(1)}</b>`
       + `<em class="${e.air ? 'air' : 'land'}">${e.air ? IC.air + 'Air' : IC.land + 'Land'}</em><small>×${e.count}</small></span>`;
   }).join('');
@@ -94,7 +94,7 @@ export function createMenu(d: MenuDeps) {
     const cur = curStage(), stars = stageStars(s, n, s.tier), open = tierOpen(s, n, s.tier);
     const cls = stars !== undefined ? 'done' : open ? 'cur' : 'lock';
     return `<button class="step ${cls}${n === cur ? ' here' : ''}" data-act="stage" data-n="${n}" ${open ? '' : 'disabled'}>
-      <b>${open ? n : IC.lock}</b>${stars !== undefined ? `<small>${'★'.repeat(stars)}</small>` : n % STAGES.perWorld === 0 ? '<small>Boss</small>' : ''}</button>`;
+      <b>${open ? n : IC.lock}</b>${stars !== undefined ? `<small class="st">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></small>` : n % STAGES.perWorld === 0 ? '<small class="bossTag">Boss</small>' : ''}</button>`;
   }
 
   /** Home: the team playing in the current world, menus down both sides, and the journey in the middle. */
@@ -105,7 +105,7 @@ export function createMenu(d: MenuDeps) {
     const from = Math.max(1, Math.min(STAGES.count - 4, cur - 2));
     return `
       <div class="scene" data-act="hop" style="--s1:${th.sky[0]};--s2:${th.sky[1]};--g1:${th.grass[1]};--g2:${th.rim[0]}">
-        <i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="hill h1"></i><i class="hill h2"></i>
+        <i class="sun"></i>${[1, 2, 3, 4, 5, 6].map((i) => `<i class="spark k${i}"></i>`).join('')}<i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="hill h1"></i><i class="hill h2"></i>
         <div class="rail left">
           ${railBtn('mochi', 'Mochi', IC.mochi, upgradable() > 0)}
           ${railBtn('upgrades', 'Upgrades', IC.up, (rankCost(s) ?? Infinity) <= s.candy)}
@@ -179,7 +179,12 @@ export function createMenu(d: MenuDeps) {
   function mochi(): string {
     const k = selChar, b = TOWERS[k], need = fragNeed(s, k), have = s.frags[k], stars = s.stars[k] + 1, can = need !== null && have >= need;
     const inTeam = s.loadout.includes(k);
+    const slots = Array.from({ length: RULES.loadoutSize }, (_, i) => s.loadout[i]);
     return `
+      <div class="lineup"><div class="row between"><b>Your line-up</b><small>${s.loadout.length}/${RULES.loadoutSize} · tap one to view, upgrade or swap</small></div>
+        <div class="slots">${slots.map((id) => id
+          ? `<button class="lslot ${id === k ? 'on' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[TOWERS[id].el]}">${portraitHtml(id, 40)}<small>${'★'.repeat(s.stars[id] + 1)}</small></button>`
+          : '<span class="lslot empty">+</span>').join('')}</div></div>
       <div class="stage" style="--e:${EL_COLOR[b.el]}">
         <div class="stagePic">${portraitHtml(k, 104)}</div>
         <div class="stageInfo">
@@ -196,7 +201,7 @@ export function createMenu(d: MenuDeps) {
           ${need === null ? '' : can
             ? `<button class="chunky wide primary" data-act="star" data-id="${k}">Upgrade to ${stars + 1}★</button>`
             : `<small class="muted">Collect ${need - have} more fragment${need - have === 1 ? '' : 's'} to upgrade ${b.name} to ${stars + 1}★.</small>`}
-          <button class="chunky wide ${inTeam ? 'onTeam' : ''}" data-act="team" data-id="${k}">${inTeam ? IC.check + ' On your team: tap to take out' : 'Add to your team'}</button>
+          <button class="chunky wide ${inTeam ? 'onTeam' : ''}" data-act="team" data-id="${k}">${inTeam ? IC.check + ' In your line-up: tap to take out' : s.loadout.length >= RULES.loadoutSize ? 'Line-up full: take one out first' : '+ Add to your line-up'}</button>
         </div>
       </div>
       <div class="row between secHead"><b>All guardians</b><small class="muted">Team ${s.loadout.length}/${RULES.loadoutSize}</small></div>
@@ -291,7 +296,7 @@ export function createMenu(d: MenuDeps) {
     // One top bar: the game's name on Home, a Home button and the page name everywhere else.
     const HEAD: Record<Exclude<Tab, 'home'>, [string, string]> = { mochi: ['Your Mochi', IC.mochi], upgrades: ['Upgrades', IC.up], chart: ['Chart', IC.trophy], rewards: ['Rewards', IC.gift], stages: ['Stage Map', IC.land], shop: ['Shop', IC.gem] };
     $('brand').innerHTML = tab === 'home'
-      ? `<b class="logo">Mochi Guardians</b><small>${s.streak.count > 1 ? `${s.streak.count}-day streak` : 'Defend the Snack Jars'}</small>`
+      ? `<div class="logoWrap"><i class="logoMochi"></i><div><b class="logo">Mochi</b><em class="logoSub">Guardians</em></div></div><small class="streak">${s.streak.count > 1 ? `${s.streak.count}-day streak` : 'Defend the Snack Jars'}</small>`
       : `<button class="railBtn" data-tab="home">${IC.back}<span>Home</span></button><b class="pageName">${HEAD[tab][1]} ${HEAD[tab][0]}</b>`;
     $('menu').dataset.tab = tab;
     body.innerHTML = tab === 'home' ? home() : tab === 'mochi' ? mochi() : tab === 'upgrades' ? upgrades() : tab === 'chart' ? chart() : tab === 'stages' ? stages() : tab === 'shop' ? shop() : rewards();
@@ -347,10 +352,10 @@ export function createMenu(d: MenuDeps) {
   /** The ten waves in three lines: what is coming, the boss, and what to bring. */
   function waveSummary(waves: WavePreview[]): string {
     const tot = new Map<string, { el: Element; air: boolean; n: number }>();
-    let boss = '', air = 0;
+    let boss = '', air = 0; const bonus: string[] = [];
     for (const w of waves) for (const e of w.entries) {
       if (e.boss) { boss = `${ENEMIES[e.id].name} <i style="color:${EL_COLOR[e.el]}">${GLYPH[e.el]}</i> on wave ${w.n}`; continue; }
-      if (e.cute) continue;
+      if (e.cute) { const b = ENEMIES[e.id]; bonus.push(b.rw ? `${b.name} runs through on wave ${w.n}. Catch it for +${b.rw} Sugar. It takes no jar if it gets away.` : `${b.name} wanders through on wave ${w.n}. Do not hurt it: let it reach the jars for +${b.homeGold ?? 0} Sugar. Tap it to shield it.`); continue; }
       const key = e.el + (e.air ? 'a' : 'l'), t = tot.get(key) ?? { el: e.el, air: e.air, n: 0 };
       t.n += e.count; tot.set(key, t); if (e.air) air += e.count;
     }
@@ -361,7 +366,8 @@ export function createMenu(d: MenuDeps) {
     return `<div class="sumBox"><b>What is coming</b>
       <div class="sumChips">${groups.map((x) => `<span class="chip" style="--c:${EL_COLOR[x.el]}"><i>${GLYPH[x.el]}</i><b>${cap(x.el)}</b><em class="${x.air ? 'air' : 'land'}">${x.air ? IC.air + 'Air' : IC.land + 'Land'}</em><small>×${x.n}</small></span>`).join('')}</div>
       ${boss ? `<small><span class="tag red">Boss</span> ${boss}</small>` : ''}
-      ${bring.length ? `<small><span class="tag gold">Bring</span> ${bring.join(' · ')}</small>` : ''}</div>`;
+      ${bonus.map((t) => `<small><span class="tag pink">Bonus</span> ${t}</small>`).join('')}
+      ${bring.length ? `<small><span class="tag gold">Bring</span> ${bring.join(' ')}</small>` : ''}</div>`;
   }
 
   function renderSheet() {
@@ -373,12 +379,8 @@ export function createMenu(d: MenuDeps) {
       ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
       ${isStage() ? `<div class="stageLine"><canvas class="mini" data-mini="${sheetMap}" style="width:54px;height:78px"></canvas><div><b>${MAPS[sheetMap].name} maze</b><small class="muted">World ${stageInfo(sheetStage).world + 1} · boss on wave 10: ${ENEMIES[stageInfo(sheetStage).theme.boss].name}</small>${stageStars(s, sheetStage, sheetTier) !== undefined ? `<small class="goldText">Best: ${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</small>` : ''}</div></div>${tierSeg('data-stier', sheetTier)}` : `<small class="muted">Pick a map</small>
       <div class="maps">${(sheetCoop ? COOP_MAPS : MAP_ORDER).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
-      <div class="row between"><small class="muted">Your team: tap to swap</small><small class="${s.loadout.length === RULES.loadoutSize ? 'goldText' : 'muted'}">${s.loadout.length}/${RULES.loadoutSize}</small></div>
-      <div class="team">${roster(s).map((k) => {
-        const b = TOWERS[k], on = s.loadout.includes(k);
-        const tg = b.tg === 'both' ? 'A+L' : b.tg === 'air' ? 'Air' : b.tg === 'none' ? 'Eco' : 'Land';
-        return `<button class="pick ${on ? 'on' : ''}" data-pick="${k}">${portraitHtml(k, 38)}<b>${b.name}</b><small style="color:${EL_COLOR[b.el]}">${GLYPH[b.el]} ${tg}</small></button>`;
-      }).join('')}</div>
+      <div class="row between lineHead"><small class="muted">Your team</small><button class="linkBtn" data-act="editTeam">Change team or upgrade ›</button></div>
+      <div class="lineFaces">${s.loadout.map((k) => `<span style="--e:${EL_COLOR[TOWERS[k].el]}">${portraitHtml(k, 38)}</span>`).join('')}${Array.from({ length: RULES.loadoutSize - s.loadout.length }, () => '<span class="empty">+</span>').join('')}</div>
       ${teamWarn()}
       ${sheetMode === 'challenge' ? ranking() : ''}
       ${sheetCoop ? `<p class="earnLine">${IC.candy} Co-op runs earn Star Candy and fragments just like playing alone${sheetMode === 'challenge' ? ', and go on the ranking' : ''}.</p>` : ''}
@@ -451,6 +453,7 @@ export function createMenu(d: MenuDeps) {
     }
     const st = t.closest<HTMLButtonElement>('[data-stier]');
     if (st) { if (!st.disabled && tierOpen(s, sheetStage, st.dataset.stier as Tier)) { sheetTier = st.dataset.stier as Tier; renderSheet(); } else flash(`Clear this stage on ${st.dataset.stier === 'hard' ? 'Easy' : 'Hard'} first.`); return; }
+    if (t.closest('[data-act="editTeam"]')) { $('sheet').classList.remove('show'); tab = 'mochi'; $('tabBody').scrollTop = 0; render(); return; }
     const sm = t.closest<HTMLElement>('[data-smode]');
     if (sm) { sheetMode = sm.dataset.smode as Mode; renderSheet(); return; }
     if (t.closest('[data-act="start"]') && s.loadout.length) { $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1, isStage() ? sheetTier : 'easy'); }

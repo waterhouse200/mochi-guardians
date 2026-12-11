@@ -243,3 +243,13 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 **Bot (ignores elements, rank 10, no stars), all 100 stages, 2 seeds**
 - Hard: clears 97–98. Hell: clears about 80; losses are mostly boss waves on Canyon and Crossroads. Intended to need element counters and stars. Not hand-played.
 - Saku and Kina are not in the bot's build order, so their balance is untested.
+
+## 2026-12-11 — Line-up on the Mochi page, bonus critters explained, candy theme on every page
+
+**Why:** owner direction. The team should be set where upgrading happens, not on the stage sheet; "Sugar Bunny ×1" on the wave list was not understood; buttons, logo and inner pages looked flat and boring; stars under a level were too small.
+
+**Changed** (no balance numbers touched)
+- Stage sheet: the team is shown as six faces with "Change team or upgrade", which opens the Mochi page. The Mochi page has a "Your line-up" strip on top; add, take out and star upgrades all happen there.
+- Bonus critters: chips read "Bonus: Sugar Bunny +40 Sugar", and "What is coming" says in a sentence what the Sugar Bunny / Honey Bee and the Lost Puff do.
+- Look: glossy buttons with a shine on the main one, a drawn mochi logo, three large stars under every cleared level (earned ones gold), sparkles and sun rays on home, bobbing icons, and each inner page (Mochi, Upgrades, Shop, Rewards, Chart, Stage Map) in its own colour with paper cards and drifting dots. Motion is off when the device asks for reduced motion.
+- Not restyled: the pre-run sheet, pop-ups and the in-level HUD stay dark.
