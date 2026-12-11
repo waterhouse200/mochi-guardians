@@ -9,13 +9,13 @@ import { newMeta, recordRun } from '../src/meta/meta';
 import { makeRng } from '../src/core/rng';
 
 describe('journey stages', () => {
-  it('100 stages in 10 worlds; mazes repeat, worlds change every 10', () => {
+  it('100 stages in 5 worlds; mazes repeat, worlds change every 20', () => {
     expect(THEMES.length * STAGES.perWorld).toBe(STAGES.count);
     expect(stageInfo(1)).toMatchObject({ world: 0, map: MAP_ORDER[0] });
     expect(stageInfo(5).map).toBe(MAP_ORDER[0]);
-    expect(stageInfo(10).theme).toBe(THEMES[0]);
-    expect(stageInfo(11).theme).toBe(THEMES[1]);
-    expect(stageInfo(100).theme).toBe(THEMES[9]);
+    expect(stageInfo(20).theme).toBe(THEMES[0]);
+    expect(stageInfo(21).theme).toBe(THEMES[1]);
+    expect(stageInfo(100).theme).toBe(THEMES[4]);
   });
   it('stage 1 is the hand-made Level 1', () => {
     for (let w = 1; w <= 10; w++) expect(stageWave(1, w)).toBe(WAVES[w - 1]);
@@ -45,12 +45,12 @@ describe('journey stages', () => {
   it('later stages have tougher enemies, and the game uses the stage', () => {
     expect(stageHp(1)).toBe(1);
     expect(stageHp(50)).toBeGreaterThan(stageHp(10));
-    const g = new Game(stageInfo(12).map, 1);
-    g.stage = 12;
-    expect(g.waveDef(3)).toEqual(stageWave(12, 3));
+    const g = new Game(stageInfo(24).map, 1);
+    g.stage = 24;
+    expect(g.waveDef(3)).toEqual(stageWave(24, 3));
     expect(g.theme).toBe(THEMES[1]);
     g.startWave();
-    expect(g.hpMul).toBeCloseTo(stageHp(12));
+    expect(g.hpMul).toBeCloseTo(stageHp(24));
   });
   it('clearing a stage opens the next one; replays keep the best stars', () => {
     const s = newMeta(), run = { mode: 'solo' as const, map: 'meadow' as const, wave: 10, kills: 0, used: ['pip' as const] };

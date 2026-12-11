@@ -267,3 +267,15 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - UI: level badge, pips and "Level up" on the selected mochi on the Mochi page; the Upgrades page lists each mochi with its own level and price.
 
 **Not checked:** the stage curve was tuned with a bot holding a shared rank that grew by one every 8 stages. With per-mochi costs a player will have less power at the same stage, so late stages are harder than that sweep showed. Needs a re-sweep or a hand playtest before the numbers are trusted.
+
+## 2026-12-11 — Re-check of the stage curve after per-mochi levels; worlds are 20 stages; home shows the world
+
+**Why:** owner asked for the stages to be re-tuned against the new level costs, for the environment to change every 20 stages, and for the line-up on the home screen to stand on the ground of that environment instead of floating in the sky.
+
+**Stage curve (bot, seeds 11 and 22, Easy).** The bot spends only stage first-clear Star Candy, spread evenly over six mochi (it builds four of them), with Chef Momo at the average level. It reaches about Lv 2–3 by stage 10, Lv 5 by stage 40, Lv 7–8 by stage 100. It clears all 100 stages on both seeds: mostly 2 stars, 1 star on about one stage in eight from stage 28 on. Spending on four mochi instead of six gives the same result with more 3-star clears. **No stage numbers were changed**: the curve already holds under the new costs. Nobody reaches Lv 10 from the journey alone. Not hand-played; Hard and Hell were not re-swept.
+
+**Changed**
+- `STAGES.perWorld` 10 → 20, and the journey uses five worlds: Snack Meadow, Sugar Shore, Ember Oven, Frosted Peak, Spoiled Core. The other five looks are kept in `SPARE_THEMES` for later. A world's Spoiled elements and boss now last 20 stages.
+- Home screen: the sky, far scenery and ground are painted for the world of the stage you are on (trees and flowers, sea and palms, volcanoes and embers, snowy peaks and snowfall, dark spires and glowing wisps). The line-up walks on the ground band just above the journey card; nearer ones are lower and bigger.
+- Stage map: a world card holds 20 stages in four rows.
+- New test `tests/afford.test.ts` keeps "every Easy stage is clearable with the levels its rewards pay for".

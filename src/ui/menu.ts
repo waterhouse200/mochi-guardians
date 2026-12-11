@@ -105,7 +105,7 @@ export function createMenu(d: MenuDeps) {
     const from = Math.max(1, Math.min(STAGES.count - 4, cur - 2));
     return `
       <div class="scene" data-act="hop" style="--s1:${th.sky[0]};--s2:${th.sky[1]};--g1:${th.grass[1]};--g2:${th.rim[0]}">
-        <i class="sun"></i>${[1, 2, 3, 4, 5, 6].map((i) => `<i class="spark k${i}"></i>`).join('')}<i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="hill h1"></i><i class="hill h2"></i>
+        <i class="sun"></i>${[1, 2, 3, 4, 5, 6].map((i) => `<i class="spark k${i}"></i>`).join('')}<i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i>
         <div class="rail left">
           ${railBtn('mochi', 'Mochi', IC.mochi, upgradable() > 0)}
           ${railBtn('upgrades', 'Upgrades', IC.up, s.loadout.some((k) => (rankCost(s, k) ?? Infinity) <= s.candy))}
@@ -145,7 +145,7 @@ export function createMenu(d: MenuDeps) {
         <small>Spoiled here: ${elGlyphs(th.els)} · Boss: ${ENEMIES[th.boss].name}</small>
         <div class="trail">${Array.from({ length: STAGES.perWorld }, (_, i) => step(first + i)).join('')}</div>
       </section>`;
-    }).join('') + '<p class="foot">Each stage is 10 waves. Mazes repeat; the world, the Spoiled and the boss change every 10 stages. Clear a stage to open the next. Hard opens for a stage once you clear it on Easy, and Hell once you clear it on Hard; each first clear opens a bigger treasure box.</p>';
+    }).join('') + '<p class="foot">Each stage is 10 waves. Mazes repeat; the world, the Spoiled and the boss change every 20 stages. Clear a stage to open the next. Hard opens for a stage once you clear it on Easy, and Hell once you clear it on Hard; each first clear opens a bigger treasure box.</p>';
   }
 
   /** Shop: Special Tokens. Bought only; the buy buttons stay off until a store is wired in. */
@@ -312,7 +312,7 @@ export function createMenu(d: MenuDeps) {
     paintPortraits($('tabBody'), clock);
     if ($('sheet').classList.contains('show')) paintPortraits($('sheetBox'), clock);
     const crew = document.getElementById('crew') as HTMLCanvasElement | null;
-    if (crew) paintVillage(crew, clock, s.loadout, hopAt);
+    if (crew) paintVillage(crew, clock, s.loadout, hopAt, { theme: stageInfo(curStage()).theme, bottom: (document.querySelector('.journey') as HTMLElement | null)?.offsetTop ?? crew.clientHeight });
     const bub = document.getElementById('bubble');
     if (bub && bub.classList.contains('on') && clock > bubbleUntil) bub.classList.remove('on');
   }

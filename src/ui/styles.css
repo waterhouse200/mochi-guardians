@@ -633,3 +633,11 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 .powRow .nm{width:86px;display:flex;flex-direction:column;line-height:1.15}.powRow .nm small{font-size:10.5px;font-weight:600;color:var(--muted)}
 .powRow .chunky{flex:none;min-width:74px;padding:7px 8px;font-size:12.5px}.powRow .chunky .ic{width:14px;height:14px}
 .powRow>b{width:38px}
+
+/* ---------- home scene is painted: world scenery with the line-up on its ground ---------- */
+.scene{background:linear-gradient(180deg,var(--s1) 0%,var(--s2) 60%,var(--g1) 60.2%,var(--g1) 100%)}
+#crew{left:0;right:0;top:0;width:100%;height:100%;z-index:1}
+.sun,.cloud,.spark{z-index:0}
+.trail .step:nth-child(n+11):nth-child(-n+15){grid-row:3}
+.trail .step:nth-child(16){grid-area:4/5}.trail .step:nth-child(17){grid-area:4/4}.trail .step:nth-child(18){grid-area:4/3}.trail .step:nth-child(19){grid-area:4/2}.trail .step:nth-child(20){grid-area:4/1}
+.trail{background:repeating-linear-gradient(180deg,transparent 0 21px,var(--p) 21px 29px,transparent 29px 80px) 50% 4px/80% 100% no-repeat}
