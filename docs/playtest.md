@@ -333,3 +333,7 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - Fixed from the previous entry: the Evolutions row showed one look too many as unlocked, and named the wrong next look. A 1★ mochi now has only Classic; 2★ unlocks Sprinkle.
 
 **Not checked:** price against real store prices (none exist yet). Looks were checked on the Mochi page at phone size, not on the battle grid.
+
+## 2026-12-11 — Looks checked on the battle grid
+
+**Checked (preview, phone size, Meadow):** Pip, Taro Tots, Ichi, Mimi, Yomo and Wabi placed wearing each look in turn. Ribbon, Crown, Radiant, Sakura, Stargazer and Snow Day all read at tile size, and the tower info card shows the look too. Sprinkle was too faint, so its sprinkles are now about 50% thicker and longer. On Taro Tots a look sits on the top stomper only.

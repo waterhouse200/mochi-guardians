@@ -580,11 +580,11 @@ function evoDeco(ctx: Ctx, x: number, y: number, r: number, evo: number, clock: 
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (evo === 1) {
     const cols = ['#ff7fa5', '#ffd45e', '#7fd0ff', '#9be27a', '#fff', '#c79bff'];
-    ctx.lineWidth = Math.max(1.5, r * 0.11);
+    ctx.lineWidth = Math.max(2, r * 0.17);
     for (let i = 0; i < 6; i++) {
       const a = -Math.PI * 0.86 + i * Math.PI * 0.145, d = r * (0.62 + (i % 2) * 0.16), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d - r * 0.12, t = a + 1.1 + i;
       ctx.strokeStyle = cols[i];
-      ctx.beginPath(); ctx.moveTo(px - Math.cos(t) * r * 0.09, py - Math.sin(t) * r * 0.09); ctx.lineTo(px + Math.cos(t) * r * 0.09, py + Math.sin(t) * r * 0.09); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px - Math.cos(t) * r * 0.13, py - Math.sin(t) * r * 0.13); ctx.lineTo(px + Math.cos(t) * r * 0.13, py + Math.sin(t) * r * 0.13); ctx.stroke();
     }
   } else if (evo === 2) {
     const bx = x - r * 0.5, by = y - r * 0.88;
