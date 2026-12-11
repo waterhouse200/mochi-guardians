@@ -2,7 +2,7 @@
 export const COLS = 9;
 export const ROWS = 13;
 
-export type MapId = 'meadow' | 'twin' | 'cross' | 'canyon' | 'lanes' | 'ribbon' | 'hook';
+export type MapId = 'meadow' | 'twin' | 'cross' | 'canyon' | 'lanes' | 'ribbon' | 'hook' | 'maze';
 export type Pt = [number, number];
 
 export interface MapDef {
@@ -72,6 +72,14 @@ export const MAPS: Record<MapId, MapDef> = {
     trees: [[0, 0], [8, 0], [0, 12], [8, 12], [8, 3]],
     rocks: [[4, 6], [8, 10]],
   },
+  maze: {
+    id: 'maze', name: 'Mochi Maze', gold: 220,
+    // In at the bottom, up through four left-right switchbacks two tiles apart, across the top, then straight
+    // down the right side to the exit. A guardian between two switchbacks reaches both, so the lane passes it twice.
+    lanes: [[[1, 12], [1, 10], [6, 10], [6, 8], [1, 8], [1, 6], [6, 6], [6, 4], [1, 4], [1, 2], [8, 2], [8, 12]]],
+    trees: [[0, 0], [4, 0], [8, 0], [0, 7], [3, 12]],
+    rocks: [[5, 12], [0, 3]],
+  },
   // Co-op: Player 1 zigzags across the top, Player 2 across the bottom, and the two meet in one straight lane
   // along row 6. That lane is the border; nobody builds across it. Rows 5 and 7 reach both a player's lane and the merged one.
   lanes: {
@@ -90,3 +98,5 @@ export const MAP_ORDER: MapId[] = ['meadow', 'twin', 'cross', 'canyon'];
 export const COOP_MAPS: MapId[] = ['lanes', 'twin'];
 /** Mazes for the single-player 200-Wave Challenge: one lane each. Two-lane mazes belong to co-op. */
 export const SOLO_MAPS: MapId[] = ['meadow', 'canyon', 'ribbon', 'hook'];
+/** Mazes for the solo 200-Wave Challenge: winding lanes that pass the same guardians more than once. */
+export const CHALLENGE_MAPS: MapId[] = ['maze', 'meadow', 'ribbon', 'hook'];

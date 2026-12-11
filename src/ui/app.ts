@@ -70,7 +70,7 @@ export function startApp(): Game {
     $('end').classList.remove('show'); $('perk').classList.remove('show'); $('pvDetail').classList.remove('on');
     $('waveMax').textContent = String(g.maxWaves);
     resize(); renderAll();
-    toast(coop ? 'Pink side: Player 1 · Blue side: Player 2' : mode === 'challenge' ? 'How deep can you go?' : `Stage ${stage} · ${g.theme.name}${tier === 'easy' ? '' : ' · ' + TIER_NAME[tier]}`);
+    toast(coop ? 'Pink side: Player 1 · Blue side: Player 2' : mode === 'challenge' ? `How deep can you go?${tier === 'easy' ? '' : ' · ' + TIER_NAME[tier]}` : `Stage ${stage} · ${g.theme.name}${tier === 'easy' ? '' : ' · ' + TIER_NAME[tier]}`);
   }
   function toMenu(tab?: 'home' | 'rewards') {
     playing = false;

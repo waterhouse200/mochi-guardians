@@ -2,10 +2,11 @@
 import type { Rng } from '../core/rng';
 import { EL_COLOR, GLYPH } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
-import { COOP_MAPS, MAPS, SOLO_MAPS, type MapId } from '../data/maps';
+import { CHALLENGE_MAPS, COOP_MAPS, MAPS, type MapId } from '../data/maps';
 import { META } from '../data/meta';
 import { RULES, TIERS, TIER_NAME, type Tier } from '../data/rules';
 import { STAGES, THEMES, stageInfo } from '../data/stages';
+import { doubleCover, loadMap } from '../guardians/map';
 import { stageWave } from '../guardians/stages';
 import { HEROES } from '../data/heroes';
 import { ALL_MOCHI, SPECIAL, TOWERS, type TowerId } from '../data/towers';
@@ -54,7 +55,7 @@ export function rewardHtml(r: Reward): string {
 export function createMenu(d: MenuDeps) {
   const s = d.state;
   let tab: Tab = 'home';
-  let sheetMode: Mode = 'challenge', sheetMap: MapId = 'meadow', sheetCoop = false, sheetStage = 1, sheetTier: Tier = 'easy';
+  let sheetMode: Mode = 'challenge', sheetMap: MapId = 'maze', sheetCoop = false, sheetStage = 1, sheetTier: Tier = 'easy', chalTier: Tier = 'easy';
   let clock = 0, raf = 0, last = 0, visible = false, lastSecond = -1;
 
 
@@ -262,7 +263,7 @@ export function createMenu(d: MenuDeps) {
     type Row = { wave: number; html: string };
     const rows: Row[] = s.runs.map((r) => ({
       wave: r.wave,
-      html: `<b class="wv">Wave ${r.wave}</b><span class="grow"><small>${MAPS[r.map].name} · ${r.day}${r.coop ? ' · Co-op' : ''}</small>
+      html: `<b class="wv">Wave ${r.wave}</b><span class="grow"><small>${MAPS[r.map].name} · ${r.day}${r.coop ? ' · Co-op' : ''}${r.tier ? ' · ' + TIER_NAME[r.tier] : ''}</small>
         <span class="used">${r.used.map((k) => portraitHtml(k, 24)).join('')}</span></span>`,
     }));
     let place = 0;
@@ -349,16 +350,16 @@ export function createMenu(d: MenuDeps) {
   /** Your ranking, shown before a Challenge run: top three runs and the next tier to reach. */
   function ranking(): string {
     const tier = META.tiers.find((t) => t.wave > s.bestWave);
-    const mine = s.runs.filter((r) => !!r.coop === sheetCoop);
+    const mine = s.runs.filter((r) => !!r.coop === sheetCoop && (sheetCoop || (r.tier ?? 'easy') === sheetTier));
     const rows = mine.slice(0, 3).map((r, i) => `<div class="rank r${i + 1}"><span class="n">${i + 1}</span><b class="wv">Wave ${r.wave}</b><span class="grow"><small>${MAPS[r.map].name}${r.coop ? ' · Co-op' : ''} · ${r.day}</small></span></div>`).join('');
-    return `<div class="rankBox"><div class="row between"><b>${IC.trophy} ${sheetCoop ? 'Co-op ranking' : 'Your solo ranking'}</b><small class="goldText">${tier ? `${tier.name} at wave ${tier.wave}` : 'Legend reached'}</small></div>
+    return `<div class="rankBox"><div class="row between"><b>${IC.trophy} ${sheetCoop ? 'Co-op ranking' : `Your ${TIER_NAME[sheetTier]} ranking`}</b><small class="goldText">${tier ? `${tier.name} at wave ${tier.wave}` : 'Legend reached'}</small></div>
       ${rows || '<small class="muted">No runs yet. This one sets your first record.</small>'}</div>`;
   }
   const isStage = () => sheetMode === 'solo' && !sheetCoop;
   function openSheet(mode: Mode, coop: boolean, stage = sheetStage) {
     sheetMode = mode; sheetCoop = coop; sheetStage = stage;
-    sheetTier = tierOpen(s, stage, s.tier) ? s.tier : 'easy';
-    const list = coop ? COOP_MAPS : SOLO_MAPS;
+    sheetTier = mode === 'challenge' ? (coop ? 'easy' : chalTier) : tierOpen(s, stage, s.tier) ? s.tier : 'easy';
+    const list = coop ? COOP_MAPS : CHALLENGE_MAPS;
     if (isStage()) sheetMap = stageInfo(stage).map;
     else if (!list.includes(sheetMap)) sheetMap = list[0];
     renderSheet();
@@ -402,7 +403,10 @@ export function createMenu(d: MenuDeps) {
       <div class="row between"><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3><button class="iconbtn" data-close aria-label="Close">${IC.back}</button></div>
       ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
       ${isStage() ? `<div class="stageLine"><canvas class="mini" data-mini="${sheetMap}" style="width:54px;height:78px"></canvas><div><b>${MAPS[sheetMap].name} maze</b><small class="muted">World ${stageInfo(sheetStage).world + 1} · boss on wave 10: ${ENEMIES[stageInfo(sheetStage).theme.boss].name}</small>${stageStars(s, sheetStage, sheetTier) !== undefined ? `<small class="goldText">Best: ${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</small>` : ''}</div></div>${tierSeg('data-stier', sheetTier)}` : `<small class="muted">Pick a map</small>
-      <div class="maps">${(sheetCoop ? COOP_MAPS : SOLO_MAPS).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
+      <div class="maps">${(sheetCoop ? COOP_MAPS : CHALLENGE_MAPS).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : sheetMode === 'challenge' ? `${doubleCover(loadMap(MAPS[k]), 2).length} two-pass spots` : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
+      ${sheetMode === 'challenge' && !sheetCoop ? `<p class="mazeTip"><b>The lane doubles back.</b> A guardian between two bends hits the Spoiled on the way past and again on the way back. Put heavy hitters near the entrance and long range where two passes meet.</p>
+        <div class="row between lineHead"><small class="muted">Difficulty</small><small class="muted">${sheetTier === 'easy' ? 'normal enemies' : `enemies +${pct(STAGES.tierHp[sheetTier] - 1)} HP · Star Candy ×${META.stageBox.tierMul[sheetTier]}`}</small></div>
+        <div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div>` : ''}
       <div class="row between lineHead"><small class="muted">Your team</small><button class="linkBtn" data-act="editTeam">Change team or upgrade ›</button></div>
       <div class="lineFaces">${s.loadout.map((k) => `<span style="--e:${EL_COLOR[TOWERS[k].el]}">${portraitHtml(k, 38)}</span>`).join('')}${Array.from({ length: RULES.loadoutSize - s.loadout.length }, () => '<span class="empty">+</span>').join('')}</div>
       ${teamWarn()}
@@ -480,11 +484,12 @@ export function createMenu(d: MenuDeps) {
       return;
     }
     const st = t.closest<HTMLButtonElement>('[data-stier]');
+    if (st && sheetMode === 'challenge') { sheetTier = chalTier = st.dataset.stier as Tier; renderSheet(); return; }
     if (st) { if (!st.disabled && tierOpen(s, sheetStage, st.dataset.stier as Tier)) { sheetTier = st.dataset.stier as Tier; renderSheet(); } else flash(`Clear this stage on ${st.dataset.stier === 'hard' ? 'Easy' : 'Hard'} first.`); return; }
     if (t.closest('[data-act="editTeam"]')) { $('sheet').classList.remove('show'); tab = 'mochi'; $('tabBody').scrollTop = 0; render(); return; }
     const sm = t.closest<HTMLElement>('[data-smode]');
     if (sm) { sheetMode = sm.dataset.smode as Mode; renderSheet(); return; }
-    if (t.closest('[data-act="start"]') && s.loadout.length) { $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1, isStage() ? sheetTier : 'easy'); }
+    if (t.closest('[data-act="start"]') && s.loadout.length) { $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1, isStage() || (sheetMode === 'challenge' && !sheetCoop) ? sheetTier : 'easy'); }
   });
   $('reward').addEventListener('click', () => $('reward').classList.remove('show'));
 

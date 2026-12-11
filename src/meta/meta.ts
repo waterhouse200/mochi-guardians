@@ -19,6 +19,8 @@ export interface RunEntry {
   used: TowerId[];
   kills: number;
   coop?: boolean;
+  /** Difficulty of the run; absent on Easy and on runs from before the Challenge had difficulties. */
+  tier?: Tier;
 }
 
 export interface RunResult {
@@ -435,12 +437,14 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
     }
   } else {
     const blocks = Math.floor(run.wave / 5);
-    reward.candy += blocks * META.challenge.candyPer5;
+    // Harder Challenge difficulties pay more Star Candy for the same depth (solo only; co-op is always Easy).
+    const cTier = run.coop ? 'easy' : run.tier ?? 'easy';
+    reward.candy += Math.round(blocks * META.challenge.candyPer5 * META.stageBox.tierMul[cTier]);
     for (let i = 0; i < blocks * META.challenge.fragsPer5; i++) addFrags(reward, 1, run.used, rng);
     s.quests.reach = Math.max(s.quests.reach, run.wave);
     if (run.wave > s.bestWave) { s.bestWave = run.wave; newBest = true; }
     if (run.wave > 0) {
-      const entry: RunEntry = { wave: run.wave, map: run.map, day: dayKey(now), used: run.used, kills: run.kills, ...(run.coop ? { coop: true } : {}) };
+      const entry: RunEntry = { wave: run.wave, map: run.map, day: dayKey(now), used: run.used, kills: run.kills, ...(run.coop ? { coop: true } : {}), ...(cTier !== 'easy' ? { tier: cTier } : {}) };
       s.runs.push(entry);
       s.runs.sort((a, b) => b.wave - a.wave);
       s.runs = s.runs.slice(0, META.chartSize);

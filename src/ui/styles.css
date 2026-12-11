@@ -671,3 +671,7 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 .look.buy{border-color:#b79cf0;background:linear-gradient(180deg,#faf6ff,#ece2ff)}
 .look.buy em{font-style:normal;font-size:11px;font-weight:800;color:#5b3fb0;display:flex;align-items:center;gap:3px}.look.buy em .ic{width:12px;height:12px}
 .look.buy:disabled{opacity:.75}.look.buy:disabled em{color:#8a7aa8}
+
+/* ---------- challenge: maze tip ---------- */
+.mazeTip{margin:8px 0 2px;padding:8px 10px;border-radius:12px;font-size:12.5px;line-height:1.35;background:rgba(255,210,122,.12);border:1px solid rgba(255,210,122,.35);color:#f3e6c8}
+.mazeTip b{color:var(--gold)}

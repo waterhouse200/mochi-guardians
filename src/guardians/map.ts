@@ -88,3 +88,26 @@ export function loadMap(def: MapDef): LoadedMap {
     },
   };
 }
+
+/**
+ * Pads from which a guardian of this range reaches the lane on two separate passes: the path tiles in range fall
+ * into two or more stretches with at least `gap` tiles of walking between them.
+ */
+export function doubleCover(map: LoadedMap, range: number, gap = 4): Pt[] {
+  const out: Pt[] = [];
+  for (let y = 0; y < ROWS; y++)
+    for (let x = 0; x < COLS; x++) {
+      if (!map.buildable(x, y)) continue;
+      const twice = map.lanes.some((lane) => {
+        let last = -1, passes = 0;
+        lane.cells.forEach(([cx, cy], i) => {
+          if (Math.hypot(cx - x, cy - y) > range) return;
+          if (last < 0 || i - last > gap) passes++;
+          last = i;
+        });
+        return passes >= 2;
+      });
+      if (twice) out.push([x, y]);
+    }
+  return out;
+}

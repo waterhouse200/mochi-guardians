@@ -337,3 +337,25 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 ## 2026-12-11 — Looks checked on the battle grid
 
 **Checked (preview, phone size, Meadow):** Pip, Taro Tots, Ichi, Mimi, Yomo and Wabi placed wearing each look in turn. Ribbon, Crown, Radiant, Sakura, Stargazer and Snow Day all read at tile size, and the tower info card shows the look too. Sprinkle was too faint, so its sprinkles are now about 50% thicker and longer. On Taro Tots a look sits on the top stomper only.
+
+## 2026-12-11 — Solo Challenge: switchback maze, Easy / Hard / Hell, two-pass spots
+
+**Why:** owner direction. The solo Challenge lane should wind up, left and right and then down, so the player has to think about where to place guardians: heavy hitters early, and range that covers the lane twice as the Spoiled walk past and come back. It should also be playable on Easy, Hard or Hell.
+
+**Changed**
+- New maze Mochi Maze: in at the bottom, four left-right switchbacks two tiles apart, across the top, then straight down the right side. 220 Sugar, first-pass.
+- `CHALLENGE_MAPS` = Mochi Maze, Meadow, Ribbon Road, Honey Hook. Canyon leaves the Challenge (a plain U with 10 pads) and stays on the journey.
+- Solo Challenge difficulty: Easy, Hard (+30% enemy HP, Star Candy ×1.5), Hell (+60% HP, ×2), using the journey's `STAGES.tierHp` and `stageBox.tierMul`. All three are open from the start. Co-op Challenge stays on Easy.
+- Runs are tagged with their difficulty; the sheet's ranking shows the chosen difficulty only. Milestones and "best wave" still count any difficulty.
+- The sheet explains the double-back and shows, per maze, how many pads reach the lane on two separate passes at range 2 (`doubleCover`): Mochi Maze 25, Meadow 22, Ribbon Road 25, Honey Hook 13.
+
+**Checked (bot, seeds 7 and 8, wave reached):**
+
+| Maze | Easy | Hard | Hell |
+|---|---|---|---|
+| Mochi Maze | 69 / 80 | 60 / 50 | 48 / 45 |
+| Meadow | 50 / 60 | 45 / 46 | 41 / 34 |
+| Ribbon Road | 60 / 60 | 46 / 46 | 30 / 31 |
+| Honey Hook | 60 / 66 | 33 / 40 | 30 / 31 |
+
+Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than Meadow for the bot. Not hand-played. Because one ranking mixes mazes, runs on Mochi Maze will tend to top it.

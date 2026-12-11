@@ -327,7 +327,7 @@ export class Game {
     this.spawned = {};
     this.gap = Math.max(RULES.spawnGap.min, RULES.spawnGap.base - this.wave * RULES.spawnGap.perWave);
     this.hpMul = this.mode === 'challenge'
-      ? challengeHp(this.wave)
+      ? challengeHp(this.wave) * (this.coop ? 1 : STAGES.tierHp[this.tier]) // solo Challenge can be played on Hard or Hell
       : Math.pow(RULES.hpPerWave, this.wave - 1) * Math.pow(RULES.hpPerLevel, this.level - 1) * (this.coop ? RULES.tierHp[this.tier] : STAGES.tierHp[this.tier] * stageHp(this.stage));
     this.spawnT = 0;
     this.phase = 'wave';
