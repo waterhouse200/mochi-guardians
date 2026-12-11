@@ -1,6 +1,6 @@
 // Menu: Mochi · Upgrades · Home · Chart · Rewards, plus the pre-run sheet and the reward pop-up.
 import type { Rng } from '../core/rng';
-import { EL_COLOR, GLYPH } from '../data/elements';
+import { EL_COLOR, GLYPH, TIER_RESIST } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
 import { CHALLENGE_MAPS, COOP_MAPS, MAPS, type MapId } from '../data/maps';
 import { META } from '../data/meta';
@@ -402,7 +402,7 @@ export function createMenu(d: MenuDeps) {
       ${isStage() ? `<div class="stageLine"><canvas class="mini" data-mini="${sheetMap}" style="width:54px;height:78px"></canvas><div><b>${MAPS[sheetMap].name} maze</b><small class="muted">World ${stageInfo(sheetStage).world + 1} · boss on wave 10: ${ENEMIES[stageInfo(sheetStage).theme.boss].name}</small>${stageStars(s, sheetStage, sheetTier) !== undefined ? `<small class="goldText">Best: ${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</small>` : ''}</div></div>${tierSeg('data-stier', sheetTier)}` : `<small class="muted">Pick a map</small>
       <div class="maps">${(sheetCoop ? COOP_MAPS : CHALLENGE_MAPS).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : sheetMode === 'challenge' ? `${doubleCover(loadMap(MAPS[k]), 2).length} two-pass spots` : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
       ${sheetMode === 'challenge' && !sheetCoop ? `<p class="mazeTip"><b>The lane doubles back.</b> A guardian between two bends hits the Spoiled on the way past and again on the way back. Put heavy hitters near the entrance and long range where two passes meet.</p>
-        <div class="row between lineHead"><small class="muted">Difficulty</small><small class="muted">${sheetTier === 'easy' ? 'normal enemies' : `enemies +${pct(STAGES.tierHp[sheetTier] - 1)} HP · Star Candy ×${META.stageBox.tierMul[sheetTier]}`}</small></div>
+        <div class="row between lineHead"><small class="muted">Difficulty</small><small class="muted">${sheetTier === 'easy' ? 'normal enemies' : `+${pct(STAGES.tierHp[sheetTier] - 1)} HP · wrong element ×${TIER_RESIST[sheetTier].weak} · Star Candy ×${META.stageBox.tierMul[sheetTier]}`}</small></div>
         <div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div>` : ''}
       <div class="row between lineHead"><small class="muted">Your team</small><button class="linkBtn" data-act="editTeam">Change team or upgrade ›</button></div>
       <div class="lineFaces">${s.loadout.map((k) => `<span style="--e:${EL_COLOR[TOWERS[k].el]}">${portraitHtml(k, 38)}</span>`).join('')}${Array.from({ length: RULES.loadoutSize - s.loadout.length }, () => '<span class="empty">+</span>').join('')}</div>

@@ -46,3 +46,25 @@ describe('solo Challenge', () => {
     expect(b.runs[0].tier).toBe('abyss');
   });
 });
+
+describe('difficulty and elements', () => {
+  it('Hard and Hell deepen the wrong-element penalty; effective and neutral hits are unchanged', async () => {
+    const { totalMult } = await import('../src/core/elements');
+    const { TIER_RESIST } = await import('../src/data/elements');
+    expect(totalMult('water', 'earth')).toBe(0.5);
+    expect(totalMult('water', 'earth', undefined, TIER_RESIST.hard)).toBe(0.4);
+    expect(totalMult('water', 'earth', undefined, TIER_RESIST.abyss)).toBe(0.25);
+    for (const r of [TIER_RESIST.hard, TIER_RESIST.abyss]) {
+      expect(totalMult('wood', 'earth', undefined, r)).toBe(1.5);
+      expect(totalMult('neutral', 'earth', undefined, r)).toBe(1);
+      expect(totalMult('fire', 'fire', undefined, r)).toBe(1);
+    }
+    const g = new Game('maze', 1, { mode: 'challenge' });
+    expect(g.resist).toBeUndefined();
+    g.tier = 'abyss';
+    expect(g.resist).toEqual(TIER_RESIST.abyss);
+    const c = new Game('lanes', 1, { coop: true });
+    c.tier = 'abyss';
+    expect(c.resist).toBeUndefined();
+  });
+});

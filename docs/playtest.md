@@ -365,3 +365,17 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 **Why:** owner direction. One shared ranking let the easiest maze (Mochi Maze) fill the top.
 
 **Changed:** rankings are per maze, per difficulty, with solo and co-op apart. `chartSize` 20 → 5 runs kept per ranking. The Challenge sheet shows the ranking for the maze and difficulty picked; the Chart page has a tab per maze; the end screen says the place on that maze's ranking. "Best wave" and the Bronze–Legend targets still count any maze. Old runs stay, filed under their maze.
+
+## 2026-12-11 — Hard and Hell make the Spoiled resist the wrong element; wave strip says what to bring
+
+**Why:** owner direction. Difficulty should be about the monsters, which become close to immune to the wrong element on Hell, so effective and not-effective matter more. The top strip should prepare the player for the next wave.
+
+**Changed (this alters a hard rule, on the owner's instruction; CLAUDE.md updated)**
+- `TIER_RESIST`: a not-effective hit is ×0.5 on Easy (unchanged), ×0.4 on Hard, ×0.25 on Hell; the lower clamp is 0.4 / 0.3 / 0.2. Effective stays ×1.5, Neutral ×1. Applies to the journey and the solo Challenge; co-op is unchanged.
+- The Next/Now strip, which already showed each group's element and Air/Land, now adds "Use ✿ Wood · not ● Water ×0.25" for the wave's elements, with the multiplier of the current difficulty. The tap-open detail says the same per enemy.
+- The Challenge sheet's difficulty line shows the wrong-element multiplier.
+
+**Checked (bot, seed 11, levels from stage rewards; the bot ignores elements, so it is the worst case):**
+- Journey: Easy 100/100, Hard 99/100 (was 98–99), Hell 88/100 (was 89–91). Hell's stars drop to mostly 1–2 from stage 30.
+- Challenge wave reached, seeds 7/8: Mochi Maze Easy 69/80, Hard 45/68, Hell 45/68; Meadow Easy 50/60, Hard 46/36, Hell 46/30.
+- The change is small for this bot because Pip (Neutral) carries it. A team built on the wrong element will feel it far more. Not hand-played.

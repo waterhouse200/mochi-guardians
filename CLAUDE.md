@@ -25,7 +25,7 @@ Theme: squishy mochi critters (named after real mochi flavours) defend the Snack
 - Commit messages: `mode: what changed` (e.g. `chess: add Sneak class and trap tiles`).
 
 ## Hard rules (from design; do not change without asking)
-- Element matrix: Earth > Water > Fire > Wood > Earth; ×1.5 / ×0.5; Neutral ×1 both ways; total clamp 0.4–2.0.
+- Element matrix: Earth > Water > Fire > Wood > Earth; ×1.5 / ×0.5; Neutral ×1 both ways; total clamp 0.4–2.0. Owner decision 2026-12-11: on Hard and Hell (solo only) the not-effective ×0.5 becomes ×0.4 / ×0.25 and the lower clamp 0.3 / 0.2 (`TIER_RESIST`); effective and Neutral are unchanged.
 - Auras do not stack; strongest applies.
 - No early-call gold. Waves auto-start after 20 s.
 - Sugar Mill produces only while a wave runs.

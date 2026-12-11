@@ -1,4 +1,4 @@
-import { MATRIX, MULT_CLAMP, TRAIT_MULT, type Element } from '../data/elements';
+import { MATRIX, MULT_CLAMP, TRAIT_MULT, type Element, type Resist } from '../data/elements';
 
 export type { Element };
 
@@ -20,8 +20,9 @@ export function traitMult(att: Element, trait?: DamageTrait): number {
   return m ?? 1;
 }
 
-/** E × T, clamped to [0.4, 2.0]. */
-export function totalMult(att: Element, def: Element, trait?: DamageTrait): number {
-  const m = elMult(att, def) * traitMult(att, trait);
-  return Math.min(MULT_CLAMP[1], Math.max(MULT_CLAMP[0], m));
+/** E × T, clamped to [0.4, 2.0]. On Hard and Hell, `resist` deepens the not-effective case and lowers the floor. */
+export function totalMult(att: Element, def: Element, trait?: DamageTrait, resist?: Resist): number {
+  const e = elMult(att, def);
+  const m = (e < 1 && resist ? resist.weak : e) * traitMult(att, trait);
+  return Math.min(MULT_CLAMP[1], Math.max(resist?.floor ?? MULT_CLAMP[0], m));
 }

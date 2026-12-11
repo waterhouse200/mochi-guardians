@@ -23,6 +23,21 @@ export const BEATEN_BY: Partial<Record<Element, Element>> = {
 /** Total element × trait multiplier is clamped to this range. */
 export const MULT_CLAMP: [number, number] = [0.4, 2.0];
 
+/**
+ * Harder difficulties make the Spoiled resist the wrong element more. `weak` replaces the ×0.5 of a not-effective
+ * hit, and `floor` replaces the lower clamp. Effective hits stay ×1.5 and Neutral stays ×1 on every difficulty.
+ * Easy is the base rule. Solo only; co-op always uses Easy.
+ */
+export const TIER_RESIST = {
+  easy: { weak: 0.5, floor: 0.4 },
+  hard: { weak: 0.4, floor: 0.3 },
+  abyss: { weak: 0.25, floor: 0.2 },
+} as const;
+export type Resist = { weak: number; floor: number };
+
+/** The element this one shrugs off (its ×0.5 attacker), for "not effective" hints. */
+export const RESISTS: Partial<Record<Element, Element>> = { earth: 'water', water: 'fire', fire: 'wood', wood: 'earth' };
+
 export const TRAIT_MULT = { brittle: 1.25, soaked: 0.75, armoured: 0.75 } as const;
 
 export const EL_COLOR: Record<Element, string> = {

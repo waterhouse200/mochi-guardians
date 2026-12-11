@@ -1,5 +1,6 @@
 // Guardians simulation. No DOM, no canvas: the UI reads this state and calls its actions.
 import { elMult, totalMult } from '../core/elements';
+import { TIER_RESIST, type Resist } from '../data/elements';
 import { makeRng, type Rng } from '../core/rng';
 import { CHALLENGE, type PerkDef } from '../data/challenge';
 import type { Element } from '../data/elements';
@@ -688,7 +689,7 @@ export class Game {
       if (sp.poisonSplash) {
         for (const e of this.enemies)
           if (e !== prim && !e.dead && !e.bubble && canTarget(t, e) && Math.hypot(e.x - prim.x, e.y - prim.y) <= sp.poisonSplash)
-            this.poison(e, sp.poison * totalMult(b.el, e.el, e.trait));
+            this.poison(e, sp.poison * totalMult(b.el, e.el, e.trait, this.resist));
         this.floats.push({ x: prim.x, y: prim.y, ring: true, r: sp.poisonSplash, t: 0.3, life: 0.3, color: b.color });
       }
       if (sp.multi > 1) {
@@ -706,6 +707,11 @@ export class Game {
   }
 
   /** Hero damage gets the menu rank, perks and the forge, like guardians. */
+  /** How strongly the Spoiled resist the wrong element on this difficulty. */
+  get resist(): Resist | undefined {
+    return this.coop || this.tier === 'easy' ? undefined : TIER_RESIST[this.tier];
+  }
+
   private heroDmg(el: Element, base: number): number {
     return base * (1 + RULES.rankDmg * (this.meta.heroRank ?? this.meta.rank)) * (1 + this.mods.dmg + this.mods.el[el]) * (1 + CHALLENGE.forge.dmg * this.forgeLvl);
   }
@@ -737,7 +743,7 @@ export class Game {
       this.addFloat(e.x, e.y - 0.4, 'miss', '#8d8a99', 0.5);
       return;
     }
-    const em = totalMult(el, e.el, e.trait);
+    const em = totalMult(el, e.el, e.trait, this.resist);
     let d = dmg * em * (1 + (e.air ? this.mods.air : this.mods.ground));
     for (const a of e.abilities ?? [])
       if (a.kind === 'guarded' && this.enemies.some((x) => x.type === a.by && !x.dead)) d *= a.mul;
