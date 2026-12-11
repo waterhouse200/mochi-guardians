@@ -565,3 +565,9 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - `tests/firestore.rules.test.ts` (runs when the emulator is up): own save loads; another player's save can't be read or changed; saves over 200 KB refused; signed-out visitors refused. 4/4 pass.
 - iPhone Simulator: signed in anonymously, uploaded the save; a newer cloud copy (7777 Star Candy) replaced the phone's on next launch.
 - Android emulator: same, both ways (4242 Star Candy loaded). Welcome card shows only "Play as guest" there. The emulator build allows plain http to reach the Mac; `npx cap sync android` removes that again.
+
+## 2026-12-12 — Delete my data; Game Center brings the save back
+- **Shop → Account → Delete my data** (two taps). Erases the cloud save, the Game Center copy, the Firebase account and this phone's progress. If the server cannot be reached nothing is deleted and the player is told. Why: both stores require in-app deletion once accounts exist.
+- **Save copy under the Game Center ID** (`gcSaves`). Signing in on a new phone or after a reinstall loads it when it has more progress (stars, then best wave, then time). Why: the anonymous Firebase ID is new on every install, so the save could never come back.
+- **Bug found in testing:** launch stamped the save "now" before asking the cloud, so a fresh install always beat the cloud copy, then overwrote it with an empty save. Fixed: compare against the time read at launch, and write nothing to the cloud until it has been read.
+- Not tested: real Game Center sign-in on a phone, a real Firebase project. Known limit: the Game Center copy is protected only by the ID being unguessable (see firestore.rules).

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ADS } from '../src/data/cloud';
 import { adsLeft, newMeta, useAd } from '../src/meta/meta';
 import { loadMeta, saveMeta, saveText } from '../src/meta/save';
-import { newer } from '../src/net/cloud';
+import { moreProgress, newer } from '../src/net/cloud';
 
 const DAY = 86_400_000, T = Date.UTC(2026, 11, 12, 10);
 const mem = () => { const m: Record<string, string> = {}; return { getItem: (k: string) => m[k] ?? null, setItem: (k: string, v: string) => { m[k] = v; } }; };
@@ -54,5 +54,19 @@ describe('first launch', () => {
     expect(back.tourDone).toBe(false);
     back.account = { kind: 'guest' }; back.tourDone = true; saveMeta(st, back);
     expect(loadMeta(st)).toMatchObject({ account: { kind: 'guest' }, tourDone: true });
+  });
+});
+
+describe('signing in to Game Center with a save already in the cloud', () => {
+  it('a fresh install never beats real progress, even though it is newer', () => {
+    expect(moreProgress({ stars: 0, bestWave: 0, at: 2000 }, { stars: 120, bestWave: 40, at: 1000 })).toBe('cloud');
+  });
+  it('a phone that has got further keeps its own progress', () => {
+    expect(moreProgress({ stars: 150, bestWave: 10, at: 1000 }, { stars: 120, bestWave: 40, at: 2000 })).toBe('local');
+    expect(moreProgress({ stars: 120, bestWave: 60, at: 1000 }, { stars: 120, bestWave: 40, at: 2000 })).toBe('local');
+  });
+  it('equal progress: the newer save wins', () => {
+    expect(moreProgress({ stars: 5, bestWave: 3, at: 1000 }, { stars: 5, bestWave: 3, at: 2000 })).toBe('cloud');
+    expect(moreProgress({ stars: 5, bestWave: 3, at: 2000 }, { stars: 5, bestWave: 3, at: 1000 })).toBe('local');
   });
 });

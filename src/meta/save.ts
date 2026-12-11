@@ -3,7 +3,8 @@ import { META } from '../data/meta';
 import { SPECIAL } from '../data/towers';
 import { cleanLoadout, initTeams, newMeta, type MetaState } from './meta';
 
-const KEY = 'mochi-guardians-save-v1';
+export const SAVE_KEY = 'mochi-guardians-save-v1';
+const KEY = SAVE_KEY;
 
 export interface Store {
   getItem(k: string): string | null;

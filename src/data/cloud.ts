@@ -29,6 +29,11 @@ export const EMULATOR = {
 export const CLOUD = {
   /** Firestore collection with one document per player, keyed by Firebase user id. */
   players: 'players',
+  /**
+   * A second copy of the save for players signed in with Game Center, keyed by their Game Center player ID, so it
+   * can come back on a new phone or after a reinstall (where the Firebase user id is new).
+   */
+  gcSaves: 'gcSaves',
   /** Wait this long after the last change before writing the save to the cloud. */
   pushDelayMs: 4000,
 };

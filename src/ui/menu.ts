@@ -39,6 +39,8 @@ export interface MenuDeps {
   onTour: () => void;
   /** Sign in with Game Center; true when it worked. */
   onGameCenter: () => Promise<boolean>;
+  /** Erase the cloud save, the account and this phone's progress. False if the server could not be reached. */
+  onDeleteData: () => Promise<boolean>;
   canGameCenter: boolean;
 }
 
@@ -69,6 +71,7 @@ export function createMenu(d: MenuDeps) {
   let sheetMode: Mode = 'challenge', sheetMap: MapId = 'maze', sheetCoop = false, sheetStage = 1, sheetTier: Tier = 'easy', chalTier: Tier = 'easy', chartMap: MapId = 'maze';
   let clock = 0, raf = 0, last = 0, visible = false, lastSecond = -1;
   // Online co-op: the lobby connection lives only while the Online tab of the co-op sheet is open.
+  let delArm = false;
   let sheetOnline = false, lobby: Lobby | null = null, starMin = 0;
   /** Stage sheet: ask for a helper online instead of playing alone. */
   let sheetHelp = false;
@@ -199,6 +202,7 @@ export function createMenu(d: MenuDeps) {
           <small class="muted">${s.account?.kind === 'gamecenter' ? 'Signed in.' : d.canGameCenter ? 'Sign in to keep your name across phones.' : 'Progress stays on this phone.'}</small></div>
           ${s.account?.kind !== 'gamecenter' && d.canGameCenter ? '<button class="chunky" data-act="gc">Game Center</button>' : ''}</div>
         <div class="quest"><div class="grow"><span>How to play</span><small class="muted">The tour from your first launch.</small></div><button class="chunky" data-act="tour">Show again</button></div>
+        <div class="quest"><div class="grow"><span>Delete my data</span><small class="muted">${delArm ? 'This erases all your progress on this phone and online. It cannot be undone.' : 'Erase your progress on this phone and online.'}</small></div><button class="chunky ${delArm ? 'danger' : ''}" data-act="delData">${delArm ? 'Yes, delete everything' : 'Delete'}</button></div>
       </div>
       <p class="foot">Buying opens with the app store version of the game. Tokens can also pay for a mochi's next level, its fragments, and special looks (Sakura, Stargazer, Snow Day): pick the mochi on the Mochi page. Tokens save time; power is still capped at 5★ and level 10 for everyone.</p>`;
   }
@@ -576,6 +580,11 @@ export function createMenu(d: MenuDeps) {
       }).catch((e) => { flash(String(e?.message ?? e)); render(); });
     }
     else if (act === 'gc') { b.disabled = true; d.onGameCenter().then(() => render()); }
+    else if (act === 'delData') {
+      // Two taps: the first one only asks.
+      if (!delArm) { delArm = true; render(); window.setTimeout(() => { if (delArm) { delArm = false; render(); } }, 6000); }
+      else { delArm = false; b.disabled = true; b.textContent = 'Deleting…'; d.onDeleteData().then((ok) => { if (!ok) { flash('Could not reach the server, so nothing was deleted. Try again when you are online.'); render(); } }); }
+    }
     else if (act === 'tour') d.onTour();
     else if (act === 'spEnergy') { if (buyEnergy(s, now)) { d.save(); render(); flash(`+${META.energy.tokenGain} energy`); } }
     else if (act === 'spChest') got('Extra Daily Surprise!', specialChest(s, d.rng));

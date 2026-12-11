@@ -15,9 +15,9 @@ import { auraOf, branchOf, upCost, type Owner, targetsOf } from '../guardians/to
 import { wavePreview } from '../guardians/waves';
 import { TIER_NAME, type Tier } from '../data/rules';
 import { adsLeft, metaBonus, recordRun, spendEnergy, totalStars, touchDay, useAd } from '../meta/meta';
-import { loadMeta, saveMeta, saveText } from '../meta/save';
+import { SAVE_KEY, loadMeta, saveMeta, saveText } from '../meta/save';
 import { CLOUD, firebaseReady } from '../data/cloud';
-import { newer, pullSave, pushSave } from '../net/cloud';
+import { deleteCloud, moreProgress, newer, pullGcSave, pullSave, pushSave, type CloudSave } from '../net/cloud';
 import { IC, PERK_IC } from './icons';
 import type { Cmd } from '../net/commands';
 import { applyCmd } from '../net/commands';
@@ -39,8 +39,13 @@ export function startApp(): Game {
   // Cloud save (Firebase): the phone's copy is written first; the cloud copy follows a few seconds after the last change.
   const SAVED_AT = 'mochi-guardians-saved-at';
   const savedAt = () => { try { return Number(localStorage.getItem(SAVED_AT)) || 0; } catch { return 0; } };
+  /** When this phone's save was last written, read before launch touches it: a fresh install is 0, so the cloud copy wins. */
+  const savedAtLaunch = savedAt();
   let pushT = 0;
+  /** Nothing is written to the cloud until this launch has read what is already there, so an empty new install can never overwrite a real save. */
+  let cloudChecked = false;
   function pushNow() {
+    if (!cloudChecked) return;
     const a = meta.account;
     pushSave({ save: saveText(meta), at: savedAt() }, { name: meta.name, stars: totalStars(meta), ...(a?.gcName ? { gcName: a.gcName } : {}), ...(a?.gcId ? { gcId: a.gcId } : {}) })
       .catch((e) => console.warn('Cloud save failed', e));
@@ -52,13 +57,34 @@ export function startApp(): Game {
   };
   /** On launch: if the cloud has a newer save (another phone, or a reinstall), use it. */
   async function syncFromCloud() {
-    const c = newer(savedAt(), await pullSave().catch(() => null));
+    // Two places to look: this phone's own cloud save, and the copy under the Game Center ID (another phone).
+    const gcId = meta.account?.gcId;
+    let mine: CloudSave | null, gc: CloudSave | null;
+    try { [mine, gc] = await Promise.all([pullSave(), gcId ? pullGcSave(gcId) : null]); }
+    catch (e) { console.warn('Cloud check failed; saving on this phone only until next launch.', e); return; }
+    cloudChecked = true;
+    const c = newer(savedAtLaunch, mine && gc ? (gc.at > mine.at ? gc : mine) : mine ?? gc);
     if (!c) { if (firebaseReady) pushNow(); return; }
+    adopt(c);
+  }
+  /** Replace this phone's progress with a save from the cloud. Who is signed in stays as it is on this phone. */
+  function adopt(c: CloudSave) {
+    const account = meta.account, tourDone = meta.tourDone;
     Object.assign(meta, loadMeta({ getItem: () => c.save, setItem: () => {} }));
+    if (account) meta.account = account;
+    meta.tourDone = meta.tourDone || tourDone;
     saveMeta(localStorage, meta);
     try { localStorage.setItem(SAVED_AT, String(c.at)); } catch { /* private mode */ }
     if (!playing) menu.show();
     toast('Your save was loaded from the cloud.');
+  }
+  /** "Delete my data": the cloud save and account first, then this phone's copy. False if the server could not be reached. */
+  async function deleteData(): Promise<boolean> {
+    clearTimeout(pushT);
+    try { await deleteCloud(meta.account?.gcId); } catch (e) { console.warn('Delete failed', e); return false; }
+    try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVED_AT); } catch { /* private mode */ }
+    location.reload();
+    return true;
   }
   touchDay(meta, Date.now()); save();
   const metaRng = makeRng(Date.now() >>> 0);
@@ -80,7 +106,7 @@ export function startApp(): Game {
   }
   function endNet() { const n = net; net = null; n?.close(); $('game').classList.remove('online'); }
 
-  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun, onOnline: startOnline, onTour: () => tour(), onGameCenter: () => gameCenter().then((err) => { if (err) toast(err, 5); return !err; }), canGameCenter: gameCenterAvailable() });
+  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun, onOnline: startOnline, onTour: () => tour(), onDeleteData: deleteData, onGameCenter: () => gameCenter().then((err) => { if (err) toast(err, 5); return !err; }), canGameCenter: gameCenterAvailable() });
   if (firebaseReady) void syncFromCloud();
 
   // ---------- first launch: welcome (guest or Game Center), then the tour ----------
@@ -88,8 +114,16 @@ export function startApp(): Game {
   async function gameCenter(): Promise<string | null> {
     try {
       const p = await signInGameCenter();
+      // Look for a save under this Game Center ID before signing in, so this phone can never overwrite it unseen.
+      let c: CloudSave | null;
+      try { c = await pullGcSave(p.id); }
+      catch { return 'Could not reach the server to look for your save. Try again when you are online.'; }
       meta.account = { kind: 'gamecenter', gcName: p.name, gcId: p.id };
-      save(); toast(`Signed in as ${p.name}`);
+      // Progress already saved under this Game Center ID (another phone, or before a reinstall) comes back here,
+      // unless this phone has got further.
+      const theirs = c ? loadMeta({ getItem: () => c.save, setItem: () => {} }) : null;
+      if (c && theirs && moreProgress({ stars: totalStars(meta), bestWave: meta.bestWave, at: savedAt() }, { stars: totalStars(theirs), bestWave: theirs.bestWave, at: c.at }) === 'cloud') adopt(c);
+      else { save(); toast(`Signed in as ${p.name}`); }
       return null;
     } catch (e) {
       const m = String((e as Error)?.message ?? e);

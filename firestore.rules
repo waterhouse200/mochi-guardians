@@ -9,5 +9,13 @@ service cloud.firestore {
       allow create, update: if own() && request.resource.data.save is string
         && request.resource.data.save.size() < 200000;
     }
+    // Copy of the save for Game Center players, keyed by their Game Center player ID. A new phone has a new
+    // Firebase user, so ownership cannot be checked here: knowing the ID is the key. The ID is never shown to other
+    // players and the collection cannot be listed. Stronger: verify the Game Center signature in a Cloud Function.
+    match /gcSaves/{gcId} {
+      allow get, delete: if request.auth != null;
+      allow create, update: if request.auth != null && request.resource.data.save is string
+        && request.resource.data.save.size() < 200000;
+    }
   }
 }
