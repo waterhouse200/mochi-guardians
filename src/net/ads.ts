@@ -4,13 +4,50 @@ import { ADS } from '../data/cloud';
 
 export const adsAvailable = (): boolean => Capacitor.isNativePlatform();
 
+/** What Google's consent check said. Mirrors the plugin's AdmobConsentInfo. */
+export interface ConsentInfo { status: string; isConsentFormAvailable?: boolean; canRequestAds: boolean; privacyOptionsRequirementStatus?: string }
+
+/**
+ * What to do with a consent answer: show Google's consent screen (players in Europe, the UK and some US states,
+ * who have not chosen yet), go ahead with ads, or keep ads off.
+ */
+export function consentStep(i: ConsentInfo): 'form' | 'ads' | 'blocked' {
+  if (i.status === 'REQUIRED' && i.isConsentFormAvailable) return 'form';
+  return i.canRequestAds ? 'ads' : 'blocked';
+}
+
+export const NO_CONSENT = 'Videos stay off until you make an ad privacy choice. You can still play everything.';
+
 let ready: Promise<typeof import('@capacitor-community/admob')> | null = null;
+/**
+ * Before the first video, in this order: Google's consent screen where the law asks for one, then the iPhone
+ * "Allow tracking?" prompt, and only then is the ad SDK started. Nothing is sent to the ad network before that.
+ */
 function admob() {
   ready ??= import('@capacitor-community/admob').then(async (m) => {
+    let info: ConsentInfo = await m.AdMob.requestConsentInfo();
+    if (consentStep(info) === 'form') info = await m.AdMob.showConsentForm();
+    if (consentStep(info) !== 'ads') throw new Error(NO_CONSENT);
+    if (Capacitor.getPlatform() === 'ios' && (await m.AdMob.trackingAuthorizationStatus()).status === 'notDetermined')
+      await m.AdMob.requestTrackingAuthorization();
     await m.AdMob.initialize({ initializeForTesting: ADS.testing });
     return m;
   });
+  ready.catch(() => { ready = null; }); // ask again on the next tap
   return ready;
+}
+
+/**
+ * "Ad privacy choices" in the Shop: reopens Google's choices screen where one applies.
+ * Resolves false where there is none, so the caller can point the player to the phone's own settings.
+ */
+export async function adPrivacyChoices(): Promise<boolean> {
+  if (!adsAvailable()) return false;
+  const { AdMob } = await import('@capacitor-community/admob');
+  const info: ConsentInfo = await AdMob.requestConsentInfo();
+  if (info.privacyOptionsRequirementStatus !== 'REQUIRED') return false;
+  await AdMob.showPrivacyOptionsForm();
+  return true;
 }
 
 /** Play one rewarded video. Resolves true only if the player watched it to the reward. */

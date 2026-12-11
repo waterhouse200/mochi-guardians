@@ -1,5 +1,5 @@
 // Menu: Mochi · Upgrades · Home · Chart · Rewards, plus the pre-run sheet and the reward pop-up.
-import { adsAvailable, playRewarded } from '../net/ads';
+import { adPrivacyChoices, adsAvailable, playRewarded } from '../net/ads';
 import { firebaseReady } from '../data/cloud';
 import type { Rng } from '../core/rng';
 import { EL_COLOR, GLYPH, TIER_RESIST } from '../data/elements';
@@ -202,6 +202,7 @@ export function createMenu(d: MenuDeps) {
           <small class="muted">${s.account?.kind === 'gamecenter' ? 'Signed in.' : d.canGameCenter ? 'Sign in to keep your name across phones.' : 'Progress stays on this phone.'}</small></div>
           ${s.account?.kind !== 'gamecenter' && d.canGameCenter ? '<button class="chunky" data-act="gc">Game Center</button>' : ''}</div>
         <div class="quest"><div class="grow"><span>How to play</span><small class="muted">The tour from your first launch.</small></div><button class="chunky" data-act="tour">Show again</button></div>
+        ${adsAvailable() ? '<div class="quest"><div class="grow"><span>Ad privacy choices</span><small class="muted">Change what video ads may use.</small></div><button class="chunky" data-act="adPrivacy">Open</button></div>' : ''}
         <div class="quest"><div class="grow"><span>Delete my data</span><small class="muted">${delArm ? 'This erases all your progress on this phone and online. It cannot be undone.' : 'Erase your progress on this phone and online.'}</small></div><button class="chunky ${delArm ? 'danger' : ''}" data-act="delData">${delArm ? 'Yes, delete everything' : 'Delete'}</button></div>
       </div>
       <p class="foot">Buying opens with the app store version of the game. Tokens can also pay for a mochi's next level, its fragments, and special looks (Sakura, Stargazer, Snow Day): pick the mochi on the Mochi page. Tokens save time; power is still capped at 5★ and level 10 for everyone.</p>`;
@@ -580,6 +581,10 @@ export function createMenu(d: MenuDeps) {
       }).catch((e) => { flash(String(e?.message ?? e)); render(); });
     }
     else if (act === 'gc') { b.disabled = true; d.onGameCenter().then(() => render()); }
+    else if (act === 'adPrivacy') {
+      adPrivacyChoices().then((shown) => { if (!shown) flash("Nothing to choose here. To change ad tracking, open your phone's Settings, then Privacy."); })
+        .catch(() => flash('Could not open the choices. Try again when you are online.'));
+    }
     else if (act === 'delData') {
       // Two taps: the first one only asks.
       if (!delArm) { delArm = true; render(); window.setTimeout(() => { if (delArm) { delArm = false; render(); } }, 6000); }

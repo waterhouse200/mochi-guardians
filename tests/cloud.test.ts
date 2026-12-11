@@ -3,6 +3,7 @@ import { ADS } from '../src/data/cloud';
 import { adsLeft, newMeta, useAd } from '../src/meta/meta';
 import { loadMeta, saveMeta, saveText } from '../src/meta/save';
 import { moreProgress, newer } from '../src/net/cloud';
+import { consentStep } from '../src/net/ads';
 
 const DAY = 86_400_000, T = Date.UTC(2026, 11, 12, 10);
 const mem = () => { const m: Record<string, string> = {}; return { getItem: (k: string) => m[k] ?? null, setItem: (k: string, v: string) => { m[k] = v; } }; };
@@ -68,5 +69,19 @@ describe('signing in to Game Center with a save already in the cloud', () => {
   it('equal progress: the newer save wins', () => {
     expect(moreProgress({ stars: 5, bestWave: 3, at: 1000 }, { stars: 5, bestWave: 3, at: 2000 })).toBe('cloud');
     expect(moreProgress({ stars: 5, bestWave: 3, at: 2000 }, { stars: 5, bestWave: 3, at: 1000 })).toBe('local');
+  });
+});
+
+describe('ad consent before the first video', () => {
+  it('shows the consent screen when one is required and not yet answered', () => {
+    expect(consentStep({ status: 'REQUIRED', isConsentFormAvailable: true, canRequestAds: false })).toBe('form');
+  });
+  it('goes ahead where no consent is needed or it was already given', () => {
+    expect(consentStep({ status: 'NOT_REQUIRED', canRequestAds: true })).toBe('ads');
+    expect(consentStep({ status: 'OBTAINED', isConsentFormAvailable: true, canRequestAds: true })).toBe('ads');
+  });
+  it('keeps ads off when consent is needed but could not be asked', () => {
+    expect(consentStep({ status: 'REQUIRED', isConsentFormAvailable: false, canRequestAds: false })).toBe('blocked');
+    expect(consentStep({ status: 'UNKNOWN', canRequestAds: false })).toBe('blocked');
   });
 });

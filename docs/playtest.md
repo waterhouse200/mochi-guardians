@@ -571,3 +571,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - **Save copy under the Game Center ID** (`gcSaves`). Signing in on a new phone or after a reinstall loads it when it has more progress (stars, then best wave, then time). Why: the anonymous Firebase ID is new on every install, so the save could never come back.
 - **Bug found in testing:** launch stamped the save "now" before asking the cloud, so a fresh install always beat the cloud copy, then overwrote it with an empty save. Fixed: compare against the time read at launch, and write nothing to the cloud until it has been read.
 - Not tested: real Game Center sign-in on a phone, a real Firebase project. Known limit: the Game Center copy is protected only by the ID being unguessable (see firestore.rules).
+
+## 2026-12-12 — Ad consent and tracking prompt
+- Before the first video (not at launch): Google's consent screen where the law needs it, then the iPhone "Allow tracking?" prompt, then the ad SDK starts. If consent is needed but cannot be asked, videos stay off and the player is told. Why: store data forms and EU/UK rules; asking at the first video tap keeps the first launch clean.
+- Shop → Account → "Ad privacy choices" reopens Google's screen where one applies.
+- Needs the owner's AdMob account: the consent screen only exists after a message is published under Privacy & messaging for the real app IDs.
