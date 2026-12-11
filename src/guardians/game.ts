@@ -136,6 +136,8 @@ export class Game {
   aiming = false;
   /** Two players on one device, each with their own purse and half of the cast. */
   coop = false;
+  /** Online: a second player helps on a journey stage. Stage rules and map; no sides, each player owns what they build. */
+  help = false;
   private oddTo: 0 | 1 = 0;
   jars: number = RULES.jars;
   wave = 0;
@@ -183,7 +185,7 @@ export class Game {
     this.map = loadMap(MAPS[mapKey]);
     this.gold = this.map.def.gold; this.gold2 = 0; this.oddTo = 0;
     if (this.mode === 'solo' && !this.coop) this.gold += Math.round(STAGES.sugarPerStage * (this.stage - 1));
-    if (this.coop) this.gold = this.gold2 = Math.round(this.map.def.gold * RULES.coop.startShare);
+    if (this.coop) this.gold = this.gold2 = Math.round((this.map.def.gold + (this.help ? STAGES.sugarPerStage * (this.stage - 1) : 0)) * RULES.coop.startShare);
     this.jars = RULES.jars;
     this.wave = 0; this.phase = 'build'; this.countdown = -1;
     this.enemies = []; this.towers = []; this.proj = []; this.floats = []; this.coins = []; this.smoke = []; this.queue = [];
@@ -208,7 +210,7 @@ export class Game {
   }
 
   waveDef(n: number): WaveDef {
-    return this.mode === 'challenge' ? challengeWave(n) : this.coop ? soloWave(n) : stageWave(this.stage, n);
+    return this.mode === 'challenge' ? challengeWave(n) : this.coop && !this.help ? soloWave(n) : stageWave(this.stage, n);
   }
 
   /** Tower stats with every bonus applied: aura, meta rank, character stars, perks, forge. */
@@ -229,7 +231,7 @@ export class Game {
 
   /** The world the board is drawn in. */
   get theme(): Theme {
-    return this.mode === 'solo' && !this.coop ? stageInfo(this.stage).theme : THEMES[0];
+    return this.mode === 'solo' && (!this.coop || this.help) ? stageInfo(this.stage).theme : THEMES[0];
   }
 
   /** Co-op: whose ground a tile is. Player 1 has the left (or top), Player 2 the right (or bottom); the centre and the merged stretch are shared. */
@@ -273,13 +275,13 @@ export class Game {
 
   /** Co-op: Sugar from an enemy goes to the player whose lane it came down. */
   private earnLane(lane: number, n: number): void {
-    if (this.coop && this.map.lanes.length === 2) this.earnTo(lane as 0 | 1, n);
+    if (this.coop && !this.help && this.map.lanes.length === 2) this.earnTo(lane as 0 | 1, n);
     else this.earn(n);
   }
 
   /** The Challenge and solo stages have a Forge; co-op Level 1 has none. In co-op each player has their own. */
   get hasForge(): boolean {
-    return this.mode === 'challenge' || !this.coop;
+    return this.mode === 'challenge' || !this.coop || this.help;
   }
 
   private get forgeDef(): { start: number; levels: number } {
@@ -363,13 +365,13 @@ export class Game {
     if (this.phase !== 'build' || this.over || this.pendingPerks || this.wave >= this.maxWaves) return;
     this.countdown = -1;
     this.wave++;
-    this.queue = buildQueue(this.waveDef(this.wave), this.wave, this.map.lanes.length, this.rng, this.coop);
+    this.queue = buildQueue(this.waveDef(this.wave), this.wave, this.map.lanes.length, this.rng, this.coop && !this.help);
     this.heavy = heavyLane(this.wave, this.map.lanes.length);
     this.spawned = {};
     this.gap = Math.max(RULES.spawnGap.min, RULES.spawnGap.base - this.wave * RULES.spawnGap.perWave);
     this.hpMul = this.mode === 'challenge'
       ? challengeHp(this.wave) * (this.coop ? 1 : STAGES.tierHp[this.tier]) // solo Challenge can be played on Hard or Hell
-      : Math.pow(RULES.hpPerWave, this.wave - 1) * Math.pow(RULES.hpPerLevel, this.level - 1) * (this.coop ? RULES.tierHp[this.tier] : STAGES.tierHp[this.tier] * stageHp(this.stage));
+      : Math.pow(RULES.hpPerWave, this.wave - 1) * Math.pow(RULES.hpPerLevel, this.level - 1) * (this.coop && !this.help ? RULES.tierHp[this.tier] : STAGES.tierHp[this.tier] * stageHp(this.stage));
     this.spawnT = 0;
     this.phase = 'wave';
     this.onChange();
@@ -379,8 +381,9 @@ export class Game {
     return this.towers.find((t) => t.x === x && t.y === y);
   }
 
-  build(x: number, y: number, type: TowerId): TowerInst | null {
-    const b = TOWERS[type], player = this.zone(x, y);
+  /** `by` is who builds; it only matters when helping on a stage, where there are no sides. */
+  build(x: number, y: number, type: TowerId, by: 0 | 1 = 0): TowerInst | null {
+    const b = TOWERS[type], player = this.help ? by : this.zone(x, y);
     if (this.over || !this.map.buildable(x, y) || this.towerAt(x, y) || !this.pay(player, b.cost)) return null;
     const t: TowerInst = { type, x, y, lvl: 0, branch: null, cd: 0, spent: b.cost, angle: 0, squash: 0, buff: null, owner: player };
     this.towers.push(t);
@@ -749,7 +752,7 @@ export class Game {
   /** Hero damage gets the menu rank, perks and the forge, like guardians. */
   /** How strongly the Spoiled resist the wrong element on this difficulty. */
   get resist(): Resist | undefined {
-    return this.coop || this.tier === 'easy' ? undefined : TIER_RESIST[this.tier];
+    return (this.coop && !this.help) || this.tier === 'easy' ? undefined : TIER_RESIST[this.tier];
   }
 
   private heroDmg(el: Element, base: number): number {

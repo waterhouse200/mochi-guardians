@@ -1,7 +1,7 @@
 import { META } from '../data/meta';
 // Local save. localStorage for now; BRIEF §10 P3 moves this to IndexedDB and then cloud save.
 import { SPECIAL } from '../data/towers';
-import { cleanLoadout, newMeta, type MetaState } from './meta';
+import { cleanLoadout, initTeams, newMeta, type MetaState } from './meta';
 
 const KEY = 'mochi-guardians-save-v1';
 
@@ -18,6 +18,7 @@ export function loadMeta(store: Store): MetaState {
     const data = JSON.parse(raw) as Partial<MetaState>;
     if (data.v !== 1) return base;
     // Merge over defaults so saves from older builds pick up new fields and new characters.
+    const mine = (l: unknown) => cleanLoadout(l).filter((k) => !SPECIAL.includes(k) || (Array.isArray(data.owned) && data.owned.includes(k)));
     const out: MetaState = {
       ...base, ...data,
       frags: { ...base.frags, ...data.frags },
@@ -33,7 +34,7 @@ export function loadMeta(store: Store): MetaState {
       cal: { ...base.cal, ...data.cal },
       quests: { ...base.quests, ...data.quests },
       streak: { ...base.streak, ...data.streak },
-      loadout: cleanLoadout(data.loadout).filter((k) => !SPECIAL.includes(k) || (Array.isArray(data.owned) && data.owned.includes(k))),
+      loadout: mine(data.loadout),
       special: typeof data.special === 'number' && data.special > 0 ? Math.floor(data.special) : 0,
       stages: Array.isArray(data.stages) ? data.stages.filter((n) => typeof n === 'number') : [],
       // Saves from before energy existed start with the full opening amount.
@@ -44,6 +45,8 @@ export function loadMeta(store: Store): MetaState {
     // Looks: older saves wear the newest evolution they have; never one that is not unlocked.
     for (const k of Object.keys(base.stars) as (keyof typeof base.stars)[]) { const v = data.skins?.[k]; const own = Array.isArray(data.looksOwned?.[k]) ? data.looksOwned![k]!.filter((n) => META.special.looks.some((l) => l.id === n)) : []; if (own.length) out.looksOwned[k] = own; out.skins[k] = typeof v === 'number' && Number.isInteger(v) && v >= 0 && (v <= out.stars[k] || own.includes(v)) ? v : out.stars[k]; }
     delete (out as { rank?: number }).rank; // the old shared rank now lives in `ranks`
+    // Saves from before team sets: the one line-up becomes Set 1 and the other sets start as copies of it.
+    initTeams(out, Array.isArray(data.teams) ? data.teams.slice(0, META.teamSets).map(mine) : [out.loadout], typeof data.team === 'number' ? data.team : 0);
     return out;
   } catch {
     return base;

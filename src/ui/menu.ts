@@ -16,7 +16,7 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, totalStars,
+  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, totalStars,
 } from '../meta/meta';
 import { IC } from './icons';
 import { NET, rankOf } from '../data/net';
@@ -63,6 +63,9 @@ export function createMenu(d: MenuDeps) {
   let clock = 0, raf = 0, last = 0, visible = false, lastSecond = -1;
   // Online co-op: the lobby connection lives only while the Online tab of the co-op sheet is open.
   let sheetOnline = false, lobby: Lobby | null = null, starMin = 0;
+  /** Stage sheet: ask for a helper online instead of playing alone. */
+  let sheetHelp = false;
+  const netSheet = () => (sheetCoop && sheetOnline) || (isStage() && sheetHelp);
 
 
   // ---------- pieces ----------
@@ -196,6 +199,7 @@ export function createMenu(d: MenuDeps) {
     const slots = Array.from({ length: RULES.loadoutSize }, (_, i) => s.loadout[i]);
     return `
       <div class="lineup"><div class="row between"><b>Your line-up</b><small>${s.loadout.length}/${RULES.loadoutSize} · tap one to view, upgrade or swap</small></div>
+        ${teamSets()}
         <div class="slots">${slots.map((id) => id
           ? `<button class="lslot ${id === k ? 'on' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[TOWERS[id].el]}">${portraitHtml(id, 40)}<small>Lv ${s.ranks[id]}</small></button>`
           : '<span class="lslot empty">+</span>').join('')}</div></div>
@@ -380,7 +384,7 @@ export function createMenu(d: MenuDeps) {
   }
   const isStage = () => sheetMode === 'solo' && !sheetCoop;
   function openSheet(mode: Mode, coop: boolean, stage = sheetStage) {
-    sheetMode = mode; sheetCoop = coop; sheetStage = stage;
+    sheetMode = mode; sheetCoop = coop; sheetStage = stage; sheetHelp = false;
     if (coop && sheetOnline) openLobby(); else closeLobby();
     sheetTier = mode === 'challenge' ? (coop ? 'easy' : chalTier) : tierOpen(s, stage, s.tier) ? s.tier : 'easy';
     const list = coop ? COOP_MAPS : CHALLENGE_MAPS;
@@ -419,15 +423,17 @@ export function createMenu(d: MenuDeps) {
   // ---------- online lobby ----------
   const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const rankTag = (stars: number) => { const k = rankOf(stars); return `<span class="rk rk-${k.name.toLowerCase()}">${k.name}</span>`; };
-  const roomCfg = (): RoomCfg => ({ mode: sheetMode, map: sheetMap, tier: 'easy', noWait: false });
-  const cfgText = (c: RoomCfg) => `${c.mode === 'challenge' ? '200-Wave Challenge' : 'Level 1'} · ${MAPS[c.map]?.name ?? '?'}`;
+  /** Saved line-ups: tap one to use it. Shown on the Mochi page and above every Start button. */
+  const teamSets = () => `<div class="seg sets">${s.teams.map((_, i) => `<button class="${i === s.team ? 'on' : ''}" data-teamset="${i}">Set ${i + 1}</button>`).join('')}</div>`;
+  const roomCfg = (): RoomCfg => isStage() ? { mode: 'solo', map: sheetMap, tier: sheetTier, noWait: false, stage: sheetStage } : { mode: sheetMode, map: sheetMap, tier: 'easy', noWait: false };
+  const cfgText = (c: RoomCfg) => c.stage ? `Needs help: Stage ${c.stage} · ${stageInfo(c.stage).theme.name}${c.tier === 'easy' ? '' : ' · ' + TIER_NAME[c.tier]}` : `${c.mode === 'challenge' ? '200-Wave Challenge' : 'Level 1'} · ${MAPS[c.map]?.name ?? '?'}`;
   function closeLobby() { const l = lobby; lobby = null; l?.close(); }
   function openLobby() {
     closeLobby();
     if (!s.name) { rollName(s, d.rng); d.save(); }
     const l = new Lobby(NET.url, { name: s.name, stars: totalStars(s), profile: metaBonus(s) });
     lobby = l;
-    l.onUpdate = () => { if (lobby === l && sheetOnline && $('sheet').classList.contains('show')) renderSheet(); };
+    l.onUpdate = () => { if (lobby === l && netSheet() && $('sheet').classList.contains('show')) renderSheet(); };
     l.onError = (m) => flash(m);
     l.onStart = (info) => {
       if (lobby !== l) return;
@@ -445,6 +451,11 @@ export function createMenu(d: MenuDeps) {
     if (L.state === 'offline') return me + `<p class="foot eLow">Cannot reach the room server.</p><button class="chunky wide" data-act="retry">Try again</button>`;
     if (L.waiting !== null) return me + `<div class="waitBox"><i class="spin"></i><b>Waiting for a partner…</b><small class="muted">${cfgText(roomCfg())}${starMin ? ` · partners need ${starMin}★ or more` : ''}</small><button class="chunky" data-act="cancelRoom">Cancel</button></div>`;
     const rooms = L.rooms.filter((r) => r.stars >= starMin);
+    if (isStage()) return me + `
+      <p class="earnLine">A helper joins you on this stage. You both build anywhere, each with your own Sugar. You get the clear and the treasure box; your helper gets Star Candy and fragments.</p>
+      <div class="row between lineHead"><small class="muted">Helpers must have at least</small></div>
+      <div class="seg starSeg">${NET.starFilters.map((n) => `<button class="${n === starMin ? 'on' : ''}" data-starmin="${n}">${n ? n + '★' : 'Anyone'}</button>`).join('')}</div>
+      <button class="primary xl" data-act="createRoom">Ask for a helper <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>`;
     return me + `
       <div class="row between lineHead"><small class="muted">Play with players who have at least</small></div>
       <div class="seg starSeg">${NET.starFilters.map((n) => `<button class="${n === starMin ? 'on' : ''}" data-starmin="${n}">${n ? n + '★' : 'Anyone'}</button>`).join('')}</div>
@@ -470,6 +481,7 @@ export function createMenu(d: MenuDeps) {
         <div class="row between lineHead"><small class="muted">Difficulty</small><small class="muted">${sheetTier === 'easy' ? 'normal enemies' : `+${pct(STAGES.tierHp[sheetTier] - 1)} HP · wrong element ×${TIER_RESIST[sheetTier].weak} · Star Candy ×${META.stageBox.tierMul[sheetTier]}`}</small></div>
         <div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div>` : ''}
       <div class="row between lineHead"><small class="muted">Your team</small><button class="linkBtn" data-act="editTeam">Change team or upgrade ›</button></div>
+      ${teamSets()}
       <div class="lineFaces">${s.loadout.map((k) => `<span style="--e:${EL_COLOR[TOWERS[k].el]}">${portraitHtml(k, 38)}</span>`).join('')}${Array.from({ length: RULES.loadoutSize - s.loadout.length }, () => '<span class="empty">+</span>').join('')}</div>
       ${teamWarn()}
       ${sheetMode === 'challenge' && !(sheetCoop && sheetOnline) ? ranking() : ''}
@@ -477,7 +489,8 @@ export function createMenu(d: MenuDeps) {
       ${sheetCoop && sheetOnline ? '' : `<div class="heroLine"><b>Hero · ${HEROES.momo.name}</b><small class="muted">Shoots across the whole map. ${HEROES.momo.ability.name}: ${HEROES.momo.ability.desc}.</small></div>`}
       ${sheetMode === 'challenge' ? '' : waveSummary(waves)}
       ${sheetMode === 'challenge' ? '' : `<details class="allWaves"><summary>See all 10 waves</summary><div class="waveList">${waveRows(waves)}</div></details>`}
-      ${sheetCoop && sheetOnline ? onlineBlock() : `<button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>`}
+      ${isStage() ? `<div class="seg where"><button class="${sheetHelp ? '' : 'on'}" data-help="0">Play alone</button><button class="${sheetHelp ? 'on' : ''}" data-help="1">With a helper</button></div>` : ''}
+      ${netSheet() ? onlineBlock() : `<button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>`}
       ${tickEnergy(s, d.now()) < META.energy.cost ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}
       ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the ${MAPS[sheetMap].coop?.split === 'rows' ? 'top' : 'left'} lane, <span class="pp p2">P2</span> the ${MAPS[sheetMap].coop?.split === 'rows' ? 'bottom' : 'right'}. You build on your own side with your own Sugar and earn from your own lane. ${MAPS[sheetMap].coop?.split === 'rows' ? 'The lanes merge into one straight lane across the middle. It is the border: you cannot build on the other side of it.' : 'The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.'}</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));
@@ -514,6 +527,8 @@ export function createMenu(d: MenuDeps) {
     if (nav) { tab = nav.dataset.tab as Tab; $('tabBody').scrollTop = 0; render(); return; }
     const tb = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-tier]');
     if (tb) { if (!tb.disabled) { s.tier = tb.dataset.tier as Tier; d.save(); render(); } return; }
+    const set = (ev.target as HTMLElement).closest<HTMLElement>('[data-teamset]');
+    if (set) { useTeam(s, +set.dataset.teamset!); if (!s.loadout.includes(selChar) && s.loadout.length) selChar = s.loadout[0]; d.save(); render(); return; }
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-act]');
     if (!b || b.disabled) return;
     const act = b.dataset.act, now = d.now();
@@ -556,6 +571,10 @@ export function createMenu(d: MenuDeps) {
     if (t.id === 'sheet' || t.closest('[data-close]')) { closeLobby(); $('sheet').classList.remove('show'); return; }
     const wh = t.closest<HTMLElement>('[data-where]');
     if (wh) { sheetOnline = wh.dataset.where === 'online'; if (sheetOnline) openLobby(); else closeLobby(); renderSheet(); return; }
+    const ts = t.closest<HTMLElement>('[data-teamset]');
+    if (ts) { if (lobby?.waiting) { flash('Cancel the room before changing your team.'); return; } useTeam(s, +ts.dataset.teamset!); d.save(); renderSheet(); return; }
+    const hp = t.closest<HTMLElement>('[data-help]');
+    if (hp) { sheetHelp = hp.dataset.help === '1'; if (sheetHelp) openLobby(); else closeLobby(); renderSheet(); return; }
     const sm0 = t.closest<HTMLElement>('[data-starmin]');
     if (sm0) { starMin = +sm0.dataset.starmin!; renderSheet(); return; }
     const oa = t.closest<HTMLButtonElement>('[data-act="quick"],[data-act="createRoom"],[data-join]');
@@ -571,7 +590,7 @@ export function createMenu(d: MenuDeps) {
     if (t.closest('[data-act="retry"]')) { openLobby(); renderSheet(); return; }
     if (t.closest('[data-act="rename"]')) { rollName(s, d.rng); d.save(); openLobby(); renderSheet(); return; }
     const m = t.closest<HTMLElement>('[data-map]');
-    if (m) { sheetMap = m.dataset.map as MapId; renderSheet(); return; }
+    if (m) { sheetMap = m.dataset.map as MapId; lobby?.cancel(); renderSheet(); return; }
     const pk = t.closest<HTMLElement>('[data-pick]');
     if (pk) {
       if (toggleLoadout(s, pk.dataset.pick as TowerId)) { d.save(); renderSheet(); }
@@ -580,10 +599,10 @@ export function createMenu(d: MenuDeps) {
     }
     const st = t.closest<HTMLButtonElement>('[data-stier]');
     if (st && sheetMode === 'challenge') { sheetTier = chalTier = st.dataset.stier as Tier; renderSheet(); return; }
-    if (st) { if (!st.disabled && tierOpen(s, sheetStage, st.dataset.stier as Tier)) { sheetTier = st.dataset.stier as Tier; renderSheet(); } else flash(`Clear this stage on ${st.dataset.stier === 'hard' ? 'Easy' : 'Hard'} first.`); return; }
+    if (st) { if (!st.disabled && tierOpen(s, sheetStage, st.dataset.stier as Tier)) { sheetTier = st.dataset.stier as Tier; lobby?.cancel(); renderSheet(); } else flash(`Clear this stage on ${st.dataset.stier === 'hard' ? 'Easy' : 'Hard'} first.`); return; }
     if (t.closest('[data-act="editTeam"]')) { closeLobby(); $('sheet').classList.remove('show'); tab = 'mochi'; $('tabBody').scrollTop = 0; render(); return; }
     const sm = t.closest<HTMLElement>('[data-smode]');
-    if (sm) { sheetMode = sm.dataset.smode as Mode; renderSheet(); return; }
+    if (sm) { sheetMode = sm.dataset.smode as Mode; lobby?.cancel(); renderSheet(); return; }
     if (t.closest('[data-act="start"]') && s.loadout.length) {
       if (!spendEnergy(s, d.now())) { paintEnergy(); flash(`Not enough energy. ${energyNote()}`); return; }
       d.save(); $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1, isStage() || (sheetMode === 'challenge' && !sheetCoop) ? sheetTier : 'easy');

@@ -6,7 +6,8 @@ import type { MetaBonus, Mode } from '../guardians/game';
 import type { Link } from './session';
 
 export interface PlayerInfo { name: string; stars: number; profile: MetaBonus | null }
-export interface RoomCfg { mode: Mode; map: MapId; tier: Tier; noWait: boolean }
+/** `stage` set = the host wants help on that journey stage; otherwise a co-op Challenge or Level 1 run. */
+export interface RoomCfg { mode: Mode; map: MapId; tier: Tier; noWait: boolean; stage?: number }
 export interface RoomInfo { id: number; name: string; stars: number; minStars: number; cfg: RoomCfg }
 export interface StartInfo { me: 0 | 1; seed: number; cfg: RoomCfg; peer: PlayerInfo; link: Link }
 

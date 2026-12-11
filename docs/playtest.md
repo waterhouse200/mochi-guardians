@@ -505,3 +505,14 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 - **In a run:** each player builds on their own side with their own Sugar, team, upgrades (`meta2`) and Forge. 1× speed, normal 20 s build time, no pause. If a player leaves or the phones disagree, the run ends and both keep their rewards. Each player pays 5 energy.
 - **Checked:** unit test (two sessions over a delayed link, random actions from both players, identical state); live: browser as host with a Node client as guest for 70 s, same wave/Sugar/kills/jars on both, no checksum mismatch; a 40★ guest was refused by a 100★ room.
 - **Not done:** hosted server and accounts (needed for real phones away from this Mac), rejoin after a drop, stages with a helper (online plays the co-op Challenge or Level 1 only), iPhone-vs-Android checksum test.
+
+## 2026-12-11 — Helping on a stage online; saved team sets (owner: "add helping with a stage online", "save their team combination so maximum 3 sets")
+
+**Why:** owner wants players to open a room when they are stuck on a stage so someone can help clear it, and to keep up to three line-ups instead of rebuilding one each time.
+
+- **Helping on a stage:** stage sheet → "With a helper" → pick who may join (Anyone / 50★ / 100★ / 300★) → "Ask for a helper". The room shows in the Co-op → Online list as "Needs help: Stage N". The host picks the stage and difficulty; a helper can join a stage they have not reached.
+- **Rules in a helped stage (`Game.help`):** the host's own stage: its map, waves, enemy HP and Hard/Hell resistances. No sides: either player builds on any free pad and owns (upgrades, sells) only what they built. The stage's starting Sugar is ×1.2 in total, 60% each (`RULES.coop.startShare`, the same share as co-op). Kill and wave Sugar is split evenly. A Forge each. Enemy HP is **not** raised for the second player: a helped stage is meant to be easier. Watch whether it is too easy.
+- **Rewards:** the host gets the clear, stars and treasure box exactly as if alone. The helper gets the replay pay for that stage (Star Candy at the replay rate, replay fragments) and no stage progress. 5 energy each.
+- **Team sets:** `META.teamSets` = 3. "Set 1 / Set 2 / Set 3" on the Mochi page and above the team on every start sheet; tap to use, edits change only the set in use. Old saves: the one line-up becomes Set 1 and the others start as copies.
+- **Checked:** unit tests (stage rules match solo, build-anywhere with own Sugar, own-guardian-only upgrades, host/helper rewards, team sets and old-save load); live: browser host on stage 13 with a Node helper.
+- **Not done:** helper cannot filter the room list to stages only; stage rooms still need the dev room server.

@@ -5,6 +5,10 @@ import { TOWERS } from '../src/data/towers';
 import { Game } from '../src/guardians/game';
 import { applyCmd, stateHash, type Cmd } from '../src/net/commands';
 import { Session, type Link } from '../src/net/session';
+import { stageInfo } from '../src/data/stages';
+import { newMeta, recordRun } from '../src/meta/meta';
+
+const STAGE_MAP = stageInfo(15).map;
 
 /** Two links joined back to back; messages arrive `delay` advance() calls later, as JSON, like a real wire. */
 function pairLinks(delay: number) {
@@ -75,5 +79,43 @@ describe('online co-op', () => {
   it('ranks follow total stars: 300 is Gold (every Easy stage at three stars)', () => {
     expect([0, 49, 50, 100, 299, 300, 600, 900].map((n) => rankOf(n).name)).toEqual(['Rookie', 'Rookie', 'Bronze', 'Silver', 'Silver', 'Gold', 'Platinum', 'Legend']);
     expect(NET.starFilters).toEqual([0, 50, 100, 300]);
+  });
+});
+
+describe('helping on a stage online', () => {
+  const mk = (seed: number) => { const g = new Game('meadow', seed, { coop: true, hero: 'momo' }); g.help = true; g.stage = 15; g.tier = 'hard'; g.reset(STAGE_MAP); return g; };
+  it('plays the host\'s stage: its map, waves and difficulty, with no sides and a Forge each', () => {
+    const g = mk(3), solo = new Game(STAGE_MAP, 3); solo.stage = 15; solo.tier = 'hard'; solo.reset(STAGE_MAP);
+    expect(g.waveDef(4)).toEqual(solo.waveDef(4));
+    expect(g.resist).toEqual(solo.resist);
+    expect(g.hasForge).toBe(true);
+    expect(g.gold).toBe(g.gold2);
+    expect(g.gold + g.gold2).toBe(Math.round(solo.gold * 0.6) * 2);
+    g.startWave(); solo.startWave();
+    expect(g.hpMul).toBeCloseTo(solo.hpMul);
+  });
+  it('either player builds on any pad with their own Sugar and owns what they build', () => {
+    const g = mk(3), pads: [number, number][] = [];
+    for (let y = 0; y < 13 && pads.length < 2; y++) for (let x = 0; x < 9 && pads.length < 2; x++) if (g.map.buildable(x, y)) pads.push([x, y]);
+    const [a, b] = pads, g1 = g.gold, g2 = g.gold2;
+    applyCmd(g, { a: 'build', p: 1, x: a[0], y: a[1], t: 'pip' });
+    applyCmd(g, { a: 'build', p: 0, x: b[0], y: b[1], t: 'pip' });
+    expect(g.towers.map((t) => t.owner)).toEqual([1, 0]);
+    expect([g.gold, g.gold2]).toEqual([g1 - TOWERS.pip.cost, g2 - TOWERS.pip.cost]);
+    applyCmd(g, { a: 'up', p: 0, x: a[0], y: a[1] }); // not yours
+    expect(g.towers[0].lvl).toBe(0);
+    applyCmd(g, { a: 'up', p: 1, x: a[0], y: a[1] });
+    expect(g.towers[0].lvl).toBe(1);
+  });
+  it('the host gets the stage clear; the helper gets loot but no progress', () => {
+    const host = newMeta(), helper = newMeta();
+    const run = { mode: 'solo' as const, map: STAGE_MAP, wave: 10, won: true, stars: 3, kills: 80, used: ['pip' as const], stage: 1, tier: 'easy' as const };
+    const h = recordRun(host, { ...run, coop: false }, 1e12, makeRng(1));
+    const p = recordRun(helper, { ...run, coop: true, helper: true }, 1e12, makeRng(1));
+    expect(host.stages).toEqual([3]);
+    expect(h.firstClear).toBe(true);
+    expect(helper.stages).toEqual([]);
+    expect(p.reward.candy).toBeGreaterThan(0);
+    expect(p.reward.candy).toBeLessThan(h.reward.candy);
   });
 });

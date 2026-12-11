@@ -36,6 +36,8 @@ export interface RunResult {
   /** Journey stage played (solo). */
   stage?: number;
   tier?: Tier;
+  /** Online: this player helped on someone else's stage. Loot, but no stage progress. */
+  helper?: boolean;
 }
 
 export interface MetaState {
@@ -64,6 +66,9 @@ export interface MetaState {
   streak: { count: number; lastDay: string };
   /** Guardians brought into a level (RULES.loadoutSize of them). */
   loadout: TowerId[];
+  /** Saved line-ups (META.teamSets of them). `loadout` is always `teams[team]`, the one in use. */
+  teams: TowerId[][];
+  team: number;
   /** The last run played, so Home can offer to pick it up again. */
   last: { mode: 'solo' | 'challenge'; map: MapId; coop: boolean; wave: number; won: boolean; stars: number } | null;
   /** Journey: best stars per cleared stage, in order. The next stage to play is `stages.length + 1`. */
@@ -87,12 +92,14 @@ export interface MetaState {
 const perChar = (v: number) => Object.fromEntries(ALL_MOCHI.map((k) => [k, v])) as Record<TowerId, number>;
 
 export function newMeta(): MetaState {
-  return {
+  const s: MetaState = {
     v: 1, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), skins: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
-    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy',
+    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], teams: [], team: 0, last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy',
   };
+  initTeams(s);
+  return s;
 }
 
 export function dayKey(now: number): string {
@@ -131,6 +138,20 @@ export function owns(s: MetaState, id: TowerId): boolean {
 /** Everyone the player can field, in cast order. */
 export function roster(s: MetaState): TowerId[] {
   return ALL_MOCHI.filter((k) => owns(s, k));
+}
+
+/** Switch to another saved line-up. */
+export function useTeam(s: MetaState, i: number): boolean {
+  if (!Number.isInteger(i) || i < 0 || i >= s.teams.length) return false;
+  s.team = i;
+  s.loadout = s.teams[i];
+  return true;
+}
+
+/** Give a state its saved line-ups: the one in use plus copies of it for the sets never touched. */
+export function initTeams(s: MetaState, teams?: TowerId[][], team = 0): void {
+  s.teams = Array.from({ length: META.teamSets }, (_, i) => (teams?.[i] ? [...teams[i]] : [...s.loadout]));
+  useTeam(s, team) || useTeam(s, 0);
 }
 
 /** Add or remove a guardian from the team. Returns false if the team is full. */
@@ -424,7 +445,13 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
   s.quests.kills += run.kills;
 
   if (run.mode === 'solo') {
-    if (run.won && run.stage && !run.coop) {
+    if (run.won && run.stage && run.helper) {
+      // Helping pays like replaying a cleared stage, whatever the helper's own progress.
+      const B = META.stageBox, mul = B.tierMul[run.tier ?? 'easy'];
+      reward.candy += Math.round((META.solo.base + META.solo.perStar * run.stars) * mul * META.solo.replay);
+      const to = boxTarget(s, run.used);
+      if (to) reward.frags[to] = B.replayFrags;
+    } else if (run.won && run.stage && !run.coop) {
       const tier = run.tier ?? 'easy';
       if (tierOpen(s, run.stage, tier)) {
         const prev = stageStars(s, run.stage, tier), B = META.stageBox, mul = B.tierMul[tier];

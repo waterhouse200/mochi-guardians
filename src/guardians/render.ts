@@ -254,7 +254,7 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
       else if (k === 'rock') drawRock(ctx, x, y, cell);
     }
 
-  if (g.coop) {
+  if (g.coop && !g.help) {
     // Tint each player's ground so it is clear where they can build.
     ctx.globalAlpha = 0.28;
     for (let y = 0; y < ROWS; y++)
@@ -266,7 +266,7 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
     ctx.globalAlpha = 1;
   }
   for (const [x, y] of map.entrances) drawHammer(ctx, x, y, cell, g.clock);
-  if (g.coop && map.entrances.length === 2) {
+  if (g.coop && !g.help && map.entrances.length === 2) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `bold ${cell * 0.24}px sans-serif`;
     map.entrances.forEach(([x, y], i) => {
       const bx = (x + 0.5) * cell, by = (y + 1.2) * cell;

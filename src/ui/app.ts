@@ -74,20 +74,23 @@ export function startApp(): Game {
     const mine = metaBonus(meta), theirs = info.peer.profile ?? { rank: 0, char: {} };
     // Same seed and same settings on both phones; each player's guardians use that player's own upgrades.
     g.rng = makeRng(info.seed);
-    startRun(info.cfg.mode, info.cfg.map, true, 1, 'easy', { meta: info.me === 0 ? mine : theirs, meta2: info.me === 0 ? theirs : mine, noWait: info.cfg.noWait });
+    const stage = info.cfg.stage ?? 0;
+    startRun(info.cfg.mode, info.cfg.map, true, stage || 1, stage ? info.cfg.tier : 'easy', { meta: info.me === 0 ? mine : theirs, meta2: info.me === 0 ? theirs : mine, noWait: info.cfg.noWait, help: !!stage });
     net = new Session(g, info.link, info.me);
     $('game').classList.add('online');
     net.onPeerLeft = () => { toast(`${info.peer.name} left. The run ends here and you keep your rewards.`); g.quit(); };
     net.onDesync = () => { toast('The two phones fell out of step. The run ends here and you keep your rewards.'); g.quit(); };
     renderAll();
-    toast(`You are Player ${info.me + 1}: the ${info.me ? 'blue' : 'pink'} side. Partner: ${info.peer.name}`);
+    toast(stage ? (info.me ? `Helping ${info.peer.name} with stage ${stage}. Build anywhere with your own Sugar.` : `${info.peer.name} is here to help. You both build anywhere with your own Sugar.`)
+      : `You are Player ${info.me + 1}: the ${info.me ? 'blue' : 'pink'} side. Partner: ${info.peer.name}`);
   }
-  function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy', online?: { meta: MetaBonus; meta2: MetaBonus; noWait: boolean }) {
+  function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy', online?: { meta: MetaBonus; meta2: MetaBonus; noWait: boolean; help: boolean }) {
     if (!online) endNet();
     g.mode = mode;
     g.tier = tier;
     g.stage = stage;
     g.coop = coop;
+    g.help = !!online?.help;
     g.loadout = [...meta.loadout];
     $('game').classList.toggle('coop', coop); $('gold2Stat').hidden = !coop;
     g.meta = online ? online.meta : metaBonus(meta);
@@ -216,7 +219,7 @@ export function startApp(): Game {
         <button class="btn2" data-a="clear" data-o="0" data-cost="${c}">Clear<small>${IC.sugar}${c}</small></button></div>`;
     } else {
       // In co-op the pad decides who pays: your side, or the shared centre (half each).
-      const o = s && g.coop ? g.zone(s.x, s.y) : null;
+      const o = s && g.coop ? (g.help ? me() : g.zone(s.x, s.y)) : null;
       body = '<div class="row">' + g.loadout.map((k) => {
         const b = TOWERS[k];
         const tg = b.tg === 'both' ? 'A+L' : b.tg === 'air' ? 'AIR' : b.tg === 'none' ? 'ECO' : 'LAND';
@@ -225,8 +228,8 @@ export function startApp(): Game {
       const perks = g.perksTaken.length ? ` · ${g.perksTaken.length} perk${g.perksTaken.length > 1 ? 's' : ''}` : '';
       const pick = o === null ? 'Pick a guardian for this pad.'
         : o === 2 ? `<span class="pp ps">Shared</span> Centre pad: the cost is split between you.`
-          : `<span class="pp p${o + 1}">P${o + 1}</span> Player ${o + 1}'s side: Player ${o + 1} pays.`;
-      body += `<div class="hint">${s ? pick : (g.coop ? (g.map.def.coop?.split === 'rows' ? 'Tap a pad on your side of the middle lane' : 'Tap a pad on your side, or the shared centre') : 'Tap a pad to build · tap a guardian to upgrade') + perks}</div>`;
+          : g.help ? 'Pick a guardian for this pad. You pay with your own Sugar.' : `<span class="pp p${o + 1}">P${o + 1}</span> Player ${o + 1}'s side: Player ${o + 1} pays.`;
+      body += `<div class="hint">${s ? pick : (g.help ? 'Tap any pad to build · tap your own guardians to upgrade' : g.coop ? (g.map.def.coop?.split === 'rows' ? 'Tap a pad on your side of the middle lane' : 'Tap a pad on your side, or the shared centre') : 'Tap a pad to build · tap a guardian to upgrade') + perks}</div>`;
     }
     const waveBtn = `<button id="waveBtn" ${g.phase === 'build' && !g.pendingPerks ? 'data-a="next"' : 'disabled'}>${waveBtnText()}</button>`;
     const pc = (v: number) => Math.round(v * 100);
@@ -312,7 +315,7 @@ export function startApp(): Game {
     if (recorded) return;
     recorded = true;
     const waves = g.cleared;
-    const sum = recordRun(meta, { mode: g.mode, map: g.mapKey, wave: waves, won: g.won, stars: g.stars, kills: g.kills, used: [...g.used], coop: g.coop, stage: g.stage, tier: g.tier }, Date.now(), metaRng);
+    const sum = recordRun(meta, { mode: g.mode, map: g.mapKey, wave: waves, won: g.won, stars: g.stars, kills: g.kills, used: [...g.used], coop: g.coop && !(g.help && me() === 0), stage: g.stage, tier: g.tier, helper: g.help && me() === 1 }, Date.now(), metaRng);
     save();
     const ribbon = $('endRibbon');
     ribbon.textContent = sum.newBest ? 'New best!' : sum.firstClear ? 'First clear!' : '';
@@ -350,11 +353,11 @@ export function startApp(): Game {
     else if (a === 'clear') { const c = g.sel; if (c && 'x' in c && !g.clearTile(c.x, c.y)) toast('Not enough Sugar'); }
     else if (a === 'build') {
       if (!s || 'tower' in s) { toast('Tap a grass pad first'); return; }
-      if (net && g.zone(s.x, s.y) !== me()) { toast(theirs); return; }
+      if (net && !g.help && g.zone(s.x, s.y) !== me()) { toast(theirs); return; }
       act({ a: 'build', x: s.x, y: s.y, t: b.dataset.t as TowerId }, net ? me() : g.coop ? (g.zone(s.x, s.y) === 1 ? 1 : 0) : 0);
     } else if (a === 'hero') { g.aiming = !g.aiming; if (g.aiming) toast('Tap the board: Meteor hits a 3×3 area'); renderPanel(); }
     else if (t && (a === 'up' || a === 'branch' || a === 'sell')) {
-      if (net && t.owner !== me()) { toast(theirs); return; }
+      if (net && t.owner !== me()) { toast(g.help ? 'That guardian is your partner\'s' : theirs); return; }
       const p = net ? me() : t.owner === 1 ? 1 : 0;
       if (a === 'up') act({ a: 'up', x: t.x, y: t.y }, p);
       else if (a === 'branch') act({ a: 'branch', x: t.x, y: t.y, b: b.dataset.b as 'a' | 'b' | 'c' }, p);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/rng';
 import {
+  toggleLoadout,
+  useTeam,
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
   fragNeed, metaBonus, newMeta, openChest, rankCost, mazeRuns, recordRun, touchDay, upgradeChar,
 } from '../src/meta/meta';
@@ -212,5 +214,32 @@ describe('energy for tokens', () => {
     expect(buyEnergy(s, T0)).toBe(true);
     expect([s.special, s.energy]).toEqual([1, META.energy.start + META.energy.tokenGain]);
     expect(buyEnergy(s, T0)).toBe(false);
+  });
+});
+
+describe('saved team sets', () => {
+  it('keeps three line-ups, edits only the one in use, and survives a save', () => {
+    const s = newMeta();
+    expect(s.teams.length).toBe(3);
+    expect(s.loadout).toBe(s.teams[0]);
+    const first = [...s.loadout], out = first[0];
+    expect(useTeam(s, 1)).toBe(true);
+    toggleLoadout(s, out);
+    expect(s.loadout).not.toContain(out);
+    expect(s.teams[0]).toEqual(first);
+    expect(useTeam(s, 3)).toBe(false);
+    const mem: Record<string, string> = {}, store = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => { mem[k] = v; } };
+    saveMeta(store, s);
+    const back = loadMeta(store);
+    expect(back.team).toBe(1);
+    expect(back.teams).toEqual(s.teams);
+    expect(back.loadout).toBe(back.teams[1]);
+  });
+  it('turns an old save with one line-up into Set 1, with the other sets copied from it', () => {
+    const s = newMeta(), old = JSON.parse(JSON.stringify(s));
+    delete old.teams; delete old.team; old.loadout = old.loadout.slice(0, 4);
+    const back = loadMeta({ getItem: () => JSON.stringify(old), setItem: () => {} });
+    expect(back.teams).toEqual([old.loadout, old.loadout, old.loadout]);
+    expect(back.team).toBe(0);
   });
 });

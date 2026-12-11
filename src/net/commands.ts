@@ -17,10 +17,10 @@ export type Cmd =
 
 /** Apply one command. The local selection and aiming are the viewer's own and are left as they were. */
 export function applyCmd(g: Game, c: Cmd): void {
-  const sel = g.sel, aiming = g.aiming, mine = (x: number, y: number) => { const z = g.zone(x, y); return !g.coop || z === c.p || z === 2; };
+  const sel = g.sel, aiming = g.aiming, mine = (x: number, y: number) => { const z = g.zone(x, y); return !g.coop || g.help || z === c.p || z === 2; };
   const own = (x: number, y: number) => { const t = g.towerAt(x, y); return t && (!g.coop || t.owner === c.p || t.owner === 2) ? t : null; };
   switch (c.a) {
-    case 'build': if (mine(c.x, c.y)) g.build(c.x, c.y, c.t); break;
+    case 'build': if (mine(c.x, c.y)) g.build(c.x, c.y, c.t, c.p); break;
     case 'up': { const t = own(c.x, c.y); if (t) g.upgrade(t); break; }
     case 'branch': { const t = own(c.x, c.y); if (t) g.chooseBranch(t, c.b); break; }
     case 'sell': { const t = own(c.x, c.y); if (t) g.sell(t); break; }

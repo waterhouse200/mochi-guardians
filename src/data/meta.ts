@@ -16,6 +16,8 @@ export const META = {
    * while below `max`. Gifts and the video bonus (`video`) can push it above `max`. A new player starts with `start`.
    */
   energy: { max: 30, regenMin: 15, cost: 5, start: 60, video: 10, /** Special Tokens for `tokenGain` energy. First-pass price. */ tokenCost: 20, tokenGain: 10 },
+  /** Saved line-ups a player can switch between. */
+  teamSets: 3,
   special: {
     packs: [{ id: 'handful', tokens: 100 }, { id: 'pouch', tokens: 300 }, { id: 'jar', tokens: 800 }],
     /** Open one extra Daily Surprise right now (the daily timer is untouched). */
