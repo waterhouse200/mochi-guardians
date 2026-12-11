@@ -524,3 +524,10 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 - **Maze order (`STAGES.intro`):** stages 1–10 rotate Meadow, Ribbon Road and Honey Hook only. From stage 11 the four-maze rotation runs as before, so the first Canyon is stage 14. Stage 2 is now Ribbon Road. Enemy numbers and HP are unchanged.
 - **Rock tip (`STAGES.rockTip`):** stages 2 and 14 open with "Rocks and trees cannot be built on. Tap one to clear it for 2000 Sugar." for 8 s.
 - **Not checked by a person yet:** whether stages 2–10 now feel like a gentle build-up. The scripted bot cleared stage 2 on every maze with all 20 jars, so it cannot tell easy from too easy.
+
+## 2026-12-12 — Stage summary grouped by element; asking for a helper costs 10 energy (owner direction)
+
+**Why:** owner found "What is coming" untidy because an element was listed twice (once for Land, once for Air), and wants a helped stage to cost the stage owner more.
+
+- **What is coming:** one row per element with its Land and Air counts in fixed columns (was one chip per element-and-Land/Air pair). It still states only elements and Land/Air.
+- **Helper price (`META.energy.helpCost`):** asking for a helper on your own stage costs 10 energy; the helper pays the normal 5. Charged when the run starts, not while waiting.

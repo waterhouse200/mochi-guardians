@@ -404,17 +404,21 @@ export function createMenu(d: MenuDeps) {
 
   /** The ten waves in short: what is coming and the boss. It states elements and Air/Land only; choosing counters is the player's job. */
   function waveSummary(waves: WavePreview[]): string {
-    const tot = new Map<string, { el: Element; air: boolean; n: number }>();
-    let boss = '', air = 0; const bonus: string[] = [];
+    // One row per element, with its Land and Air counts side by side, so an element is never listed twice.
+    const tot = new Map<Element, { el: Element; land: number; air: number }>();
+    let boss = ''; const bonus: string[] = [];
     for (const w of waves) for (const e of w.entries) {
       if (e.boss) { boss = `${ENEMIES[e.id].name} <i style="color:${EL_COLOR[e.el]}">${GLYPH[e.el]}</i> on wave ${w.n}`; continue; }
       if (e.cute) { const b = ENEMIES[e.id]; bonus.push(b.rw ? `${b.name} runs through on wave ${w.n}. Catch it for +${b.rw} Sugar. It takes no jar if it gets away.` : `${b.name} wanders through on wave ${w.n}. Do not hurt it: let it reach the jars for +${b.homeGold ?? 0} Sugar. Tap it to shield it.`); continue; }
-      const key = e.el + (e.air ? 'a' : 'l'), t = tot.get(key) ?? { el: e.el, air: e.air, n: 0 };
-      t.n += e.count; tot.set(key, t); if (e.air) air += e.count;
+      const t = tot.get(e.el) ?? { el: e.el, land: 0, air: 0 };
+      if (e.air) t.air += e.count; else t.land += e.count;
+      tot.set(e.el, t);
     }
-    const groups = [...tot.values()].sort((a, b) => b.n - a.n);
+    const groups = [...tot.values()].sort((a, b) => b.land + b.air - (a.land + a.air));
     return `<div class="sumBox"><b>What is coming</b>
-      <div class="sumChips">${groups.map((x) => `<span class="chip" style="--c:${EL_COLOR[x.el]}"><i>${GLYPH[x.el]}</i><b>${cap(x.el)}</b><em class="${x.air ? 'air' : 'land'}">${x.air ? IC.air + 'Air' : IC.land + 'Land'}</em><small>×${x.n}</small></span>`).join('')}</div>
+      <div class="sumRows">${groups.map((x) => `<div class="sumRow" style="--c:${EL_COLOR[x.el]}"><span class="sumEl"><i>${GLYPH[x.el]}</i><b>${cap(x.el)}</b></span>
+        <span class="sumN">${x.land ? `<em class="land">${IC.land}Land</em><small>×${x.land}</small>` : ''}</span>
+        <span class="sumN">${x.air ? `<em class="air">${IC.air}Air</em><small>×${x.air}</small>` : ''}</span></div>`).join('')}</div>
       ${boss ? `<small><span class="tag red">Boss</span> ${boss}</small>` : ''}
       ${bonus.map((t) => `<small><span class="tag pink">Bonus</span> ${t}</small>`).join('')}
       </div>`;
@@ -437,7 +441,8 @@ export function createMenu(d: MenuDeps) {
     l.onError = (m) => flash(m);
     l.onStart = (info) => {
       if (lobby !== l) return;
-      if (!spendEnergy(s, d.now())) { closeLobby(); flash(`Not enough energy. ${energyNote()}`); renderSheet(); return; }
+      // The player whose stage it is pays more for the help; the helper pays the normal cost.
+      if (!spendEnergy(s, d.now(), info.cfg.stage && info.me === 0 ? META.energy.helpCost : META.energy.cost)) { closeLobby(); flash(`Not enough energy. ${energyNote()}`); renderSheet(); return; }
       d.save();
       lobby = null; // the run owns the connection now
       $('sheet').classList.remove('show');
@@ -452,10 +457,10 @@ export function createMenu(d: MenuDeps) {
     if (L.waiting !== null) return me + `<div class="waitBox"><i class="spin"></i><b>Waiting for a partner…</b><small class="muted">${cfgText(roomCfg())}${starMin ? ` · partners need ${starMin}★ or more` : ''}</small><button class="chunky" data-act="cancelRoom">Cancel</button></div>`;
     const rooms = L.rooms.filter((r) => r.stars >= starMin);
     if (isStage()) return me + `
-      <p class="earnLine">A helper joins you on this stage. You both build anywhere, each with your own Sugar. You get the clear and the treasure box; your helper gets Star Candy and fragments.</p>
+      <p class="earnLine">A helper joins you on this stage. You both build anywhere, each with your own Sugar. You get the clear and the treasure box; your helper gets Star Candy and fragments. Asking for help costs ${META.energy.helpCost} energy.</p>
       <div class="row between lineHead"><small class="muted">Helpers must have at least</small></div>
       <div class="seg starSeg">${NET.starFilters.map((n) => `<button class="${n === starMin ? 'on' : ''}" data-starmin="${n}">${n ? n + '★' : 'Anyone'}</button>`).join('')}</div>
-      <button class="primary xl" data-act="createRoom">Ask for a helper <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>`;
+      <button class="primary xl" data-act="createRoom">Ask for a helper <span class="eCost">${IC.bolt}${META.energy.helpCost}</span></button>`;
     return me + `
       <div class="row between lineHead"><small class="muted">Play with players who have at least</small></div>
       <div class="seg starSeg">${NET.starFilters.map((n) => `<button class="${n === starMin ? 'on' : ''}" data-starmin="${n}">${n ? n + '★' : 'Anyone'}</button>`).join('')}</div>
@@ -581,7 +586,7 @@ export function createMenu(d: MenuDeps) {
     if (oa && lobby) {
       if (oa.disabled) return;
       if (!s.loadout.length) { flash('Pick a team first.'); return; }
-      if (tickEnergy(s, d.now()) < META.energy.cost) { paintEnergy(); flash(`Not enough energy. ${energyNote()}`); return; }
+      if (tickEnergy(s, d.now()) < (isStage() ? META.energy.helpCost : META.energy.cost)) { paintEnergy(); flash(`Not enough energy. ${energyNote()}`); return; }
       if (oa.dataset.join) lobby.join(+oa.dataset.join); else if (oa.dataset.act === 'quick') lobby.quick(roomCfg(), starMin); else lobby.create(roomCfg(), starMin);
       return;
     }

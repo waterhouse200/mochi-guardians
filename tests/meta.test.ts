@@ -1,6 +1,8 @@
+import { META } from '../src/data/meta';
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/rng';
 import {
+  spendEnergy,
   toggleLoadout,
   useTeam,
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
@@ -241,5 +243,15 @@ describe('saved team sets', () => {
     const back = loadMeta({ getItem: () => JSON.stringify(old), setItem: () => {} });
     expect(back.teams).toEqual([old.loadout, old.loadout, old.loadout]);
     expect(back.team).toBe(0);
+  });
+});
+
+describe('asking for a helper', () => {
+  it('costs the stage owner 10 energy and is refused below that', () => {
+    const s = newMeta(); s.energy = 12; s.energyAt = 1e12;
+    expect(spendEnergy(s, 1e12, META.energy.helpCost)).toBe(true);
+    expect(s.energy).toBe(2);
+    expect(spendEnergy(s, 1e12, META.energy.helpCost)).toBe(false);
+    expect(META.energy.helpCost).toBe(10);
   });
 });

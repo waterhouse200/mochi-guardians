@@ -15,7 +15,7 @@ export const META = {
    * Energy. Every game (stage, Challenge or co-op) costs `cost`, win or lose. One comes back every `regenMin` minutes
    * while below `max`. Gifts and the video bonus (`video`) can push it above `max`. A new player starts with `start`.
    */
-  energy: { max: 30, regenMin: 15, cost: 5, start: 60, video: 10, /** Special Tokens for `tokenGain` energy. First-pass price. */ tokenCost: 20, tokenGain: 10 },
+  energy: { max: 30, regenMin: 15, cost: 5, /** Asking for a helper on your own stage. The helper pays the normal cost. */ helpCost: 10, start: 60, video: 10, /** Special Tokens for `tokenGain` energy. First-pass price. */ tokenCost: 20, tokenGain: 10 },
   /** Saved line-ups a player can switch between. */
   teamSets: 3,
   special: {

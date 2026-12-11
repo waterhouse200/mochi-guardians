@@ -519,9 +519,9 @@ export function energyNextIn(s: MetaState, now: number): number {
 }
 
 /** Pay for one game. False (and nothing spent) when there is not enough. */
-export function spendEnergy(s: MetaState, now: number): boolean {
-  if (tickEnergy(s, now) < META.energy.cost) return false;
-  s.energy -= META.energy.cost;
+export function spendEnergy(s: MetaState, now: number, cost: number = META.energy.cost): boolean {
+  if (tickEnergy(s, now) < cost) return false;
+  s.energy -= cost;
   return true;
 }
 
