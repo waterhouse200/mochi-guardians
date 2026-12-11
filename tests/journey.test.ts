@@ -120,3 +120,25 @@ describe('evolutions', () => {
     expect(s.skins.ichi).toBe(0);
   });
 });
+
+describe('special looks', () => {
+  it('cost tokens, are per mochi, are worn on purchase and cannot be bought twice or worn unowned', async () => {
+    const { buyLook, setSkin, canWear } = await import('../src/meta/meta');
+    const { META } = await import('../src/data/meta');
+    const L = META.special.looks[0], s = newMeta();
+    expect(buyLook(s, 'pip', L.id)).toBe(false);
+    expect(setSkin(s, 'pip', L.id)).toBe(false);
+    s.special = L.cost + 1;
+    expect(buyLook(s, 'pip', L.id)).toBe(true);
+    expect([s.special, s.skins.pip]).toEqual([1, L.id]);
+    s.special = 99;
+    expect(buyLook(s, 'pip', L.id)).toBe(false);
+    expect(canWear(s, 'ichi', L.id)).toBe(false);
+    expect(setSkin(s, 'pip', 0)).toBe(true);
+    expect(setSkin(s, 'pip', L.id)).toBe(true);
+    const { loadMeta } = await import('../src/meta/save');
+    const back = loadMeta({ getItem: () => JSON.stringify(s), setItem: () => {} } as unknown as Storage);
+    expect(back.skins.pip).toBe(L.id);
+    expect(back.looksOwned.pip).toEqual([L.id]);
+  });
+});

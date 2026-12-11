@@ -71,6 +71,8 @@ export interface MetaState {
   stagesHell: Record<number, number>;
   /** Special mochi bought. */
   owned: TowerId[];
+  /** Special looks bought with tokens, per mochi (look ids from META.special.looks). */
+  looksOwned: Partial<Record<TowerId, number[]>>;
   /** Journey difficulty the player last chose. */
   tier: Tier;
 }
@@ -82,7 +84,7 @@ export function newMeta(): MetaState {
     v: 1, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), skins: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
-    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null, stages: [], stagesHard: {}, stagesHell: {}, owned: [], tier: 'easy',
+    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], tier: 'easy',
   };
 }
 
@@ -198,9 +200,25 @@ export function upgradeChar(s: MetaState, id: TowerId): boolean {
   return true;
 }
 
+/** A look can be worn if its star is reached (evolutions) or it was bought (special looks). */
+export function canWear(s: MetaState, id: TowerId, look: number): boolean {
+  if (!Number.isInteger(look) || look < 0) return false;
+  return look < META.looks.length ? look <= s.stars[id] : !!s.looksOwned[id]?.includes(look);
+}
+
+/** Buy a special look for one mochi with Special Tokens, and wear it. */
+export function buyLook(s: MetaState, id: TowerId, look: number): boolean {
+  const def = META.special.looks.find((l) => l.id === look);
+  if (!def || !owns(s, id) || s.looksOwned[id]?.includes(look) || s.special < def.cost) return false;
+  s.special -= def.cost;
+  (s.looksOwned[id] ??= []).push(look);
+  s.skins[id] = look;
+  return true;
+}
+
 /** Wear an unlocked look. */
 export function setSkin(s: MetaState, id: TowerId, look: number): boolean {
-  if (!Number.isInteger(look) || look < 0 || look > s.stars[id]) return false;
+  if (!canWear(s, id, look)) return false;
   s.skins[id] = look;
   return true;
 }

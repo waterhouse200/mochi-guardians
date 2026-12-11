@@ -10,7 +10,7 @@ export interface GuardianUnit {
   /** 0-based level (0 = Lv1). */
   lvl: number;
   branch: 'a' | 'b' | 'c' | null;
-  /** Evolution look, 0..4 (0 = Classic). Drawing only. */
+  /** Look: 0..4 are evolutions (0 = Classic), 5+ are special looks. Drawing only. */
   evo?: number;
 }
 
@@ -591,7 +591,35 @@ function evoDeco(ctx: Ctx, x: number, y: number, r: number, evo: number, clock: 
     ctx.fillStyle = '#ff6f9c'; ctx.strokeStyle = '#b83a66'; ctx.lineWidth = Math.max(1, r * 0.06);
     for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + k * r * 0.42, by - r * 0.26); ctx.lineTo(bx + k * r * 0.42, by + r * 0.26); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     ctx.fillStyle = '#ffd0df'; ctx.beginPath(); ctx.arc(bx, by, r * 0.13, 0, TAU); ctx.fill(); ctx.stroke();
-  } else if (evo >= 3) {
+  } else if (evo === 5) {
+    // Sakura: a blossom on the head and petals drifting down.
+    const fx = x + r * 0.5, fy = y - r * 0.9;
+    ctx.fillStyle = '#ffb3cf'; ctx.strokeStyle = '#d9779c'; ctx.lineWidth = Math.max(1, r * 0.04);
+    for (let i = 0; i < 5; i++) { const a = i * (TAU / 5) - Math.PI / 2; ctx.beginPath(); ctx.ellipse(fx + Math.cos(a) * r * 0.2, fy + Math.sin(a) * r * 0.2, r * 0.17, r * 0.12, a, 0, TAU); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = '#ffe07a'; ctx.beginPath(); ctx.arc(fx, fy, r * 0.09, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,170,205,.9)';
+    for (let i = 0; i < 3; i++) { const t = (clock * 0.35 + i / 3) % 1, px = x + (i - 1) * r * 0.9 + Math.sin(clock * 2 + i * 2) * r * 0.2, py = y - r * 1.3 + t * r * 2.1; ctx.beginPath(); ctx.ellipse(px, py, r * 0.1, r * 0.06, clock * 2 + i, 0, TAU); ctx.fill(); }
+  } else if (evo === 6) {
+    // Stargazer: a night-blue pointed hat with stars, and a twinkle beside it.
+    const by = y - r * 0.82;
+    ctx.fillStyle = '#2f3f8f'; ctx.strokeStyle = '#1c2558'; ctx.lineWidth = Math.max(1, r * 0.06);
+    ctx.beginPath(); ctx.moveTo(x - r * 0.6, by); ctx.quadraticCurveTo(x - r * 0.1, by - r * 0.7, x + r * 0.25, by - r * 1.15); ctx.quadraticCurveTo(x + r * 0.35, by - r * 0.5, x + r * 0.6, by); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x, by, r * 0.8, r * 0.14, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffe07a';
+    for (const [dx, dy, k] of [[-0.15, -0.3, 0.09], [0.18, -0.6, 0.07], [0.3, -0.25, 0.06]]) { ctx.beginPath(); ctx.arc(x + dx * r, by + dy * r, k * r, 0, TAU); ctx.fill(); }
+    const k = r * (0.14 + 0.06 * Math.sin(clock * 4)), sx = x - r * 1.05, sy = y - r * 0.9;
+    ctx.beginPath(); ctx.moveTo(sx, sy - k); ctx.quadraticCurveTo(sx, sy, sx + k, sy); ctx.quadraticCurveTo(sx, sy, sx, sy + k); ctx.quadraticCurveTo(sx, sy, sx - k, sy); ctx.quadraticCurveTo(sx, sy, sx, sy - k); ctx.fill();
+  } else if (evo === 7) {
+    // Snow Day: a red bobble hat with a white brim, and snowflakes.
+    const by = y - r * 0.78;
+    ctx.fillStyle = '#e2504a'; ctx.strokeStyle = '#9c2f2c'; ctx.lineWidth = Math.max(1, r * 0.06);
+    ctx.beginPath(); ctx.moveTo(x - r * 0.62, by); ctx.quadraticCurveTo(x - r * 0.55, by - r * 0.75, x, by - r * 0.78); ctx.quadraticCurveTo(x + r * 0.55, by - r * 0.75, x + r * 0.62, by); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#c9d4e0';
+    ctx.beginPath(); ctx.roundRect(x - r * 0.7, by - r * 0.12, r * 1.4, r * 0.26, r * 0.13); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, by - r * 0.86, r * 0.17, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    for (let i = 0; i < 4; i++) { const t = (clock * 0.3 + i / 4) % 1; ctx.beginPath(); ctx.arc(x + (i - 1.5) * r * 0.7 + Math.sin(clock * 1.5 + i) * r * 0.15, y - r * 1.4 + t * r * 2.2, r * 0.06, 0, TAU); ctx.fill(); }
+  } else if (evo === 3 || evo === 4) {
     const cw = r * 0.5, cy0 = y - r * 0.92, ch = r * 0.42;
     if (evo >= 4) {
       const g = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 1.7); g.addColorStop(0, 'rgba(255,220,120,0)'); g.addColorStop(0.6, 'rgba(255,220,120,.22)'); g.addColorStop(1, 'rgba(255,220,120,0)');

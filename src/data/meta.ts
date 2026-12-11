@@ -19,6 +19,8 @@ export const META = {
     fragCost: 8,
     fragEach: 3,
     /** Fragments for one chosen mochi. */
+    /** Special looks: bought per mochi, with tokens only. Drawing only, no power. `id` continues after the five evolution looks. */
+    looks: [{ id: 5, name: 'Sakura', cost: 12 }, { id: 6, name: 'Stargazer', cost: 12 }, { id: 7, name: 'Snow Day', cost: 12 }],
     fragOneCost: 3,
     fragOne: 5,
     /** A level can be paid in tokens instead: its Star Candy cost ÷ this, rounded up. Same 10-level cap. */

@@ -323,3 +323,13 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - New token purchase on the Mochi page: 5 fragments for the selected mochi for 3 Special Tokens (`special.fragOneCost`, `special.fragOne`), first-pass. Not sold at 5★. Star power stays inside the +8% cap.
 
 **Not checked:** the looks are small on the battle grid and were only looked at on the Mochi page at phone size. The token price is a guess with no store prices behind it.
+
+## 2026-12-11 — Special looks that only tokens buy
+
+**Why:** owner direction, following the advice to sell looks rather than power.
+
+**Changed**
+- Three special looks in `META.special.looks`: Sakura (blossom and falling petals), Stargazer (starry pointed hat), Snow Day (bobble hat and snow). 12 Special Tokens each, first-pass, bought per mochi on the Mochi page. Buying wears the look at once; the player can switch between any evolution look reached and any special look owned. No power.
+- Fixed from the previous entry: the Evolutions row showed one look too many as unlocked, and named the wrong next look. A 1★ mochi now has only Classic; 2★ unlocks Sprinkle.
+
+**Not checked:** price against real store prices (none exist yet). Looks were checked on the Mochi page at phone size, not on the battle grid.

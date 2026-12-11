@@ -15,7 +15,7 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward,
+  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward,
 } from '../meta/meta';
 import { IC } from './icons';
 import { paintMiniMap, paintPortraits, paintVillage, portraitHtml, setSkins } from './portrait';
@@ -167,7 +167,7 @@ export function createMenu(d: MenuDeps) {
         ${row('Team fragments', `${S.fragEach} fragments for each of the ${s.loadout.length} guardians on your team.`, 'spFrags', S.fragCost, s.special >= S.fragCost && s.loadout.length > 0)}
         ${row('Extra Daily Surprise', `${c0}–${c1} Star Candy and ${f0}–${f1} fragments, right now. Your free daily one is not used up.`, 'spChest', S.chestCost, s.special >= S.chestCost)}
       </div>
-      <p class="foot">Buying opens with the app store version of the game. Tokens can also pay for a mochi's next level: pick the mochi on the Mochi page. Tokens save time; power is still capped at 5★ and level 10 for everyone.</p>`;
+      <p class="foot">Buying opens with the app store version of the game. Tokens can also pay for a mochi's next level, its fragments, and special looks (Sakura, Stargazer, Snow Day): pick the mochi on the Mochi page. Tokens save time; power is still capped at 5★ and level 10 for everyone.</p>`;
   }
 
   let selChar: TowerId = ALL_MOCHI[0];
@@ -204,12 +204,17 @@ export function createMenu(d: MenuDeps) {
             : `<div class="bar"><i style="width:${Math.min(100, (have / need) * 100)}%"></i></div>
                <div class="row between"><small>${IC.frag} ${have}/${need} fragments</small><small class="muted">stars +${pct(charBonus(s, k))}</small></div>`}
           ${need === null ? '' : can
-            ? `<button class="chunky wide primary" data-act="star" data-id="${k}">Evolve to ${stars + 1}★ · ${META.looks[stars + 1]} look</button>`
-            : `<small class="muted">Collect ${need - have} more fragment${need - have === 1 ? '' : 's'} to evolve ${b.name} to ${stars + 1}★ and unlock the ${META.looks[stars + 1]} look.</small>`}
+            ? `<button class="chunky wide primary" data-act="star" data-id="${k}">Evolve to ${stars + 1}★ · ${META.looks[stars]} look</button>`
+            : `<small class="muted">Collect ${need - have} more fragment${need - have === 1 ? '' : 's'} to evolve ${b.name} to ${stars + 1}★ and unlock the ${META.looks[stars]} look.</small>`}
 <div class="looks"><div class="row between"><b>Evolutions</b><small class="muted">a new look with every star</small></div>
-            <div class="lookRow">${META.looks.map((nm, i) => i <= stars
+            <div class="lookRow">${META.looks.map((nm, i) => i < stars
               ? `<button class="look ${s.skins[k] === i ? 'on' : ''}" data-act="skin" data-id="${k}" data-look="${i}">${portraitHtml(k, 46, i)}<small>${nm}</small></button>`
               : `<span class="look locked">${portraitHtml(k, 46, i)}<small>${i + 1}★</small></span>`).join('')}</div>
+<div class="row between"><b>Special looks</b><small class="muted">Special Tokens only</small></div>
+            <div class="lookRow sp">${META.special.looks.map((l) => s.looksOwned[k]?.includes(l.id)
+              ? `<button class="look ${s.skins[k] === l.id ? 'on' : ''}" data-act="skin" data-id="${k}" data-look="${l.id}">${portraitHtml(k, 58, l.id)}<small>${l.name}</small></button>`
+              : `<button class="look buy" data-act="buyLook" data-id="${k}" data-look="${l.id}" ${s.special >= l.cost ? '' : 'disabled'}>${portraitHtml(k, 58, l.id)}<small>${l.name}</small><em>${IC.gem} ${l.cost}</em></button>`).join('')}</div>
+            <small class="muted">A special look is bought for ${b.name} only. It changes how ${b.name} looks, not how hard it hits.</small>
             ${need === null ? '' : `<button class="chunky tok wide" data-act="spFragOne" data-id="${k}" ${s.special >= META.special.fragOneCost ? '' : 'disabled'}>${META.special.fragOne} ${b.name} fragments · ${IC.gem} ${META.special.fragOneCost}</button>`}</div>
           <button class="chunky wide ${inTeam ? 'onTeam' : ''}" data-act="team" data-id="${k}">${inTeam ? IC.check + ' In your line-up: tap to take out' : s.loadout.length >= RULES.loadoutSize ? 'Line-up full: take one out first' : '+ Add to your line-up'}</button>
         </div>
@@ -450,6 +455,7 @@ export function createMenu(d: MenuDeps) {
     else if (act === 'spMochi') { const id = b.dataset.id as TowerId; if (buyMochi(s, id)) { d.save(); selChar = id; render(); flash(`${TOWERS[id].name} joined! Add them to your team.`); } }
     else if (act === 'spChest') got('Extra Daily Surprise!', specialChest(s, d.rng));
     else if (act === 'skin') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (setSkin(s, id, +b.dataset.look!)) { d.save(); render(); $('tabBody').scrollTop = y; } }
+    else if (act === 'buyLook') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop, l = META.special.looks.find((x) => x.id === +b.dataset.look!); if (l && buyLook(s, id, l.id)) { d.save(); render(); $('tabBody').scrollTop = y; flash(`${TOWERS[id].name} now wears ${l.name}!`); } }
     else if (act === 'spFragOne') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (specialFragsFor(s, id)) { d.save(); render(); $('tabBody').scrollTop = y; flash(`+${META.special.fragOne} ${TOWERS[id].name} fragments`); } }
     else if (act === 'spFrags') got('Team fragments', specialFrags(s));
     else if (act === 'chest') {
