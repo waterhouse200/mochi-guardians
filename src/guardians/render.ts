@@ -17,6 +17,25 @@ function drawTree(ctx: Ctx, x: number, y: number, cell: number, crown: [string, 
   ctx.fillStyle = crown[1]; ctx.beginPath(); ctx.arc(cx - cell * 0.1, cy - cell * 0.15, cell * 0.2, 0, TAU); ctx.fill();
 }
 
+/** A dying tree: bare brown branches, a few last leaves and one on the ground. Marks a tree the player can clear. */
+function drawDeadTree(ctx: Ctx, x: number, y: number, cell: number) {
+  const cx = x * cell + cell / 2, cy = y * cell + cell / 2, u = cell;
+  ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.beginPath(); ctx.ellipse(cx, cy + u * 0.31, u * 0.22, u * 0.07, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#6b4a2c'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const line = (w: number, pts: number[][]) => { ctx.lineWidth = u * w; ctx.beginPath(); pts.forEach(([a, b], i) => (i ? ctx.lineTo(cx + a * u, cy + b * u) : ctx.moveTo(cx + a * u, cy + b * u))); ctx.stroke(); };
+  line(0.11, [[0, 0.3], [0.01, 0], [-0.02, -0.14]]);
+  line(0.07, [[-0.02, -0.12], [-0.2, -0.28], [-0.3, -0.26]]);
+  line(0.07, [[0, -0.05], [0.2, -0.22], [0.22, -0.36]]);
+  line(0.05, [[-0.2, -0.28], [-0.18, -0.4]]);
+  line(0.05, [[0.2, -0.22], [0.33, -0.2]]);
+  line(0.05, [[-0.02, -0.14], [0.02, -0.36]]);
+  ctx.strokeStyle = '#8a6a44'; line(0.03, [[-0.02, 0.2], [0.03, 0.05]]);
+  ctx.fillStyle = '#c98a3a';
+  for (const [a, b, r] of [[-0.3, -0.3, 0.5], [0.24, -0.4, -0.6], [0.14, 0.3, 0.2]]) {
+    ctx.beginPath(); ctx.ellipse(cx + a * u, cy + b * u, u * 0.06, u * 0.035, r, 0, TAU); ctx.fill();
+  }
+}
+
 function drawRock(ctx: Ctx, x: number, y: number, cell: number) {
   const cx = x * cell + cell / 2, cy = y * cell + cell / 2;
   ctx.fillStyle = '#6d6a73'; ctx.beginPath();
@@ -231,7 +250,7 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
       if (k === 'pad') {
         ctx.fillStyle = 'rgba(0,0,0,.08)';
         ctx.beginPath(); ctx.ellipse(x * cell + cell / 2, y * cell + cell * 0.62, cell * 0.36, cell * 0.22, 0, 0, TAU); ctx.fill();
-      } else if (k === 'tree') drawTree(ctx, x, y, cell, th.tree);
+      } else if (k === 'tree') { if (g.clearCost(x, y)) drawDeadTree(ctx, x, y, cell); else drawTree(ctx, x, y, cell, th.tree); }
       else if (k === 'rock') drawRock(ctx, x, y, cell);
     }
 

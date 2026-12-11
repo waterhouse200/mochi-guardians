@@ -419,3 +419,7 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 - Android project added with Capacitor (`android/`), next to the iOS one.
 
 **Not changed:** attack power. The owner asked for "a bit" of adjustment without saying which guardians or which way; waiting on that. Not hand-played.
+
+## 2026-12-11 — Trees that can be cleared are drawn dying
+
+**Why:** owner direction: cutting a healthy green tree reads as deforestation. A tree the player can pay to clear is now a bare brown tree with a few last leaves. Trees that cannot be cleared (beside an entrance, and all trees in co-op) stay green. Drawing only.
