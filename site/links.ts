@@ -6,7 +6,7 @@
  */
 export const CONTACT = {
   /** Who publishes the game: your name or company, as it will appear in the stores. */
-  developer: '',
+  developer: 'Vertex Vault LLP',
   /** A public support address. Do not use a private personal address. */
   email: 'support@mochiguardians.com',
 };
