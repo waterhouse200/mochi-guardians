@@ -86,7 +86,6 @@ export function createMenu(d: MenuDeps) {
   const tierAny = (tier: Tier) => tier === 'easy' || tierOpen(s, 1, tier);
   const tierSeg = (attr: string, on: Tier) => `<div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === on ? 'on' : ''}" ${attr}="${t}" ${tierAny(t) ? '' : 'disabled'}>${tierAny(t) ? '' : IC.lock}${TIER_NAME[t]}</button>`).join('')}</div>`;
   /** What beats each element. */
-  const BEATS: Partial<Record<Element, Element>> = { water: 'earth', fire: 'water', wood: 'fire', earth: 'wood' };
   const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
   const elGlyphs = (els: readonly (keyof typeof GLYPH)[]) => els.map((e) => `<i style="color:${EL_COLOR[e]}">${GLYPH[e]}</i>`).join(' ');
 
@@ -371,7 +370,7 @@ export function createMenu(d: MenuDeps) {
 
   const waveRows = (waves: WavePreview[]) => waves.map((w) => `<div class="waveRow"><b>${w.n}</b>${waveChips(w)}${w.label ? `<span class="tag ${w.label === 'boss' ? 'red' : ''}">${w.label}</span>` : ''}</div>`).join('');
 
-  /** The ten waves in three lines: what is coming, the boss, and what to bring. */
+  /** The ten waves in short: what is coming and the boss. It states elements and Air/Land only; choosing counters is the player's job. */
   function waveSummary(waves: WavePreview[]): string {
     const tot = new Map<string, { el: Element; air: boolean; n: number }>();
     let boss = '', air = 0; const bonus: string[] = [];
@@ -382,14 +381,11 @@ export function createMenu(d: MenuDeps) {
       t.n += e.count; tot.set(key, t); if (e.air) air += e.count;
     }
     const groups = [...tot.values()].sort((a, b) => b.n - a.n);
-    const els = [...new Set(groups.map((x) => x.el))].filter((e) => BEATS[e]);
-    const bring = els.slice(0, 2).map((e) => `<span class="nw"><i style="color:${EL_COLOR[BEATS[e]!]}">${GLYPH[BEATS[e]!]}</i> ${cap(BEATS[e]!)} beats ${cap(e)}</span>`);
-    if (air) bring.push(`<span class="nw">${IC.air} someone who hits Air (${air} fliers)</span>`);
     return `<div class="sumBox"><b>What is coming</b>
       <div class="sumChips">${groups.map((x) => `<span class="chip" style="--c:${EL_COLOR[x.el]}"><i>${GLYPH[x.el]}</i><b>${cap(x.el)}</b><em class="${x.air ? 'air' : 'land'}">${x.air ? IC.air + 'Air' : IC.land + 'Land'}</em><small>×${x.n}</small></span>`).join('')}</div>
       ${boss ? `<small><span class="tag red">Boss</span> ${boss}</small>` : ''}
       ${bonus.map((t) => `<small><span class="tag pink">Bonus</span> ${t}</small>`).join('')}
-      ${bring.length ? `<small><span class="tag gold">Bring</span> ${bring.join(' ')}</small>` : ''}</div>`;
+      </div>`;
   }
 
   function renderSheet() {
@@ -401,7 +397,7 @@ export function createMenu(d: MenuDeps) {
       ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
       ${isStage() ? `<div class="stageLine"><canvas class="mini" data-mini="${sheetMap}" style="width:54px;height:78px"></canvas><div><b>${MAPS[sheetMap].name} maze</b><small class="muted">World ${stageInfo(sheetStage).world + 1} · boss on wave 10: ${ENEMIES[stageInfo(sheetStage).theme.boss].name}</small>${stageStars(s, sheetStage, sheetTier) !== undefined ? `<small class="goldText">Best: ${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</small>` : ''}</div></div>${tierSeg('data-stier', sheetTier)}` : `<small class="muted">Pick a map</small>
       <div class="maps">${(sheetCoop ? COOP_MAPS : CHALLENGE_MAPS).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : sheetMode === 'challenge' ? `${doubleCover(loadMap(MAPS[k]), 2).length} two-pass spots` : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
-      ${sheetMode === 'challenge' && !sheetCoop ? `<p class="mazeTip"><b>The lane doubles back.</b> A guardian between two bends hits the Spoiled on the way past and again on the way back. Put heavy hitters near the entrance and long range where two passes meet.</p>
+      ${sheetMode === 'challenge' && !sheetCoop ? `<p class="mazeTip"><b>The lane doubles back.</b> A guardian between two bends hits the Spoiled on the way past and again on the way back.</p>
         <div class="row between lineHead"><small class="muted">Difficulty</small><small class="muted">${sheetTier === 'easy' ? 'normal enemies' : `+${pct(STAGES.tierHp[sheetTier] - 1)} HP · wrong element ×${TIER_RESIST[sheetTier].weak} · Star Candy ×${META.stageBox.tierMul[sheetTier]}`}</small></div>
         <div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div>` : ''}
       <div class="row between lineHead"><small class="muted">Your team</small><button class="linkBtn" data-act="editTeam">Change team or upgrade ›</button></div>
@@ -410,7 +406,7 @@ export function createMenu(d: MenuDeps) {
       ${sheetMode === 'challenge' ? ranking() : ''}
       ${sheetCoop ? `<p class="earnLine">${IC.candy} Co-op runs earn Star Candy and fragments just like playing alone${sheetMode === 'challenge' ? ', and go on the ranking' : ''}.</p>` : ''}
       <div class="heroLine"><b>Hero · ${HEROES.momo.name}</b><small class="muted">Shoots across the whole map. ${HEROES.momo.ability.name}: ${HEROES.momo.ability.desc}.</small></div>
-      ${sheetMode === 'challenge' ? '<small class="muted">First waves: plan your counters</small>' : waveSummary(waves)}
+      ${sheetMode === 'challenge' ? '<small class="muted">First waves</small>' : waveSummary(waves)}
       ${sheetMode === 'challenge' ? `<div class="waveList">${waveRows(waves)}</div>` : `<details class="allWaves"><summary>See all 10 waves</summary><div class="waveList">${waveRows(waves)}</div></details>`}
       <button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start</button>
       ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the ${MAPS[sheetMap].coop?.split === 'rows' ? 'top' : 'left'} lane, <span class="pp p2">P2</span> the ${MAPS[sheetMap].coop?.split === 'rows' ? 'bottom' : 'right'}. You build on your own side with your own Sugar and earn from your own lane. ${MAPS[sheetMap].coop?.split === 'rows' ? 'The lanes merge into one straight lane across the middle. It is the border: you cannot build on the other side of it.' : 'The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.'}</p>` : ''}`;

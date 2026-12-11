@@ -379,3 +379,9 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 - Journey: Easy 100/100, Hard 99/100 (was 98–99), Hell 88/100 (was 89–91). Hell's stars drop to mostly 1–2 from stage 30.
 - Challenge wave reached, seeds 7/8: Mochi Maze Easy 69/80, Hard 45/68, Hell 45/68; Meadow Easy 50/60, Hard 46/36, Hell 46/30.
 - The change is small for this bot because Pip (Neutral) carries it. A team built on the wrong element will feel it far more. Not hand-played.
+
+## 2026-12-11 — The game states the element; it does not say what to use
+
+**Why:** owner direction. Players should do their own thinking about counters.
+
+**Removed:** the "Use ✿ Wood · not ● ×0.25" hint on the wave strip (added earlier today), the "weak to … / shrugs off …" text in the strip's tap-open detail, the "Bring: Earth beats Water / someone who hits Air" line on the stage sheet, and the placement advice in the Challenge maze tip. The strip and sheets still state each group's element, Air or Land, and count. The Hard/Hell wrong-element multiplier is still shown on the Challenge difficulty line, as a rule of the difficulty.

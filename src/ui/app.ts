@@ -2,7 +2,7 @@
 import './styles.css';
 import { makeRng } from '../core/rng';
 import { CHALLENGE } from '../data/challenge';
-import { BEATEN_BY, EL_COLOR, GLYPH, RESISTS } from '../data/elements';
+import { EL_COLOR, GLYPH } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
 import { MAPS, type MapId } from '../data/maps';
 import { META } from '../data/meta';
@@ -98,23 +98,15 @@ export function startApp(): Game {
     const n = g.phase === 'wave' ? g.wave : g.wave + 1;
     const box = $('pvItems');
     $('preview').querySelector('.lbl')!.textContent = g.phase === 'wave' ? 'Now' : 'Next';
-    if (n > g.maxWaves) { document.getElementById('pvTip')?.remove(); box.innerHTML = '<span class="muted">All waves cleared</span>'; $('pvDetail').innerHTML = ''; return; }
+    if (n > g.maxWaves) { box.innerHTML = '<span class="muted">All waves cleared</span>'; $('pvDetail').innerHTML = ''; return; }
     const laneCount = g.map.lanes.length;
     const pv = wavePreview(g.waveDef(n), n, laneCount);
     box.innerHTML = waveChips(pv)
       + (pv.label ? `<span class="tag ${pv.label === 'boss' ? 'red' : ''}">${pv.label}</span>` : '')
       + (laneCount > 1 && !g.coop ? `<span class="muted">60% ${g.map.entrances[0][0] === g.map.entrances[1][0] ? (pv.heavy === 0 ? 'top' : 'bottom') : pv.heavy === 0 ? 'left' : 'right'}</span>` : '');
-    // What to bring for this wave, pinned to the right end of the strip: the effective element, and the one these Spoiled shrug off.
-    const tipEls = [...new Set(pv.entries.filter((e) => !e.cute).map((e) => e.el))].filter((e) => BEATEN_BY[e]);
-    let tip = document.getElementById('pvTip');
-    if (!tip) { tip = document.createElement('span'); tip.id = 'pvTip'; $('preview').insertBefore(tip, $('waveBar')); }
-    tip.innerHTML = tipEls.map((e) => `<span><b style="color:${EL_COLOR[BEATEN_BY[e]!]}">Use ${GLYPH[BEATEN_BY[e]!]} ${cap(BEATEN_BY[e]!)}</b><em>not ${GLYPH[RESISTS[e]!]} ×${g.resist?.weak ?? 0.5}</em></span>`).join('');
-    tip.style.display = tipEls.length ? '' : 'none';
     $('pvDetail').innerHTML = `<div><b>Wave ${n}${pv.label ? ' · ' + pv.label : ''}</b></div>` + pv.entries.map(({ id, count }) => {
       const b = ENEMIES[id];
-      const weak = BEATEN_BY[b.el];
-      const counter = weak ? `weak to ${GLYPH[weak]} ${cap(weak)} ×1.5 · shrugs off ${GLYPH[RESISTS[b.el]!]} ${cap(RESISTS[b.el]!)} ×${g.resist?.weak ?? 0.5}` : 'no element edge';
-      return `<div>${count}× ${b.name} · ${GLYPH[b.el]} ${cap(b.el)} · ${b.air ? 'Air' : 'Land'}${b.cute ? '' : ' · ' + counter}${b.tdesc ? ' · ' + b.tdesc : ''}</div>`;
+      return `<div>${count}× ${b.name} · ${GLYPH[b.el]} ${cap(b.el)} · ${b.air ? 'Air' : 'Land'}${b.tdesc ? ' · ' + b.tdesc : ''}</div>`;
     }).join('');
   }
   function showBanner() {
