@@ -80,6 +80,8 @@ export interface MetaState {
   /** Energy in hand, and the time (ms) the regen clock last ticked. */
   energy: number;
   energyAt: number;
+  /** Name shown to other players online. Made up on first use; never the player's real name. */
+  name: string;
 }
 
 const perChar = (v: number) => Object.fromEntries(ALL_MOCHI.map((k) => [k, v])) as Record<TowerId, number>;
@@ -89,7 +91,7 @@ export function newMeta(): MetaState {
     v: 1, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), skins: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
-    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, tier: 'easy',
+    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy',
   };
 }
 
@@ -509,4 +511,20 @@ export function buyEnergy(s: MetaState, now: number): boolean {
   s.special -= E.tokenCost;
   addEnergy(s, E.tokenGain, now);
   return true;
+}
+
+// ---------- online ----------
+
+/** Every stage star earned, Easy + Hard + Hell (900 in all). Other players see this as a measure of experience. */
+export function totalStars(s: MetaState): number {
+  const sum = (a: number[]) => a.reduce((x, y) => x + (y || 0), 0);
+  return sum(s.stages) + sum(Object.values(s.stagesHard)) + sum(Object.values(s.stagesHell));
+}
+
+const NAME_A = ['Squishy', 'Sleepy', 'Brave', 'Sweet', 'Bouncy', 'Toasty', 'Sunny', 'Lucky', 'Fluffy', 'Mighty'];
+const NAME_B = ['Daifuku', 'Dango', 'Sakura', 'Matcha', 'Kinako', 'Yomogi', 'Warabi', 'Ichigo', 'Kuri', 'Goma'];
+/** A fresh made-up player name, e.g. "BouncyDango42". */
+export function rollName(s: MetaState, rng: Rng): string {
+  s.name = NAME_A[rng.int(NAME_A.length)] + NAME_B[rng.int(NAME_B.length)] + (10 + rng.int(90));
+  return s.name;
 }

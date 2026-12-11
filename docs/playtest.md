@@ -493,3 +493,15 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 ## 2026-12-11 — Stage Forge: 7 levels
 
 **Why:** owner playtest: "7 for solo. seems like enough sugar for that." `STAGES.forge.levels` 5 → 7: prices 300, 500, 900, 1600, 2800, 4900, 8600 (19,600 in all), topping out at +11% damage.
+
+## 2026-12-11 — Online co-op, first version (owner direction: "start the online co-op with rooms")
+
+**Why:** owner wants two players on two phones, with rooms, a quick game, and a star filter so experienced players are not matched with beginners. This starts networking ahead of the brief's phase order, on the owner's say.
+
+- **How it runs:** lockstep. Both phones run the same simulation from the same seed in fixed 1/30 s ticks; the host seals a frame of commands every 100 ms (`NET`), and both compare a checksum every 2 s. Every action is a command (`src/net/commands.ts`), refused on both phones if it is on the partner's side.
+- **Rooms:** `server/rooms.mjs` (`npm run rooms`) lists open rooms, pairs two players and then only passes messages. Development server on this Mac; no accounts, so a player's stars are whatever their phone reports.
+- **Lobby (Co-op sheet → Online):** made-up player name, rank and star count; "at least" filter Anyone / 50★ / 100★ / 300★; Quick game; Create room; Join. The filter is the room's entry bar when creating, and the partner's minimum for a quick game.
+- **Ranks (my numbers, from total stage stars out of 900):** Rookie 0, Bronze 50, Silver 100, Gold 300 (every Easy stage at three stars), Platinum 600, Legend 900.
+- **In a run:** each player builds on their own side with their own Sugar, team, upgrades (`meta2`) and Forge. 1× speed, normal 20 s build time, no pause. If a player leaves or the phones disagree, the run ends and both keep their rewards. Each player pays 5 energy.
+- **Checked:** unit test (two sessions over a delayed link, random actions from both players, identical state); live: browser as host with a Node client as guest for 70 s, same wave/Sugar/kills/jars on both, no checksum mismatch; a 40★ guest was refused by a 100★ room.
+- **Not done:** hosted server and accounts (needed for real phones away from this Mac), rejoin after a drop, stages with a helper (online plays the co-op Challenge or Level 1 only), iPhone-vs-Android checksum test.

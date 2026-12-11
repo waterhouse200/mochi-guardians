@@ -39,6 +39,7 @@ export function loadMeta(store: Store): MetaState {
       // Saves from before energy existed start with the full opening amount.
       energy: typeof data.energy === 'number' && data.energy >= 0 ? Math.floor(data.energy) : META.energy.start,
       energyAt: typeof data.energyAt === 'number' && data.energyAt > 0 ? data.energyAt : 0,
+      name: typeof data.name === 'string' ? data.name.slice(0, 16) : '',
     };
     // Looks: older saves wear the newest evolution they have; never one that is not unlocked.
     for (const k of Object.keys(base.stars) as (keyof typeof base.stars)[]) { const v = data.skins?.[k]; const own = Array.isArray(data.looksOwned?.[k]) ? data.looksOwned![k]!.filter((n) => META.special.looks.some((l) => l.id === n)) : []; if (own.length) out.looksOwned[k] = own; out.skins[k] = typeof v === 'number' && Number.isInteger(v) && v >= 0 && (v <= out.stars[k] || own.includes(v)) ? v : out.stars[k]; }

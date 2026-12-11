@@ -752,3 +752,21 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 
 .forgeBtn.p1{border-color:var(--p1)}.forgeBtn.p2{border-color:var(--p2)}
 @media (max-width:430px){#panel .row:has(.forgeBtn.p1){gap:5px}#panel .row:has(.forgeBtn.p1) #waveBtn{font-size:14px;padding-left:6px;padding-right:6px}#panel .row:has(.forgeBtn.p1) .forgeBtn{min-width:0;flex:1 1 0;padding-left:3px;padding-right:3px}#panel .row:has(.forgeBtn.p1) .forgeBtn b{font-size:12px;white-space:nowrap}#panel .row:has(.forgeBtn.p1) .heroBtn{flex:none}}
+
+/* ---------- online co-op lobby ---------- */
+.seg.where button.on{border-color:#8fd0ff;color:#8fd0ff;background:#1d3550}
+.meCard{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:0 0 8px;border:1px solid var(--line);border-radius:12px;background:#2c2a36}
+.meCard b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st{color:var(--gold);font-weight:800;white-space:nowrap}
+.rk{display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:#555;color:#fff;white-space:nowrap}
+.rk-rookie{background:#6c6878}.rk-bronze{background:#a9683a}.rk-silver{background:#8e9aa8;color:#1c2028}.rk-gold{background:#e0a92e;color:#3a2800}.rk-platinum{background:#7fd6d0;color:#06302d}.rk-legend{background:linear-gradient(90deg,#ff7ab0,#b98cff);color:#fff}
+.starSeg button{padding-left:4px;padding-right:4px}
+.row.two{display:flex;gap:8px;margin:0 0 10px}.row.two button{flex:1;min-width:0;padding:12px 6px;font-weight:800}
+.roomRow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.roomRow .grow{min-width:0}.roomRow small{display:block}
+.waitBox{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 10px;margin:0 0 10px;border:1px dashed #8fd0ff88;border-radius:14px;text-align:center}
+.spin{width:26px;height:26px;border-radius:50%;border:3px solid #8fd0ff44;border-top-color:#8fd0ff;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.center{text-align:center}
+
+#game.online #speedBtn,#game.online #waitBtn,#game.online #againBtn{display:none}

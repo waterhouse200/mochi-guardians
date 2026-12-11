@@ -16,9 +16,11 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy,
+  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, totalStars,
 } from '../meta/meta';
 import { IC } from './icons';
+import { NET, rankOf } from '../data/net';
+import { Lobby, type RoomCfg, type StartInfo } from '../net/lobby';
 import { paintMiniMap, paintPortraits, paintVillage, portraitHtml, setSkins } from './portrait';
 
 type Tab = 'mochi' | 'upgrades' | 'home' | 'chart' | 'rewards' | 'stages' | 'shop';
@@ -29,6 +31,8 @@ export interface MenuDeps {
   now: () => number;
   save: () => void;
   onPlay: (mode: Mode, map: MapId, coop: boolean, stage: number, tier: Tier) => void;
+  /** Two players were paired online: start that run. */
+  onOnline: (start: StartInfo) => void;
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -57,6 +61,8 @@ export function createMenu(d: MenuDeps) {
   let tab: Tab = 'home';
   let sheetMode: Mode = 'challenge', sheetMap: MapId = 'maze', sheetCoop = false, sheetStage = 1, sheetTier: Tier = 'easy', chalTier: Tier = 'easy', chartMap: MapId = 'maze';
   let clock = 0, raf = 0, last = 0, visible = false, lastSecond = -1;
+  // Online co-op: the lobby connection lives only while the Online tab of the co-op sheet is open.
+  let sheetOnline = false, lobby: Lobby | null = null, starMin = 0;
 
 
   // ---------- pieces ----------
@@ -375,6 +381,7 @@ export function createMenu(d: MenuDeps) {
   const isStage = () => sheetMode === 'solo' && !sheetCoop;
   function openSheet(mode: Mode, coop: boolean, stage = sheetStage) {
     sheetMode = mode; sheetCoop = coop; sheetStage = stage;
+    if (coop && sheetOnline) openLobby(); else closeLobby();
     sheetTier = mode === 'challenge' ? (coop ? 'easy' : chalTier) : tierOpen(s, stage, s.tier) ? s.tier : 'easy';
     const list = coop ? COOP_MAPS : CHALLENGE_MAPS;
     if (isStage()) sheetMap = stageInfo(stage).map;
@@ -409,12 +416,53 @@ export function createMenu(d: MenuDeps) {
       </div>`;
   }
 
+  // ---------- online lobby ----------
+  const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const rankTag = (stars: number) => { const k = rankOf(stars); return `<span class="rk rk-${k.name.toLowerCase()}">${k.name}</span>`; };
+  const roomCfg = (): RoomCfg => ({ mode: sheetMode, map: sheetMap, tier: 'easy', noWait: false });
+  const cfgText = (c: RoomCfg) => `${c.mode === 'challenge' ? '200-Wave Challenge' : 'Level 1'} · ${MAPS[c.map]?.name ?? '?'}`;
+  function closeLobby() { const l = lobby; lobby = null; l?.close(); }
+  function openLobby() {
+    closeLobby();
+    if (!s.name) { rollName(s, d.rng); d.save(); }
+    const l = new Lobby(NET.url, { name: s.name, stars: totalStars(s), profile: metaBonus(s) });
+    lobby = l;
+    l.onUpdate = () => { if (lobby === l && sheetOnline && $('sheet').classList.contains('show')) renderSheet(); };
+    l.onError = (m) => flash(m);
+    l.onStart = (info) => {
+      if (lobby !== l) return;
+      if (!spendEnergy(s, d.now())) { closeLobby(); flash(`Not enough energy. ${energyNote()}`); renderSheet(); return; }
+      d.save();
+      lobby = null; // the run owns the connection now
+      $('sheet').classList.remove('show');
+      d.onOnline(info);
+    };
+  }
+  function onlineBlock(): string {
+    const mine = totalStars(s), L = lobby;
+    const me = `<div class="meCard">${rankTag(mine)}<b>${esc(s.name)}</b><span class="st">★ ${mine}</span><button class="linkBtn" data-act="rename">New name</button></div>`;
+    if (!L || L.state === 'connecting') return me + '<p class="muted center">Connecting…</p>';
+    if (L.state === 'offline') return me + `<p class="foot eLow">Cannot reach the room server.</p><button class="chunky wide" data-act="retry">Try again</button>`;
+    if (L.waiting !== null) return me + `<div class="waitBox"><i class="spin"></i><b>Waiting for a partner…</b><small class="muted">${cfgText(roomCfg())}${starMin ? ` · partners need ${starMin}★ or more` : ''}</small><button class="chunky" data-act="cancelRoom">Cancel</button></div>`;
+    const rooms = L.rooms.filter((r) => r.stars >= starMin);
+    return me + `
+      <div class="row between lineHead"><small class="muted">Play with players who have at least</small></div>
+      <div class="seg starSeg">${NET.starFilters.map((n) => `<button class="${n === starMin ? 'on' : ''}" data-starmin="${n}">${n ? n + '★' : 'Anyone'}</button>`).join('')}</div>
+      <div class="row two"><button class="primary" data-act="quick">Quick game <span class="eCost">${IC.bolt}${META.energy.cost}</span></button><button class="chunky" data-act="createRoom">Create room <span class="eCost">${IC.bolt}${META.energy.cost}</span></button></div>
+      <div class="row between lineHead"><small class="muted">Open rooms</small><button class="linkBtn" data-act="refreshRooms">Refresh</button></div>
+      ${rooms.length ? rooms.map((r) => `<div class="roomRow"><div class="grow"><b>${esc(r.name)}</b> ${rankTag(r.stars)} <span class="st">★ ${r.stars}</span><small class="muted">${cfgText(r.cfg)}${r.minStars ? ` · needs ${r.minStars}★` : ''}</small></div><button class="chunky primary" data-join="${r.id}" ${mine >= r.minStars ? '' : 'disabled'}>Join</button></div>`).join('')
+        : `<p class="muted">No rooms open${starMin ? ` from players with ${starMin}★ or more` : ''}. Create one, or take a quick game and wait for a partner.</p>`}
+      <p class="foot">Ranks come from stage stars: ${NET.ranks.map((k) => `${k.name} ${k.stars}★`).join(' · ')}.</p>`;
+  }
+
   function renderSheet() {
+    const keep = $('sheetBox').scrollTop;
     const lanes = MAPS[sheetMap].lanes.length;
     const count = sheetMode === 'challenge' ? 6 : RULES.wavesPerLevel;
     const waves = Array.from({ length: count }, (_, i) => wavePreview(sheetMode === 'challenge' ? challengeWave(i + 1) : isStage() ? stageWave(sheetStage, i + 1) : soloWave(i + 1), i + 1, lanes));
     $('sheetBox').innerHTML = `
       <div class="row sheetHead"><button class="backBtn" data-close aria-label="Back">${IC.back}</button><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3></div>
+      ${sheetCoop ? `<div class="seg where"><button class="${sheetOnline ? '' : 'on'}" data-where="local">Same phone</button><button class="${sheetOnline ? 'on' : ''}" data-where="online">Online</button></div>` : ''}
       ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
       ${isStage() ? `<div class="stageLine"><canvas class="mini" data-mini="${sheetMap}" style="width:54px;height:78px"></canvas><div><b>${MAPS[sheetMap].name} maze</b><small class="muted">World ${stageInfo(sheetStage).world + 1} · boss on wave 10: ${ENEMIES[stageInfo(sheetStage).theme.boss].name}</small>${stageStars(s, sheetStage, sheetTier) !== undefined ? `<small class="goldText">Best: ${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</small>` : ''}</div></div>${tierSeg('data-stier', sheetTier)}` : `<small class="muted">Pick a map</small>
       <div class="maps">${(sheetCoop ? COOP_MAPS : CHALLENGE_MAPS).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : sheetMode === 'challenge' ? `${doubleCover(loadMap(MAPS[k]), 2).length} two-pass spots` : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
@@ -424,16 +472,17 @@ export function createMenu(d: MenuDeps) {
       <div class="row between lineHead"><small class="muted">Your team</small><button class="linkBtn" data-act="editTeam">Change team or upgrade ›</button></div>
       <div class="lineFaces">${s.loadout.map((k) => `<span style="--e:${EL_COLOR[TOWERS[k].el]}">${portraitHtml(k, 38)}</span>`).join('')}${Array.from({ length: RULES.loadoutSize - s.loadout.length }, () => '<span class="empty">+</span>').join('')}</div>
       ${teamWarn()}
-      ${sheetMode === 'challenge' ? ranking() : ''}
-      ${sheetCoop ? `<p class="earnLine">${IC.candy} Co-op runs earn Star Candy and fragments just like playing alone${sheetMode === 'challenge' ? ', and go on the ranking' : ''}.</p>` : ''}
-      <div class="heroLine"><b>Hero · ${HEROES.momo.name}</b><small class="muted">Shoots across the whole map. ${HEROES.momo.ability.name}: ${HEROES.momo.ability.desc}.</small></div>
+      ${sheetMode === 'challenge' && !(sheetCoop && sheetOnline) ? ranking() : ''}
+      ${sheetCoop && !sheetOnline ? `<p class="earnLine">${IC.candy} Co-op runs earn Star Candy and fragments just like playing alone${sheetMode === 'challenge' ? ', and go on the ranking' : ''}.</p>` : ''}
+      ${sheetCoop && sheetOnline ? '' : `<div class="heroLine"><b>Hero · ${HEROES.momo.name}</b><small class="muted">Shoots across the whole map. ${HEROES.momo.ability.name}: ${HEROES.momo.ability.desc}.</small></div>`}
       ${sheetMode === 'challenge' ? '' : waveSummary(waves)}
       ${sheetMode === 'challenge' ? '' : `<details class="allWaves"><summary>See all 10 waves</summary><div class="waveList">${waveRows(waves)}</div></details>`}
-      <button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>
+      ${sheetCoop && sheetOnline ? onlineBlock() : `<button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>`}
       ${tickEnergy(s, d.now()) < META.energy.cost ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}
       ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the ${MAPS[sheetMap].coop?.split === 'rows' ? 'top' : 'left'} lane, <span class="pp p2">P2</span> the ${MAPS[sheetMap].coop?.split === 'rows' ? 'bottom' : 'right'}. You build on your own side with your own Sugar and earn from your own lane. ${MAPS[sheetMap].coop?.split === 'rows' ? 'The lanes merge into one straight lane across the middle. It is the border: you cannot build on the other side of it.' : 'The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.'}</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));
     paintPortraits($('sheetBox'), clock);
+    $('sheetBox').scrollTop = keep;
   }
 
   // ---------- input ----------
@@ -504,7 +553,23 @@ export function createMenu(d: MenuDeps) {
   });
   $('sheet').addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement;
-    if (t.id === 'sheet' || t.closest('[data-close]')) { $('sheet').classList.remove('show'); return; }
+    if (t.id === 'sheet' || t.closest('[data-close]')) { closeLobby(); $('sheet').classList.remove('show'); return; }
+    const wh = t.closest<HTMLElement>('[data-where]');
+    if (wh) { sheetOnline = wh.dataset.where === 'online'; if (sheetOnline) openLobby(); else closeLobby(); renderSheet(); return; }
+    const sm0 = t.closest<HTMLElement>('[data-starmin]');
+    if (sm0) { starMin = +sm0.dataset.starmin!; renderSheet(); return; }
+    const oa = t.closest<HTMLButtonElement>('[data-act="quick"],[data-act="createRoom"],[data-join]');
+    if (oa && lobby) {
+      if (oa.disabled) return;
+      if (!s.loadout.length) { flash('Pick a team first.'); return; }
+      if (tickEnergy(s, d.now()) < META.energy.cost) { paintEnergy(); flash(`Not enough energy. ${energyNote()}`); return; }
+      if (oa.dataset.join) lobby.join(+oa.dataset.join); else if (oa.dataset.act === 'quick') lobby.quick(roomCfg(), starMin); else lobby.create(roomCfg(), starMin);
+      return;
+    }
+    if (t.closest('[data-act="cancelRoom"]')) { lobby?.cancel(); return; }
+    if (t.closest('[data-act="refreshRooms"]')) { lobby?.refresh(); return; }
+    if (t.closest('[data-act="retry"]')) { openLobby(); renderSheet(); return; }
+    if (t.closest('[data-act="rename"]')) { rollName(s, d.rng); d.save(); openLobby(); renderSheet(); return; }
     const m = t.closest<HTMLElement>('[data-map]');
     if (m) { sheetMap = m.dataset.map as MapId; renderSheet(); return; }
     const pk = t.closest<HTMLElement>('[data-pick]');
@@ -516,7 +581,7 @@ export function createMenu(d: MenuDeps) {
     const st = t.closest<HTMLButtonElement>('[data-stier]');
     if (st && sheetMode === 'challenge') { sheetTier = chalTier = st.dataset.stier as Tier; renderSheet(); return; }
     if (st) { if (!st.disabled && tierOpen(s, sheetStage, st.dataset.stier as Tier)) { sheetTier = st.dataset.stier as Tier; renderSheet(); } else flash(`Clear this stage on ${st.dataset.stier === 'hard' ? 'Easy' : 'Hard'} first.`); return; }
-    if (t.closest('[data-act="editTeam"]')) { $('sheet').classList.remove('show'); tab = 'mochi'; $('tabBody').scrollTop = 0; render(); return; }
+    if (t.closest('[data-act="editTeam"]')) { closeLobby(); $('sheet').classList.remove('show'); tab = 'mochi'; $('tabBody').scrollTop = 0; render(); return; }
     const sm = t.closest<HTMLElement>('[data-smode]');
     if (sm) { sheetMode = sm.dataset.smode as Mode; renderSheet(); return; }
     if (t.closest('[data-act="start"]') && s.loadout.length) {

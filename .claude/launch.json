@@ -22,6 +22,15 @@
         "--strictPort"
       ],
       "port": 4173
+    },
+    {
+      "name": "mochi-rooms",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "rooms"
+      ],
+      "port": 8787
     }
   ]
 }

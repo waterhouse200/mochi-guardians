@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { makeRng } from '../src/core/rng';
+import { NET, rankOf } from '../src/data/net';
+import { TOWERS } from '../src/data/towers';
+import { Game } from '../src/guardians/game';
+import { applyCmd, stateHash, type Cmd } from '../src/net/commands';
+import { Session, type Link } from '../src/net/session';
+
+/** Two links joined back to back; messages arrive `delay` advance() calls later, as JSON, like a real wire. */
+function pairLinks(delay: number) {
+  const box: { at: number; to: Link; m: string }[] = [];
+  let now = 0;
+  const mk = (): Link => ({ send: () => {}, onMessage: () => {}, onPeerLeft: () => {}, close: () => {} });
+  const a = mk(), b = mk();
+  a.send = (m) => box.push({ at: now + delay, to: b, m: JSON.stringify(m) });
+  b.send = (m) => box.push({ at: now + delay, to: a, m: JSON.stringify(m) });
+  const pump = () => { now++; for (let i = 0; i < box.length;) if (box[i].at <= now) { const x = box.splice(i, 1)[0]; x.to.onMessage(JSON.parse(x.m)); } else i++; };
+  return { a, b, pump };
+}
+const mkGame = (seed: number) => new Game('lanes', seed, { coop: true, mode: 'challenge', hero: 'momo' });
+
+describe('online co-op', () => {
+  it('two phones fed the same frames stay identical, with lag, uneven frame rates and both players acting', () => {
+    const g0 = mkGame(77), g1 = mkGame(77);
+    g1.meta2 = g0.meta2 = { rank: 3, char: { pip: 0.04 } };
+    const { a, b, pump } = pairLinks(3);
+    const host = new Session(g0, a, 0), guest = new Session(g1, b, 1);
+    let desync = false;
+    host.onDesync = guest.onDesync = () => { desync = true; };
+    const R = makeRng(5), rng = () => R.next(), types = ['pip', 'ichi', 'mimi', 'goma'] as const;
+    for (let step = 0; step < 9000 && !g0.over; step++) {
+      // Each player taps things on their own side now and then; some taps are not allowed and must fail on both.
+      for (const [s, p] of [[host, 0], [guest, 1]] as const) {
+        if (rng() < 0.03) {
+          const x = Math.floor(rng() * 9), y = Math.floor(rng() * 13), k = rng();
+          const c: Cmd = k < 0.5 ? { a: 'build', p, x, y, t: types[Math.floor(rng() * 4)] } : k < 0.7 ? { a: 'up', p, x, y } : k < 0.8 ? { a: 'branch', p, x, y, b: 'a' }
+            : k < 0.85 ? { a: 'sell', p, x, y } : k < 0.9 ? { a: 'forge', p } : k < 0.95 ? { a: 'meteor', p, x: x + 0.5, y: y + 0.5 } : { a: 'next', p };
+          s.act(c);
+        }
+        if (s.g.pendingPerks && rng() < 0.2) s.act({ a: 'perk', p, i: 0 });
+      }
+      host.act({ a: 'next', p: 0 });
+      host.advance(0.016 + rng() * 0.02);
+      pump();
+      guest.advance(rng() < 0.1 ? 0.12 : 0.016);
+    }
+    // Let the guest play out what is still in flight.
+    for (let i = 0; i < 400; i++) { pump(); guest.advance(0.05); host.advance(0); }
+    expect(desync).toBe(false);
+    expect(g0.wave).toBeGreaterThan(3);
+    expect(g0.towers.length).toBeGreaterThan(2);
+    expect(g0.towers.some((t) => t.owner === 1)).toBe(true);
+    expect([g1.clock, g1.wave, g1.gold, g1.gold2, g1.jars, g1.kills]).toEqual([g0.clock, g0.wave, g0.gold, g0.gold2, g0.jars, g0.kills]);
+    expect(stateHash(g1)).toBe(stateHash(g0));
+  });
+  it('a player can only build, upgrade and sell on their own side', () => {
+    const g = mkGame(1);
+    applyCmd(g, { a: 'build', p: 1, x: 3, y: 2, t: 'pip' }); // Player 2 on Player 1's half
+    expect(g.towers.length).toBe(0);
+    applyCmd(g, { a: 'build', p: 0, x: 3, y: 2, t: 'pip' });
+    expect(g.towers.length).toBe(1);
+    const gold = g.gold;
+    applyCmd(g, { a: 'up', p: 1, x: 3, y: 2 });
+    applyCmd(g, { a: 'sell', p: 1, x: 3, y: 2 });
+    expect([g.towers.length, g.towers[0].lvl, g.gold]).toEqual([1, 0, gold]);
+    applyCmd(g, { a: 'sell', p: 0, x: 3, y: 2 });
+    expect(g.gold).toBe(gold + TOWERS.pip.cost);
+  });
+  it('each player\'s guardians use that player\'s own upgrades', () => {
+    const g = mkGame(1);
+    g.meta = { rank: 0, char: {} }; g.meta2 = { rank: 10, char: {} };
+    const a = g.build(3, 2, 'pip')!, b = g.build(3, 10, 'pip')!;
+    expect(g.statsOf(b).dmg).toBeCloseTo(g.statsOf(a).dmg * 1.4);
+  });
+  it('ranks follow total stars: 300 is Gold (every Easy stage at three stars)', () => {
+    expect([0, 49, 50, 100, 299, 300, 600, 900].map((n) => rankOf(n).name)).toEqual(['Rookie', 'Rookie', 'Bronze', 'Silver', 'Silver', 'Gold', 'Platinum', 'Legend']);
+    expect(NET.starFilters).toEqual([0, 50, 100, 300]);
+  });
+});

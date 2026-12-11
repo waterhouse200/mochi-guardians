@@ -1,0 +1,77 @@
+// Talks to the room server: who is waiting, create a room, join one, or take a quick game. Once two players are
+// paired it hands back a Link that only carries game messages between them.
+import type { MapId } from '../data/maps';
+import type { Tier } from '../data/rules';
+import type { MetaBonus, Mode } from '../guardians/game';
+import type { Link } from './session';
+
+export interface PlayerInfo { name: string; stars: number; profile: MetaBonus | null }
+export interface RoomCfg { mode: Mode; map: MapId; tier: Tier; noWait: boolean }
+export interface RoomInfo { id: number; name: string; stars: number; minStars: number; cfg: RoomCfg }
+export interface StartInfo { me: 0 | 1; seed: number; cfg: RoomCfg; peer: PlayerInfo; link: Link }
+
+export class Lobby {
+  private ws: WebSocket;
+  private link: Link | null = null;
+  private open = false;
+  private queue: unknown[] = [];
+  rooms: RoomInfo[] = [];
+  /** Room id this player is waiting in, or null. */
+  waiting: number | null = null;
+  state: 'connecting' | 'ready' | 'offline' = 'connecting';
+  onUpdate: () => void = () => {};
+  onStart: (s: StartInfo) => void = () => {};
+  onError: (msg: string) => void = () => {};
+
+  constructor(url: string, me: PlayerInfo) {
+    this.ws = new WebSocket(url);
+    this.ws.onopen = () => {
+      this.open = true; this.state = 'ready';
+      this.raw({ t: 'hello', ...me });
+      for (const m of this.queue) this.raw(m);
+      this.queue = [];
+      this.onUpdate();
+    };
+    this.ws.onmessage = (ev) => {
+      let m: { t: string; [k: string]: unknown };
+      try { m = JSON.parse(String(ev.data)); } catch { return; }
+      if (m.t === 'rooms') { this.rooms = m.rooms as RoomInfo[]; this.onUpdate(); }
+      else if (m.t === 'waiting') { this.waiting = m.id as number; this.onUpdate(); }
+      else if (m.t === 'error') { this.onError(String(m.msg)); this.onUpdate(); }
+      else if (m.t === 'relay') this.link?.onMessage(m.d);
+      else if (m.t === 'left') this.link?.onPeerLeft();
+      else if (m.t === 'start') {
+        this.waiting = null;
+        const link: Link = {
+          send: (d) => this.raw({ t: 'relay', d }),
+          onMessage: () => {}, onPeerLeft: () => {},
+          close: () => this.close(),
+        };
+        this.link = link;
+        this.onStart({ me: m.me as 0 | 1, seed: m.seed as number, cfg: m.cfg as RoomCfg, peer: m.peer as PlayerInfo, link });
+      }
+    };
+    const down = () => {
+      const had = this.link;
+      this.open = false; this.state = 'offline'; this.waiting = null; this.link = null;
+      had?.onPeerLeft();
+      this.onUpdate();
+    };
+    this.ws.onclose = down;
+    this.ws.onerror = () => { /* onclose follows */ };
+  }
+
+  private raw(m: unknown): void {
+    if (this.open) this.ws.send(JSON.stringify(m)); else if (this.state === 'connecting') this.queue.push(m);
+  }
+  refresh(): void { this.raw({ t: 'list' }); }
+  create(cfg: RoomCfg, minStars: number): void { this.raw({ t: 'create', cfg, minStars }); }
+  join(id: number): void { this.raw({ t: 'join', id }); }
+  /** Join the first waiting host with at least `minStars`; if nobody fits, wait in a room of your own. */
+  quick(cfg: RoomCfg, minStars: number): void { this.raw({ t: 'quick', cfg, minStars }); }
+  cancel(): void { this.waiting = null; this.raw({ t: 'cancel' }); this.onUpdate(); }
+  close(): void {
+    this.link = null;
+    try { this.ws.close(); } catch { /* already closed */ }
+  }
+}

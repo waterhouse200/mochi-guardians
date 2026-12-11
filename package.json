@@ -9,15 +9,18 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "rooms": "node server/rooms.mjs",
     "ios:sync": "npm run build && cap sync ios",
     "ios:open": "cap open ios"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.1.1",
+    "@types/ws": "^8.18.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "ws": "^8.23.2"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.1",

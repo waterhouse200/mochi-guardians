@@ -102,6 +102,8 @@ export class Game {
   map!: LoadedMap;
   mode: Mode;
   meta: MetaBonus;
+  /** Online co-op: Player 2's own upgrades. Their guardians use these; everything else uses `meta`. */
+  meta2: MetaBonus | null = null;
   level = 1;
   /** Journey stage (1..100). Solo only; picks the waves, the world's look and the extra HP. */
   stage = 1;
@@ -211,8 +213,9 @@ export class Game {
 
   /** Tower stats with every bonus applied: aura, meta rank, character stars, perks, forge. */
   statsOf(t: TowerInst): Stats {
-    const s = stats(t), el = TOWERS[t.type].el, cb = this.meta.char[t.type] ?? 0, m = this.mods;
-    const f = (1 + RULES.rankDmg * this.meta.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + this.forgeBonus(t.owner === 1 ? 1 : 0));
+    const mt = t.owner === 1 && this.meta2 ? this.meta2 : this.meta;
+    const s = stats(t), el = TOWERS[t.type].el, cb = mt.char[t.type] ?? 0, m = this.mods;
+    const f = (1 + RULES.rankDmg * mt.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + this.forgeBonus(t.owner === 1 ? 1 : 0));
     s.dmg *= f; s.poison *= f;
     s.rate *= 1 + m.rate;
     s.range += m.range;

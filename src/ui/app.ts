@@ -8,7 +8,7 @@ import { META } from '../data/meta';
 import { RULES } from '../data/rules';
 import { HEROES } from '../data/heroes';
 import { TOWERS, type TowerId } from '../data/towers';
-import { Game, type Mode } from '../guardians/game';
+import { Game, type MetaBonus, type Mode } from '../guardians/game';
 import { draw, fitView, type View } from '../guardians/render';
 import { auraOf, branchOf, upCost, type Owner, targetsOf } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
@@ -16,6 +16,10 @@ import { TIER_NAME, type Tier } from '../data/rules';
 import { metaBonus, recordRun, spendEnergy, touchDay } from '../meta/meta';
 import { loadMeta, saveMeta } from '../meta/save';
 import { IC, PERK_IC } from './icons';
+import type { Cmd } from '../net/commands';
+import { applyCmd } from '../net/commands';
+import type { StartInfo } from '../net/lobby';
+import { Session } from '../net/session';
 import { paintPortraits, portraitHtml } from './portrait';
 import { createMenu, rewardHtml, waveChips } from './menu';
 
@@ -35,7 +39,19 @@ export function startApp(): Game {
   let toastT = 0, bannerT = 0, playing = false, recorded = false, quitArm = 0;
   let forgeTip = false; // the "spend Sugar at the Forge" note is shown once a run
 
-  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun });
+  // Online co-op: when set, every action goes through the session so both phones apply it on the same tick.
+  let net: Session | null = null;
+  const me = (): 0 | 1 => (net ? net.me : 0);
+  type Act = Cmd extends infer C ? (C extends Cmd ? Omit<C, 'p'> : never) : never;
+  /** Do something to the game: straight away when playing on this phone, through the session when online. */
+  function act(c: Act, p: 0 | 1 = me()): void {
+    const cmd = { ...c, p } as Cmd;
+    if (net) net.act(cmd);
+    else { const sel = g.sel; applyCmd(g, cmd); if (cmd.a === 'build' || cmd.a === 'sell') g.sel = cmd.a === 'build' ? (g.towerAt(cmd.x, cmd.y) ? { tower: g.towerAt(cmd.x, cmd.y)! } : sel) : null; g.onChange(); }
+  }
+  function endNet() { const n = net; net = null; n?.close(); $('game').classList.remove('online'); }
+
+  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun, onOnline: startOnline });
 
   // The canvas fills the whole play area; the board is scaled to fit and centred inside it.
   function resize() {
@@ -53,17 +69,32 @@ export function startApp(): Game {
   }
 
   // ---------- screens ----------
-  function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy') {
+  function startOnline(info: StartInfo) {
+    endNet();
+    const mine = metaBonus(meta), theirs = info.peer.profile ?? { rank: 0, char: {} };
+    // Same seed and same settings on both phones; each player's guardians use that player's own upgrades.
+    g.rng = makeRng(info.seed);
+    startRun(info.cfg.mode, info.cfg.map, true, 1, 'easy', { meta: info.me === 0 ? mine : theirs, meta2: info.me === 0 ? theirs : mine, noWait: info.cfg.noWait });
+    net = new Session(g, info.link, info.me);
+    $('game').classList.add('online');
+    net.onPeerLeft = () => { toast(`${info.peer.name} left. The run ends here and you keep your rewards.`); g.quit(); };
+    net.onDesync = () => { toast('The two phones fell out of step. The run ends here and you keep your rewards.'); g.quit(); };
+    renderAll();
+    toast(`You are Player ${info.me + 1}: the ${info.me ? 'blue' : 'pink'} side. Partner: ${info.peer.name}`);
+  }
+  function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy', online?: { meta: MetaBonus; meta2: MetaBonus; noWait: boolean }) {
+    if (!online) endNet();
     g.mode = mode;
     g.tier = tier;
     g.stage = stage;
     g.coop = coop;
     g.loadout = [...meta.loadout];
     $('game').classList.toggle('coop', coop); $('gold2Stat').hidden = !coop;
-    g.meta = metaBonus(meta);
+    g.meta = online ? online.meta : metaBonus(meta);
+    g.meta2 = online ? online.meta2 : null;
     g.reset(map);
     g.speed = 1; $('speedBtn').textContent = '1×';
-    g.noWait = noWait; paintWait();
+    g.noWait = online ? online.noWait : noWait; paintWait();
     recorded = false; playing = true; quitArm = 0; forgeTip = false;
     hud.gold = hud.gold2 = hud.jars = hud.wave = -1;
     menu.hide();
@@ -75,6 +106,7 @@ export function startApp(): Game {
   }
   function toMenu(tab?: 'home' | 'rewards') {
     playing = false;
+    endNet();
     $('game').hidden = true;
     $('end').classList.remove('show'); $('perk').classList.remove('show');
     touchDay(meta, Date.now());
@@ -203,7 +235,7 @@ export function startApp(): Game {
       return g.forgeMaxedFor(o) ? `<button class="${cls}" data-forge="${o}" disabled><b>${IC.forge} ${who}Forge</b><small>${g.coop ? 'your' : 'all'} damage +${pc(g.forgeBonus(o))}%</small><small>MAX</small></button>`
         : `<button class="${cls}" data-forge="${o}" data-a="forge" data-p="${o}"><b>${IC.forge} ${who}Forge${lv ? ' Lv ' + lv : ''}</b><small class="fx">${g.coop ? 'your' : 'all'} damage +${pc(g.forgeNext(o))}%</small><small>${IC.sugar}${g.forgeCostFor(o)}</small></button>`;
     };
-    const forge = !g.hasForge ? '' : g.coop ? forgeBtn(0) + forgeBtn(1) : forgeBtn(0);
+    const forge = !g.hasForge ? '' : net ? forgeBtn(me()) : g.coop ? forgeBtn(0) + forgeBtn(1) : forgeBtn(0);
     const loadout = !(s && 'tower' in s);
     const gift = '';
     const H = g.hero ? HEROES[g.hero.id] : null;
@@ -299,6 +331,7 @@ export function startApp(): Game {
     $('endLoot').innerHTML = (sum.box ? `<div class="boxOpen">${IC.chest}<b>Treasure box</b><small>First clear${g.tier === 'easy' ? '' : ' on ' + TIER_NAME[g.tier]}: ${g.stage % 10 === 0 ? 'boss box' : 'stage box'}</small></div>` : '') + rewardHtml(sum.reward);
     paintPortraits($('endLoot'), 0);
     $('perk').classList.remove('show'); $('banner').classList.remove('on'); $('toast').classList.remove('on');
+    $('againBtn').hidden = $('game').classList.contains('online'); // an online run needs a new room
     $('end').classList.add('show');
   }
 
@@ -311,27 +344,39 @@ export function startApp(): Game {
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-a]');
     if (!b || b.disabled) return;
     const a = b.dataset.a, s = g.sel, t = s && 'tower' in s ? s.tower : null;
-    if (a === 'next') g.startWave();
-    else if (a === 'forge') g.forge(+(b.dataset.p ?? 0) as 0 | 1);
+    const theirs = "That is your partner's side";
+    if (a === 'next') act({ a: 'next' });
+    else if (a === 'forge') act({ a: 'forge' }, net ? me() : +(b.dataset.p ?? 0) as 0 | 1);
     else if (a === 'clear') { const c = g.sel; if (c && 'x' in c && !g.clearTile(c.x, c.y)) toast('Not enough Sugar'); }
     else if (a === 'build') {
       if (!s || 'tower' in s) { toast('Tap a grass pad first'); return; }
-      g.build(s.x, s.y, b.dataset.t as TowerId);
-    } else if (a === 'up' && t) g.upgrade(t);
-    else if (a === 'branch' && t) g.chooseBranch(t, b.dataset.b as 'a' | 'b' | 'c');
-    else if (a === 'hero') { g.aiming = !g.aiming; if (g.aiming) toast('Tap the board: Meteor hits a 3×3 area'); renderPanel(); }
-    else if (a === 'sell' && t) g.sell(t);
+      if (net && g.zone(s.x, s.y) !== me()) { toast(theirs); return; }
+      act({ a: 'build', x: s.x, y: s.y, t: b.dataset.t as TowerId }, net ? me() : g.coop ? (g.zone(s.x, s.y) === 1 ? 1 : 0) : 0);
+    } else if (a === 'hero') { g.aiming = !g.aiming; if (g.aiming) toast('Tap the board: Meteor hits a 3×3 area'); renderPanel(); }
+    else if (t && (a === 'up' || a === 'branch' || a === 'sell')) {
+      if (net && t.owner !== me()) { toast(theirs); return; }
+      const p = net ? me() : t.owner === 1 ? 1 : 0;
+      if (a === 'up') act({ a: 'up', x: t.x, y: t.y }, p);
+      else if (a === 'branch') act({ a: 'branch', x: t.x, y: t.y, b: b.dataset.b as 'a' | 'b' | 'c' }, p);
+      else act({ a: 'sell', x: t.x, y: t.y }, p);
+    }
     updateHud();
   });
   $('perkCards').addEventListener('click', (ev) => {
     const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-i]');
-    if (b) { g.pickPerk(+b.dataset.i!); updateHud(); }
+    if (b) { act({ a: 'perk', i: +b.dataset.i! }); updateHud(); }
   });
   cv.addEventListener('pointerdown', (ev) => {
     const r = cv.getBoundingClientRect();
-    g.tap((ev.clientX - r.left - view.ox) / view.cell, (ev.clientY - r.top - view.oy) / view.cell);
+    const px = (ev.clientX - r.left - view.ox) / view.cell, py = (ev.clientY - r.top - view.oy) / view.cell;
+    if (!net) { g.tap(px, py); return; }
+    // Online: looking around is local, but a Meteor or a Lost Puff shield must happen on both phones.
+    if (g.aiming) { g.aiming = false; act({ a: 'meteor', x: px, y: py }); renderPanel(); }
+    else if (g.enemies.some((e) => e.homeGold && !e.dead && Math.hypot(e.x - px, e.y - py) < RULES.puff.tapRadius)) act({ a: 'puff', x: px, y: py });
+    else g.tap(px, py);
   });
   $('waitBtn').addEventListener('click', () => {
+    if (net) { toast('Online runs use the normal 20 s build time'); return; }
     noWait = !noWait;
     try { localStorage.setItem(NOWAIT_KEY, noWait ? '1' : '0'); } catch { /* private mode */ }
     g.noWait = noWait;
@@ -341,20 +386,22 @@ export function startApp(): Game {
     toast(noWait ? 'No wait: the next wave comes as soon as one ends' : `Waves wait ${RULES.autoStart} s, or tap Send`);
   });
   $('speedBtn').addEventListener('click', () => {
+    if (net) { toast('Online runs play at 1× for both players'); return; }
     g.speed = g.speed === 1 ? 2 : g.speed === 2 ? 3 : 1;
     $('speedBtn').textContent = g.speed + '×';
   });
   $('quitBtn').addEventListener('click', () => {
     if (g.wave === 0) { toMenu('home'); return; }
-    if (quitArm > 0) { g.quit(); return; }
+    if (quitArm > 0) { if (net) act({ a: 'quit' }); else g.quit(); return; }
     quitArm = 3;
-    toast('Tap again to end the run and collect rewards');
+    toast(net ? 'Tap again to end the run for both players' : 'Tap again to end the run and collect rewards');
   });
   $('helpBtn').addEventListener('click', () => $('help').classList.add('show'));
   $('closeHelp').addEventListener('click', () => $('help').classList.remove('show'));
   $('preview').addEventListener('click', () => $('pvDetail').classList.toggle('on'));
   $('collectBtn').addEventListener('click', () => toMenu('home'));
   $('againBtn').addEventListener('click', () => {
+    if (net || $('game').classList.contains('online')) { toMenu('home'); return; }
     // Playing again is a new game: it costs energy like any other.
     if (!spendEnergy(meta, Date.now())) { toast(`Not enough energy: a game costs ${META.energy.cost}. +1 every ${META.energy.regenMin} min.`); return; }
     save();
@@ -365,14 +412,15 @@ export function startApp(): Game {
   // ---------- loop ----------
   let last = performance.now(), lastWave = 0;
   function loop(now: number) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const real = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, real);
     last = now;
     if (playing) {
       if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('on'); }
       if (quitArm > 0) quitArm -= dt;
       const paused = $('help').classList.contains('show') || !!g.pendingPerks;
-      if (!paused) for (let i = 0; i < g.speed; i++) g.update(dt);
+      if (net) net.advance(real); // real time: a slow frame rate must not slow the run for the other player
+      else if (!paused) for (let i = 0; i < g.speed; i++) g.update(dt);
       if (g.wave !== lastWave) { lastWave = g.wave; if (g.wave > 0 && g.phase === 'wave' && !g.over) showBanner(); }
       updateHud(); refreshWaveBtn();
       // Screen shake on boss arrival and lost jars.
