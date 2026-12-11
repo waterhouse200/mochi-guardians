@@ -290,3 +290,11 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - The ranking on the sheet is split: solo runs on the solo sheet, co-op runs on the co-op sheet.
 
 **Checked:** a bot gets past wave 10 on both new mazes (test). Not hand-played; how deep each maze lets a player go compared with Meadow is unknown.
+
+## 2026-12-11 — The journey uses the one-lane mazes too
+
+**Why:** owner direction: single-player modes should not use two-lane mazes.
+
+**Changed:** `STAGES.mazes` is now `SOLO_MAPS` (Meadow, Canyon, Ribbon Road, Honey Hook, in rotation). Twin Bridges and Crossroads are co-op only (Crossroads is currently in no mode). No stage numbers changed.
+
+**Checked (bot, seed 11, Easy, levels paid for by stage rewards only):** all 100 stages clear. Stars are 3 on most of stages 1–22, mostly 2 after that, with 1 star on seven stages from stage 55 on; the bot ends at Lv 7–8. That is close to the curve on the old mazes. Stars and best scores already saved for a stage number are kept even where that stage's maze changed. Not hand-played.

@@ -2,7 +2,7 @@
 // Mazes repeat; what changes from world to world is the environment, the enemy mix and the boss.
 import type { Element } from './elements';
 import type { EnemyId } from './enemies';
-import { MAP_ORDER, type MapId } from './maps';
+import { SOLO_MAPS, type MapId } from './maps';
 
 export interface Theme {
   id: string;
@@ -41,8 +41,8 @@ export const SPARE_THEMES: Theme[] = [
 export const STAGES = {
   count: 100,
   perWorld: 20,
-  /** Mazes in rotation. */
-  mazes: MAP_ORDER,
+  /** Mazes in rotation: one lane each, since the journey is single player. */
+  mazes: SOLO_MAPS,
   seed: 20261211,
   /** Enemy HP grows by this much per stage on top of the per-wave growth. First-pass value. */
   hpPerStage: 0.012,
