@@ -21,7 +21,7 @@ describe('Special Tokens', () => {
   it('a confirmed pack adds its tokens', () => {
     const s = newMeta();
     expect(grantPack(s, 'pouch')).toBe(true);
-    expect(s.special).toBe(30);
+    expect(s.special).toBe(300);
   });
   it('spending needs the tokens, and the free Daily Surprise keeps its own timer', () => {
     const s = newMeta(), rng = makeRng(5);
@@ -31,7 +31,7 @@ describe('Special Tokens', () => {
     const at = s.chestAt, r = specialChest(s, rng)!;
     expect(r.candy).toBeGreaterThanOrEqual(META.chest.candy[0]);
     expect(s.chestAt).toBe(at);
-    expect(s.special).toBe(10 - META.special.chestCost);
+    expect(s.special).toBe(100 - META.special.chestCost);
     grantPack(s, 'handful');
     const before = { ...s.frags };
     expect(specialFrags(s)).not.toBeNull();

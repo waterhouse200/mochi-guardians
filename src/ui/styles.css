@@ -711,3 +711,36 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 .eBar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#4cc3e8,#8be9ff);border-radius:999px}
 .eBar b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .eBar b .ic{width:14px;height:14px;color:#ffd27a}
+
+/* ---------- one back button, always top left ---------- */
+.backBtn{flex:none;width:40px;height:40px;padding:0;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(#fff,#e6e1f2);border:2px solid #2a2430;color:#2a2430;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.backBtn:active{translate:0 2px;box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.backBtn .ic{width:20px;height:20px}
+#hud .backBtn{width:34px;height:34px;border-radius:11px}
+.sheetHead{gap:10px;align-items:center;justify-content:flex-start}.sheetHead h3{margin:0;min-width:0}
+/* ---------- top bar never overlaps ---------- */
+#topbar .brand{flex:0 1 auto;min-width:0}
+#menu[data-tab="home"] #topbar .brand{flex:none}
+#topbar .cur,#topbar #giftBtn{flex:none}
+.brand .streak{white-space:nowrap}
+.pageName{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#menu[data-tab="home"] #giftBtn,#menu[data-tab="rewards"] #giftBtn{display:none}
+@media (max-width:430px){
+  #topbar{padding-left:8px;padding-right:8px}
+  .pageName{font-size:17px;-webkit-text-stroke-width:3px}.pageName .ic{display:none}
+  #topbar .cur{padding:4px 6px;font-size:12.5px}#topbar .cur b{font-size:13px}
+  #menu:not([data-tab="home"]) #giftBtn{width:36px;height:36px}
+  .brand .logo{font-size:22px}.logoSub{font-size:9px;letter-spacing:.14em;padding:1px 6px}.logoMochi{width:32px;height:28px}
+}
+/* ---------- energy number colours ---------- */
+#topbar button#energyBtn.low{background:linear-gradient(#e9fbff,#a9e4f7);border-color:#2a8fb8;box-shadow:0 3px 0 #17607e}
+#energyBtn.low #mEnergy{color:#d11a1a}
+#energyBtn.over #mEnergy{color:#0f8a3c}
+.eBar.low b{color:#ff8a8a}.eBar.over b{color:#9dffb9}
+/* ---------- logo mochi laughs ---------- */
+.logoWrap{cursor:pointer}
+.logoMochi.laugh{animation:logoLaugh .9s ease-out 1}
+@keyframes logoLaugh{0%{transform:translateY(0) scale(1.15,.8)}18%{transform:translateY(-16px) scale(.9,1.12) rotate(-8deg)}36%{transform:translateY(0) scale(1.12,.86)}52%{transform:translateY(-9px) scale(.95,1.06) rotate(8deg)}68%{transform:translateY(0) scale(1.08,.92)}82%{transform:translateY(-4px) rotate(-4deg)}100%{transform:translateY(0) scale(1,1)}}
+@media (max-width:430px){#topbar #giftBtn{display:none}}
+/* Tokens are spent on the Shop and Mochi pages: on a phone the other pages leave the pill out so the page name fits. */
+@media (max-width:430px){#menu[data-tab="upgrades"] #specialBtn,#menu[data-tab="chart"] #specialBtn,#menu[data-tab="rewards"] #specialBtn,#menu[data-tab="stages"] #specialBtn{display:none}}

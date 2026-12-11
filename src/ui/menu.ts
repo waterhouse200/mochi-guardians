@@ -70,6 +70,7 @@ export function createMenu(d: MenuDeps) {
 
   const LINES = ["Let's go!", 'Snack time!', 'We got this!', 'One more run?', 'Guard the jars!', 'Squish them!', 'Wheee!', 'Tag, you are it!'];
   let hopAt = -9, bubbleUntil = 0;
+  const LAUGHS = ['Hehehe!', 'Ahaha!', 'Tee-hee!', 'Boing!'];
 
   function railBtn(id: Tab, label: string, icon: string, dot: boolean): string {
     return `<button class="railBtn" data-tab="${id}">${icon}<span>${label}</span>${dot ? '<i class="ndot on"></i>' : ''}</button>`;
@@ -159,7 +160,7 @@ export function createMenu(d: MenuDeps) {
         <small>Bought only. Never earned from waves, quests or treasure boxes.</small></div></div>
       <div class="row between secHead"><b>Energy</b><small class="muted">${energyNextIn(s, d.now()) ? 'next +1 in ' + mmss(energyNextIn(s, d.now())) : s.energy > E.max ? 'above the limit: no refill until it drops below ' + E.max : 'full'}</small></div>
       <div class="panelCard">
-        <div class="eBar"><i style="width:${Math.min(100, Math.round((s.energy / E.max) * 100))}%"></i><b>${IC.bolt} ${s.energy} / ${E.max}</b></div>
+        <div class="eBar ${s.energy < E.cost ? 'low' : s.energy > E.max ? 'over' : ''}"><i style="width:${Math.min(100, Math.round((s.energy / E.max) * 100))}%"></i><b>${IC.bolt} ${s.energy} / ${E.max}</b></div>
         <small class="muted">Every game costs ${E.cost} energy, win or lose. +1 every ${E.regenMin} minutes up to ${E.max}. Bought and bonus energy can go above ${E.max}.</small>
         ${row(`${E.tokenGain} energy`, 'Added right away, even above the limit.', 'spEnergy', E.tokenCost, s.special >= E.tokenCost)}
         <div class="quest"><div class="grow"><span>Watch a video: +${E.video} energy</span><small class="muted">Opens with the app store version of the game.</small></div><button class="chunky" disabled>Coming soon</button></div>
@@ -318,6 +319,7 @@ export function createMenu(d: MenuDeps) {
     const e = tickEnergy(s, d.now());
     $('mEnergy').innerHTML = `${e}<small>/${META.energy.max}</small>`;
     $('energyBtn').classList.toggle('low', e < META.energy.cost);
+    $('energyBtn').classList.toggle('over', e > META.energy.max);
   }
   const mmss = (ms: number) => { const t = Math.ceil(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
   function energyNote(): string {
@@ -326,17 +328,17 @@ export function createMenu(d: MenuDeps) {
   }
   function render() {
     setSkins(s.skins);
-    $('mCandy').textContent = String(s.candy);
+    $('mCandy').textContent = s.candy >= 100000 ? Math.floor(s.candy / 1000) + 'k' : s.candy >= 10000 ? (Math.floor(s.candy / 100) / 10) + 'k' : String(s.candy);
     paintEnergy();
     $('mSpecial').textContent = String(s.special);
     const claim = claimableCount(s, d.now());
     $('giftDot').classList.toggle('on', claim > 0);
     const body = $('tabBody');
     // One top bar: the game's name on Home, a Home button and the page name everywhere else.
-    const HEAD: Record<Exclude<Tab, 'home'>, [string, string]> = { mochi: ['Your Mochi', IC.mochi], upgrades: ['Upgrades', IC.up], chart: ['Chart', IC.trophy], rewards: ['Rewards', IC.gift], stages: ['Stage Map', IC.land], shop: ['Shop', IC.gem] };
+    const HEAD: Record<Exclude<Tab, 'home'>, [string, string]> = { mochi: ['Mochi', IC.mochi], upgrades: ['Upgrades', IC.up], chart: ['Chart', IC.trophy], rewards: ['Rewards', IC.gift], stages: ['Stage Map', IC.land], shop: ['Shop', IC.gem] };
     $('brand').innerHTML = tab === 'home'
-      ? `<div class="logoWrap"><i class="logoMochi"></i><div><b class="logo">Mochi</b><em class="logoSub">Guardians</em></div></div><small class="streak">${s.streak.count > 1 ? `${s.streak.count}-day streak` : 'Defend the Snack Jars'}</small>`
-      : `<button class="railBtn" data-tab="home">${IC.back}<span>Home</span></button><b class="pageName">${HEAD[tab][1]} ${HEAD[tab][0]}</b>`;
+      ? `<div class="logoWrap"><i class="logoMochi" id="logoMochi"></i><div><b class="logo">Mochi</b><em class="logoSub">Guardians</em></div></div><small class="streak">${s.streak.count > 1 ? `${s.streak.count}-day streak` : 'Defend the Snack Jars'}</small>`
+      : `<button class="backBtn" data-tab="home" aria-label="Back">${IC.back}</button><b class="pageName">${HEAD[tab][1]} ${HEAD[tab][0]}</b>`;
     $('menu').dataset.tab = tab;
     body.innerHTML = tab === 'home' ? home() : tab === 'mochi' ? mochi() : tab === 'upgrades' ? upgrades() : tab === 'chart' ? chart() : tab === 'stages' ? stages() : tab === 'shop' ? shop() : rewards();
     body.dataset.tab = tab;
@@ -412,7 +414,7 @@ export function createMenu(d: MenuDeps) {
     const count = sheetMode === 'challenge' ? 6 : RULES.wavesPerLevel;
     const waves = Array.from({ length: count }, (_, i) => wavePreview(sheetMode === 'challenge' ? challengeWave(i + 1) : isStage() ? stageWave(sheetStage, i + 1) : soloWave(i + 1), i + 1, lanes));
     $('sheetBox').innerHTML = `
-      <div class="row between"><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3><button class="iconbtn" data-close aria-label="Close">${IC.back}</button></div>
+      <div class="row sheetHead"><button class="backBtn" data-close aria-label="Back">${IC.back}</button><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3></div>
       ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
       ${isStage() ? `<div class="stageLine"><canvas class="mini" data-mini="${sheetMap}" style="width:54px;height:78px"></canvas><div><b>${MAPS[sheetMap].name} maze</b><small class="muted">World ${stageInfo(sheetStage).world + 1} · boss on wave 10: ${ENEMIES[stageInfo(sheetStage).theme.boss].name}</small>${stageStars(s, sheetStage, sheetTier) !== undefined ? `<small class="goldText">Best: ${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</small>` : ''}</div></div>${tierSeg('data-stier', sheetTier)}` : `<small class="muted">Pick a map</small>
       <div class="maps">${(sheetCoop ? COOP_MAPS : CHALLENGE_MAPS).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : sheetMode === 'challenge' ? `${doubleCover(loadMap(MAPS[k]), 2).length} two-pass spots` : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
@@ -425,8 +427,8 @@ export function createMenu(d: MenuDeps) {
       ${sheetMode === 'challenge' ? ranking() : ''}
       ${sheetCoop ? `<p class="earnLine">${IC.candy} Co-op runs earn Star Candy and fragments just like playing alone${sheetMode === 'challenge' ? ', and go on the ranking' : ''}.</p>` : ''}
       <div class="heroLine"><b>Hero · ${HEROES.momo.name}</b><small class="muted">Shoots across the whole map. ${HEROES.momo.ability.name}: ${HEROES.momo.ability.desc}.</small></div>
-      ${sheetMode === 'challenge' ? '<small class="muted">First waves</small>' : waveSummary(waves)}
-      ${sheetMode === 'challenge' ? `<div class="waveList">${waveRows(waves)}</div>` : `<details class="allWaves"><summary>See all 10 waves</summary><div class="waveList">${waveRows(waves)}</div></details>`}
+      ${sheetMode === 'challenge' ? '' : waveSummary(waves)}
+      ${sheetMode === 'challenge' ? '' : `<details class="allWaves"><summary>See all 10 waves</summary><div class="waveList">${waveRows(waves)}</div></details>`}
       <button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>
       ${tickEnergy(s, d.now()) < META.energy.cost ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}
       ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the ${MAPS[sheetMap].coop?.split === 'rows' ? 'top' : 'left'} lane, <span class="pp p2">P2</span> the ${MAPS[sheetMap].coop?.split === 'rows' ? 'bottom' : 'right'}. You build on your own side with your own Sugar and earn from your own lane. ${MAPS[sheetMap].coop?.split === 'rows' ? 'The lanes merge into one straight lane across the middle. It is the border: you cannot build on the other side of it.' : 'The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.'}</p>` : ''}`;
@@ -447,7 +449,17 @@ export function createMenu(d: MenuDeps) {
   $('energyBtn').addEventListener('click', () => { tab = 'shop'; render(); });
   $('energyIc').innerHTML = IC.bolt;
   setInterval(() => { if ($('menu').classList.contains('show') || $('menu').offsetParent) paintEnergy(); }, 15000);
-  $('brand').addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button[data-tab]')) { tab = 'home'; render(); } });
+  $('brand').addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.closest('button[data-tab]')) { tab = 'home'; render(); return; }
+    const logo = t.closest('.logoWrap')?.querySelector<HTMLElement>('.logoMochi');
+    if (!logo) return;
+    // Tap the logo mochi: it jumps and laughs, and the whole team jumps with it.
+    logo.classList.remove('laugh'); void logo.offsetWidth; logo.classList.add('laugh');
+    hopAt = clock; bubbleUntil = clock + 1.4;
+    const bub = document.getElementById('bubble');
+    if (bub) { bub.textContent = LAUGHS[Math.floor(Math.random() * LAUGHS.length)]; bub.style.left = '8%'; bub.classList.add('on'); }
+  });
   $('tabBody').addEventListener('click', (ev) => {
     const nav = (ev.target as HTMLElement).closest<HTMLElement>('button[data-tab]');
     if (nav) { tab = nav.dataset.tab as Tab; $('tabBody').scrollTop = 0; render(); return; }

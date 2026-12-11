@@ -182,6 +182,9 @@ describe('energy', () => {
     const s = newMeta();
     expect(s.energy).toBe(E.start);
     expect(tickEnergy(s, t0 + 999 * MIN)).toBe(E.start); // above the cap nothing regenerates
+    s.energy = E.max + 1; // 31 stays 31: no refill above the limit, and nothing is taken away
+    expect(tickEnergy(s, t0 + 5000 * MIN)).toBe(E.max + 1);
+    s.energy = E.start;
     s.energy = 7; s.energyAt = t0;
     expect(spendEnergy(s, t0)).toBe(true);
     expect(s.energy).toBe(2);
@@ -200,12 +203,12 @@ describe('energy', () => {
 });
 
 describe('energy for tokens', () => {
-  it('2 tokens buy 10 energy, even above the limit; not without tokens', async () => {
+  it('tokens buy 10 energy, even above the limit; not without tokens', async () => {
     const { buyEnergy, newMeta } = await import('../src/meta/meta');
     const { META } = await import('../src/data/meta');
     const s = newMeta();
     expect(buyEnergy(s, T0)).toBe(false);
-    s.special = 3;
+    s.special = META.energy.tokenCost + 1;
     expect(buyEnergy(s, T0)).toBe(true);
     expect([s.special, s.energy]).toEqual([1, META.energy.start + META.energy.tokenGain]);
     expect(buyEnergy(s, T0)).toBe(false);

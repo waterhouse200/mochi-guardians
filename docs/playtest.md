@@ -463,3 +463,16 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 - Header pill reads "60/30"; tapping it opens the Shop, which has an Energy section with a bar, the rules and the time to the next point.
 - 10 energy for 2 Special Tokens (`META.energy.tokenCost/tokenGain`, first-pass price, my number). Goes above the limit.
 - "Watch a video: +10 energy" is listed but disabled ("Coming soon"): there is no ad provider yet. Token packs are also still "Coming soon", so tokens cannot be bought yet either.
+
+## 2026-12-11 — Shorter Challenge sheet, one back button, top bar fit, energy colours, tokens ×10
+
+**Why:** owner review on the iOS Simulator: the Challenge sheet was so long the Start button sat at the bottom edge; the back control was on the right in sheets and a squeezed "Home" button on pages; the energy pill overlapped the logo and page names; and the owner wants bigger token numbers ("people like large numbers").
+
+- **Challenge sheet:** the "First waves" list is gone (the NEXT strip in the run shows each wave anyway). Stage sheets keep their wave summary.
+- **Back:** one white arrow button, top left, on pages, sheets and in a run. No "Home" label.
+- **Top bar:** nothing overlaps at 375–402 pt. On phones the gift button is hidden (Rewards is on Home), the token pill shows only on Home, Shop and Mochi, "Your Mochi" is titled "Mochi", and Star Candy shortens to "12.3k" from 10,000.
+- **Home mochi:** each walks its own strip of ground on one of three rows, so they no longer stand on top of each other.
+- **Energy number:** red under 5, green above 30. Above 30 it neither refills nor drains (test: 31 stays 31).
+- **Logo mochi:** tap it and it jumps and laughs, and the whole team jumps.
+- **Special Tokens ×10 (owner direction):** packs 100 / 300 / 800; every price ×10 (Daily Surprise 30, team fragments 80, one mochi's fragments 30, 10 energy for 20, a level = Star Candy ÷ 2.5).
+- **Graded prices (my numbers, first pass):** special mochi Saku 400, Kina 600 (area stun and push-back is the stronger kit); looks Sakura 100, Stargazer 150, Snow Day 200.

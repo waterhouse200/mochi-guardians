@@ -15,23 +15,23 @@ export const META = {
    * Energy. Every game (stage, Challenge or co-op) costs `cost`, win or lose. One comes back every `regenMin` minutes
    * while below `max`. Gifts and the video bonus (`video`) can push it above `max`. A new player starts with `start`.
    */
-  energy: { max: 30, regenMin: 15, cost: 5, start: 60, video: 10, /** Special Tokens for `tokenGain` energy. First-pass price. */ tokenCost: 2, tokenGain: 10 },
+  energy: { max: 30, regenMin: 15, cost: 5, start: 60, video: 10, /** Special Tokens for `tokenGain` energy. First-pass price. */ tokenCost: 20, tokenGain: 10 },
   special: {
-    packs: [{ id: 'handful', tokens: 10 }, { id: 'pouch', tokens: 30 }, { id: 'jar', tokens: 80 }],
+    packs: [{ id: 'handful', tokens: 100 }, { id: 'pouch', tokens: 300 }, { id: 'jar', tokens: 800 }],
     /** Open one extra Daily Surprise right now (the daily timer is untouched). */
-    chestCost: 3,
+    chestCost: 30,
     /** Fragments for every guardian on the team. */
-    fragCost: 8,
+    fragCost: 80,
     fragEach: 3,
     /** Fragments for one chosen mochi. */
     /** Special looks: bought per mochi, with tokens only. Drawing only, no power. `id` continues after the five evolution looks. */
-    looks: [{ id: 5, name: 'Sakura', cost: 12 }, { id: 6, name: 'Stargazer', cost: 12 }, { id: 7, name: 'Snow Day', cost: 12 }],
-    fragOneCost: 3,
+    looks: [{ id: 5, name: 'Sakura', cost: 100 }, { id: 6, name: 'Stargazer', cost: 150 }, { id: 7, name: 'Snow Day', cost: 200 }],
+    fragOneCost: 30,
     fragOne: 5,
     /** A level can be paid in tokens instead: its Star Candy cost ÷ this, rounded up. Same 10-level cap. */
-    candyPerToken: 25,
+    candyPerToken: 2.5,
     /** Price of each special mochi. */
-    mochi: { saku: 40, kina: 40 } as Record<string, number>,
+    mochi: { saku: 400, kina: 600 } as Record<string, number>,
   },
   /**
    * Treasure box for clearing a stage. First clear on a difficulty: the full box. Fragments all go to one guardian

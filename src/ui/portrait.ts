@@ -124,10 +124,14 @@ export function paintVillage(cv: HTMLCanvasElement, clock: number, ids: TowerId[
   const bottom = scene ? Math.min(h, scene.bottom) : h;
   const hz = scene ? bottom - Math.max(130, h * 0.2) : 0, feet0 = scene ? hz + 46 : h * 0.7, feet1 = bottom - 12, side = scene ? 64 : 0;
   if (scene) drawLand(ctx, w, h, hz, clock, scene.theme);
+  const n = Math.max(1, ids.length), ROWS3 = [0.05, 0.55, 1], span = Math.max(1, w - side * 2);
+  // Same-row neighbours are three strips apart: roam only as far as keeps a gap between them.
+  const roam = Math.max(0, Math.min(0.5 / n, ((3 / n) * span - base * 1.1) / 2 / span - 0.01));
   const crew = ids.map((id, i) => {
-    const pace = 0.16 + 0.07 * ((i * 5) % 4), phase = i * 1.9 + 0.6, depth = ((i * 0.41) % 1);
+    // Each mochi keeps to its own strip of ground, on one of three rows, so no two ever stand on top of each other.
+    const pace = 0.16 + 0.07 * ((i * 5) % 4), phase = i * 1.9 + 0.6, depth = ROWS3[i % 3];
     const swing = clock * pace + phase, vx = Math.cos(swing);
-    return { id, i, depth, x: 0.5 + 0.4 * Math.sin(swing) * (0.75 + 0.25 * Math.sin(i * 2.3)), vx, moving: Math.abs(vx) > 0.3 };
+    return { id, i, depth, x: (i + 0.5) / n + roam * Math.sin(swing), vx, moving: Math.abs(vx) > 0.3 };
   }).sort((a, b) => a.depth - b.depth);
   for (const m of crew) {
     const b = TOWERS[m.id], cell = base * (0.78 + 0.3 * m.depth);
@@ -136,7 +140,7 @@ export function paintVillage(cv: HTMLCanvasElement, clock: number, ids: TowerId[
     const idle = (clock * 0.5 + m.i * 0.37) % 3;
     const jump = m.moving ? Math.abs(Math.sin(clock * 7 + m.i)) * 0.07 : idle < 0.4 ? Math.sin((idle / 0.4) * Math.PI) * 0.3 : 0;
     // Feet stay on the ground band: further back is higher up and smaller.
-    const px = side + m.x * (w - side * 2 - cell), py = feet0 + m.depth * (feet1 - feet0) - cell;
+    const px = side + Math.max(0, Math.min(span - cell, m.x * span - cell / 2)), py = feet0 + m.depth * (feet1 - feet0) - cell;
     ctx.save();
     ctx.translate(px + cell / 2, py);
     if (m.vx < 0) ctx.scale(-1, 1);

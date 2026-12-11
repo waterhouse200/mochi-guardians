@@ -60,7 +60,7 @@ describe('what Special Tokens buy', () => {
     expect(buyMochi(s, id)).toBe(false);
     grantPack(s, 'jar');
     expect(buyMochi(s, id)).toBe(true);
-    expect(s.special).toBe(80 - META.special.mochi[id]);
+    expect(s.special).toBe(800 - META.special.mochi[id]);
     expect(buyMochi(s, id)).toBe(false);
     expect(toggleLoadout(s, id)).toBe(true);
   });
@@ -71,7 +71,7 @@ describe('what Special Tokens buy', () => {
     expect(specialRank(s, 'pip')).toBe(true);
     expect(s.ranks.pip).toBe(1);
     expect(s.ranks.ichi).toBe(0);
-    expect(s.special).toBe(80 - Math.ceil(30 / META.special.candyPerToken));
+    expect(s.special).toBe(800 - Math.ceil(30 / META.special.candyPerToken));
     s.ranks.pip = META.rank.max;
     expect(specialRank(s, 'pip')).toBe(false);
   });
