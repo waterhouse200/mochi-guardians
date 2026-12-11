@@ -592,3 +592,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Firebase 12 → 13: `npm audit` had 4 high findings, all in Firebase's Node-only gRPC code. 0 findings now; rules and cloud tests pass on the emulator with the new SDK.
 - Audit: 166 tests pass (6 need the Firebase emulator), types clean, Capacitor doctor clean, no secrets or private contact details in the repository, no "Claude"/"Anthropic" text in any shipped file. Capacitor 9.1 → 9.2 is available, not taken.
 - The first release build crashed on launch: code shrinking removed WorkManager's database classes that Google's ads SDK needs. Added keep rules; release build opens fine on the Android emulator (5.2 MB).
+
+## 2026-12-12 — Android check (partly blocked)
+- A long press on Android selected text and opened the Copy/Share bar over the tour. Text selection is now off outside typing fields.
+- Emulator notes: freezes with default graphics once the game opens; start it with `-gpu swiftshader_indirect`. The consent flow was not reached on Android: the Mac was overloaded and two sessions were sharing one emulator.
