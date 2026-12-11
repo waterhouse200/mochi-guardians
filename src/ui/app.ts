@@ -174,7 +174,7 @@ export function startApp(): Game {
         // Room for three paths: the stat line gives way to the choices.
         body = body.replace('<div class="row">', '<div class="row split">').replace(/<div class="chips">.*<\/small><\/div>$/, '<small>Pick a speciality</small></div>');
         body += b.branches.map((B, i) =>
-          `<button class="btn2" data-a="branch" data-b="${'abc'[i]}" ${P_} data-cost="${cost}" style="min-width:0;flex:1"><b style="font-size:12px">${B.name}</b><small class="muted">${B.desc}</small><small>${IC.sugar}${cost}</small></button>`).join('');
+          `<button class="btn2" data-a="branch" data-b="${'abc'[i]}" ${P_} data-cost="${cost}" style="min-width:0;flex:1"><b style="font-size:12px">${B.name}</b><small class="price">${IC.sugar}${cost}</small><small class="muted">${B.desc}</small></button>`).join('');
       } else body += `<button class="btn2" disabled>MAX</button>`;
       body += `<button class="btn2" data-a="sell">Sell<small>${IC.sugar}${t.spent}</small></button></div>`;
     } else if (s && s.clear) {

@@ -106,7 +106,7 @@ export const TOWERS: Record<TowerId, Tower> = {
     cost: 50, dmg: 8, rate: 2.5, range: 2.6, proj: 11, color: '#f3eee4',
     desc: 'Fast, hits ground and air. Splits three ways at level 3.',
     branches: [
-      { name: 'Longshot', desc: 'range 6, almost half the map. +60% dmg, half speed, crits', mod: { rangeAdd: 3.2, dmgMul: 1.6, rateMul: 0.5, crit: 0.2 } },
+      { name: 'Longshot', desc: 'range 6. +60% dmg, half speed, crits', mod: { rangeAdd: 3.2, dmgMul: 1.6, rateMul: 0.5, crit: 0.2 } },
       { name: 'Sky Watch', desc: 'Air only. Double dmg, hits 3 fliers', mod: { tg: 'air', dmgMul: 2, multi: 3 } },
       { name: 'Banner', desc: 'allies within 1.5 tiles: +15% dmg and speed', mod: { aura: [0.15, 0.15], auraRad: 1.5 } },
     ],
