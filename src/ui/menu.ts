@@ -406,10 +406,10 @@ export function createMenu(d: MenuDeps) {
   function waveSummary(waves: WavePreview[]): string {
     // One row per element, with its Land and Air counts side by side, so an element is never listed twice.
     const tot = new Map<Element, { el: Element; land: number; air: number }>();
-    let boss = ''; const bonus: string[] = [];
+    let boss = '';
     for (const w of waves) for (const e of w.entries) {
       if (e.boss) { boss = `${ENEMIES[e.id].name} <i style="color:${EL_COLOR[e.el]}">${GLYPH[e.el]}</i> on wave ${w.n}`; continue; }
-      if (e.cute) { const b = ENEMIES[e.id]; bonus.push(b.rw ? `${b.name} runs through on wave ${w.n}. Catch it for +${b.rw} Sugar. It takes no jar if it gets away.` : `${b.name} wanders through on wave ${w.n}. Do not hurt it: let it reach the jars for +${b.homeGold ?? 0} Sugar. Tap it to shield it.`); continue; }
+      if (e.cute) continue; // bonus visitors explain themselves in play; the sheet stays short
       const t = tot.get(e.el) ?? { el: e.el, land: 0, air: 0 };
       if (e.air) t.air += e.count; else t.land += e.count;
       tot.set(e.el, t);
@@ -420,7 +420,6 @@ export function createMenu(d: MenuDeps) {
         <span class="sumN">${x.land ? `<em class="land">${IC.land}Land</em><small>×${x.land}</small>` : ''}</span>
         <span class="sumN">${x.air ? `<em class="air">${IC.air}Air</em><small>×${x.air}</small>` : ''}</span></div>`).join('')}</div>
       ${boss ? `<small><span class="tag red">Boss</span> ${boss}</small>` : ''}
-      ${bonus.map((t) => `<small><span class="tag pink">Bonus</span> ${t}</small>`).join('')}
       </div>`;
   }
 

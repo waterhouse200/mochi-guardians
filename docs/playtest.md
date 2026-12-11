@@ -531,3 +531,4 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 
 - **What is coming:** one row per element with its Land and Air counts in fixed columns (was one chip per element-and-Land/Air pair). It still states only elements and Land/Air.
 - **Helper price (`META.energy.helpCost`):** asking for a helper on your own stage costs 10 energy; the helper pays the normal 5. Charged when the run starts, not while waiting.
+- **Bonus lines removed (owner: "too complex … they will figure out eventually"):** the stage sheet no longer explains the Sugar Bunny / Honey Bee and Lost Puff. "What is coming" is now the element rows and the boss only.
