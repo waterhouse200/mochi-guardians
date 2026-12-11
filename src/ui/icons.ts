@@ -20,6 +20,8 @@ export const IC = {
   check: svg(`<path d="M5 12.500 10 17.500 19.500 7" ${line}/>`),
   lock: svg(`<rect x="5.500" y="11" width="13" height="9.500" rx="2" ${line}/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3" ${line}/>`),
   forge: svg('<path d="M4 9h11l5-2v3l-5 1.500v1.500h-3v3h3v3H6v-3h3v-3H4z" fill="#ffd27a" stroke="#8a6a1a" stroke-width="1" stroke-linejoin="round"/>'),
+  /** Play a video. */
+  play: svg('<path d="M8 5v14l11-7z" fill="currentColor"/>'),
   bolt: svg('<path d="M13 2 4.500 13.500H11L10 22l8.500-11.500H12z" fill="#ffd27a" stroke="#c9962e" stroke-width="1" stroke-linejoin="round"/>'),
   air: svg(`<path d="M3 9h10.500a2.500 2.500 0 1 0-2.500-2.500M3 14h15a2.500 2.500 0 1 1-2.500 2.500M3 11.500h6" ${line}/>`),
   land: svg(`<path d="M3 18.500h18M5.500 18.500 10 9l3.500 6 2-3 3 6.500" ${line}/>`),

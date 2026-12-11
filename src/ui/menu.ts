@@ -1,4 +1,6 @@
 // Menu: Mochi · Upgrades · Home · Chart · Rewards, plus the pre-run sheet and the reward pop-up.
+import { adsAvailable, playRewarded } from '../net/ads';
+import { firebaseReady } from '../data/cloud';
 import type { Rng } from '../core/rng';
 import { EL_COLOR, GLYPH, TIER_RESIST } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
@@ -16,7 +18,7 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, totalStars,
+  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, adsLeft, useAd, addEnergy, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, totalStars,
 } from '../meta/meta';
 import { IC } from './icons';
 import { NET, rankOf } from '../data/net';
@@ -33,6 +35,11 @@ export interface MenuDeps {
   onPlay: (mode: Mode, map: MapId, coop: boolean, stage: number, tier: Tier) => void;
   /** Two players were paired online: start that run. */
   onOnline: (start: StartInfo) => void;
+  /** Show the first-launch tour again. */
+  onTour: () => void;
+  /** Sign in with Game Center; true when it worked. */
+  onGameCenter: () => Promise<boolean>;
+  canGameCenter: boolean;
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -172,7 +179,8 @@ export function createMenu(d: MenuDeps) {
         <div class="eBar ${s.energy < E.cost ? 'low' : s.energy > E.max ? 'over' : ''}"><i style="width:${Math.min(100, Math.round((s.energy / E.max) * 100))}%"></i><b>${IC.bolt} ${s.energy} / ${E.max}</b></div>
         <small class="muted">Every game costs ${E.cost} energy, win or lose. +1 every ${E.regenMin} minutes up to ${E.max}. Bought and bonus energy can go above ${E.max}.</small>
         ${row(`${E.tokenGain} energy`, 'Added right away, even above the limit.', 'spEnergy', E.tokenCost, s.special >= E.tokenCost)}
-        <div class="quest"><div class="grow"><span>Watch a video: +${E.video} energy</span><small class="muted">Opens with the app store version of the game.</small></div><button class="chunky" disabled>Coming soon</button></div>
+        <div class="quest"><div class="grow"><span>Watch a video: +${E.video} energy</span><small class="muted">${adsAvailable() ? `${adsLeft(s, 'energy', d.now())} left today` : 'In the phone app only.'}</small></div>
+          <button class="chunky ${adsAvailable() && adsLeft(s, 'energy', d.now()) ? 'primary' : ''}" data-act="adEnergy" ${adsAvailable() && adsLeft(s, 'energy', d.now()) ? '' : 'disabled'}>${IC.play} Watch</button></div>
       </div>
       <div class="row between secHead"><b>Token packs</b></div>
       <div class="packs">${S.packs.map((p) => `<div class="pack">${IC.gem}<b>${p.tokens}</b><small>tokens</small><button class="chunky" disabled>Coming soon</button></div>`).join('')}</div>
@@ -184,6 +192,13 @@ export function createMenu(d: MenuDeps) {
       <div class="panelCard">
         ${row('Team fragments', `${S.fragEach} fragments for each of the ${s.loadout.length} guardians on your team.`, 'spFrags', S.fragCost, s.special >= S.fragCost && s.loadout.length > 0)}
         ${row('Extra Daily Surprise', `${c0}–${c1} Star Candy and ${f0}–${f1} fragments, right now. Your free daily one is not used up.`, 'spChest', S.chestCost, s.special >= S.chestCost)}
+      </div>
+      <div class="row between secHead"><b>Account</b><small class="muted">${firebaseReady ? 'cloud save on' : 'saved on this phone'}</small></div>
+      <div class="panelCard">
+        <div class="quest"><div class="grow"><span>${s.account?.kind === 'gamecenter' ? `Game Center: ${esc(s.account.gcName ?? '')}` : 'Playing as a guest'}</span>
+          <small class="muted">${s.account?.kind === 'gamecenter' ? 'Signed in.' : d.canGameCenter ? 'Sign in to keep your name across phones.' : 'Progress stays on this phone.'}</small></div>
+          ${s.account?.kind !== 'gamecenter' && d.canGameCenter ? '<button class="chunky" data-act="gc">Game Center</button>' : ''}</div>
+        <div class="quest"><div class="grow"><span>How to play</span><small class="muted">The tour from your first launch.</small></div><button class="chunky" data-act="tour">Show again</button></div>
       </div>
       <p class="foot">Buying opens with the app store version of the game. Tokens can also pay for a mochi's next level, its fragments, and special looks (Sakura, Stargazer, Snow Day): pick the mochi on the Mochi page. Tokens save time; power is still capped at 5★ and level 10 for everyone.</p>`;
   }
@@ -553,6 +568,15 @@ export function createMenu(d: MenuDeps) {
     else if (act === 'spRank') { const id = b.dataset.id as TowerId; if (specialRank(s, id)) { d.save(); render(); flash(`${TOWERS[id].name} is level ${s.ranks[id]}!`); } }
     else if (act === 'goChar') { selChar = b.dataset.id as TowerId; tab = 'mochi'; $('tabBody').scrollTop = 0; render(); }
     else if (act === 'spMochi') { const id = b.dataset.id as TowerId; if (buyMochi(s, id)) { d.save(); selChar = id; render(); flash(`${TOWERS[id].name} joined! Add them to your team.`); } }
+    else if (act === 'adEnergy') {
+      b.disabled = true; b.textContent = 'Loading…';
+      playRewarded().then((ok) => {
+        if (ok && useAd(s, 'energy', d.now())) { addEnergy(s, META.energy.video, d.now()); d.save(); flash(`+${META.energy.video} energy`); }
+        render();
+      }).catch((e) => { flash(String(e?.message ?? e)); render(); });
+    }
+    else if (act === 'gc') { b.disabled = true; d.onGameCenter().then(() => render()); }
+    else if (act === 'tour') d.onTour();
     else if (act === 'spEnergy') { if (buyEnergy(s, now)) { d.save(); render(); flash(`+${META.energy.tokenGain} energy`); } }
     else if (act === 'spChest') got('Extra Daily Surprise!', specialChest(s, d.rng));
     else if (act === 'skin') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (setSkin(s, id, +b.dataset.look!)) { d.save(); render(); $('tabBody').scrollTop = y; } }

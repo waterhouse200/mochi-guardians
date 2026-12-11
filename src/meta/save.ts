@@ -41,6 +41,12 @@ export function loadMeta(store: Store): MetaState {
       energy: typeof data.energy === 'number' && data.energy >= 0 ? Math.floor(data.energy) : META.energy.start,
       energyAt: typeof data.energyAt === 'number' && data.energyAt > 0 ? data.energyAt : 0,
       name: typeof data.name === 'string' ? data.name.slice(0, 16) : '',
+      account: data.account && (data.account.kind === 'guest' || data.account.kind === 'gamecenter')
+        ? { kind: data.account.kind, ...(typeof data.account.gcName === 'string' ? { gcName: data.account.gcName.slice(0, 40) } : {}), ...(typeof data.account.gcId === 'string' ? { gcId: data.account.gcId.slice(0, 80) } : {}) }
+        : null,
+      // Saves from before the tour existed see it once too.
+      tourDone: data.tourDone === true,
+      ads: data.ads && typeof data.ads.day === 'string' ? { day: data.ads.day, energy: Number(data.ads.energy) || 0, double: Number(data.ads.double) || 0 } : { day: '', energy: 0, double: 0 },
     };
     // Looks: older saves wear the newest evolution they have; never one that is not unlocked.
     for (const k of Object.keys(base.stars) as (keyof typeof base.stars)[]) { const v = data.skins?.[k]; const own = Array.isArray(data.looksOwned?.[k]) ? data.looksOwned![k]!.filter((n) => META.special.looks.some((l) => l.id === n)) : []; if (own.length) out.looksOwned[k] = own; out.skins[k] = typeof v === 'number' && Number.isInteger(v) && v >= 0 && (v <= out.stars[k] || own.includes(v)) ? v : out.stars[k]; }
@@ -53,9 +59,14 @@ export function loadMeta(store: Store): MetaState {
   }
 }
 
+/** The save as text, exactly as kept on the phone (and copied to the cloud). */
+export function saveText(s: MetaState): string {
+  return JSON.stringify(s);
+}
+
 export function saveMeta(store: Store, s: MetaState): void {
   try {
-    store.setItem(KEY, JSON.stringify(s));
+    store.setItem(KEY, saveText(s));
   } catch {
     // Storage full or blocked: the game still runs, progress just is not kept.
   }

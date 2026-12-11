@@ -1,6 +1,7 @@
 // Out-of-level progression. Pure logic: every function takes the state (and time / rng) and mutates it.
 import type { Rng } from '../core/rng';
 import type { MapId } from '../data/maps';
+import { ADS } from '../data/cloud';
 import { META } from '../data/meta';
 import { RULES } from '../data/rules';
 import { ALL_MOCHI, DEFAULT_LOADOUT, LOADOUT, SPECIAL, TOWERS, type TowerId } from '../data/towers';
@@ -87,6 +88,12 @@ export interface MetaState {
   energyAt: number;
   /** Name shown to other players online. Made up on first use; never the player's real name. */
   name: string;
+  /** How the player signed in on the welcome screen; null until they choose. */
+  account: Account | null;
+  /** The first-launch tour has been shown (finished or skipped). */
+  tourDone: boolean;
+  /** Rewarded videos watched today, per placement. */
+  ads: { day: string; energy: number; double: number };
 }
 
 const perChar = (v: number) => Object.fromEntries(ALL_MOCHI.map((k) => [k, v])) as Record<TowerId, number>;
@@ -96,7 +103,7 @@ export function newMeta(): MetaState {
     v: 1, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), skins: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
-    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], teams: [], team: 0, last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy',
+    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], teams: [], team: 0, last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy', account: null, tourDone: false, ads: { day: '', energy: 0, double: 0 },
   };
   initTeams(s);
   return s;
@@ -138,6 +145,30 @@ export function owns(s: MetaState, id: TowerId): boolean {
 /** Everyone the player can field, in cast order. */
 export function roster(s: MetaState): TowerId[] {
   return ALL_MOCHI.filter((k) => owns(s, k));
+}
+
+export interface Account {
+  kind: 'guest' | 'gamecenter';
+  /** Game Center display name and player id, when signed in that way. */
+  gcName?: string;
+  gcId?: string;
+}
+
+export type AdKind = 'energy' | 'double';
+
+/** Rewarded videos left today for a placement. */
+export function adsLeft(s: MetaState, kind: AdKind, now: number): number {
+  const today = dayKey(now), used = s.ads.day === today ? s.ads[kind] : 0;
+  return Math.max(0, (kind === 'energy' ? ADS.energyPerDay : ADS.doublePerDay) - used);
+}
+
+/** Count one finished video. Returns false when today's limit is already reached. */
+export function useAd(s: MetaState, kind: AdKind, now: number): boolean {
+  if (!adsLeft(s, kind, now)) return false;
+  const today = dayKey(now);
+  if (s.ads.day !== today) s.ads = { day: today, energy: 0, double: 0 };
+  s.ads[kind]++;
+  return true;
 }
 
 /** Switch to another saved line-up. */

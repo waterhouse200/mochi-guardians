@@ -14,8 +14,10 @@ import { draw, fitView, type View } from '../guardians/render';
 import { auraOf, branchOf, upCost, type Owner, targetsOf } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 import { TIER_NAME, type Tier } from '../data/rules';
-import { metaBonus, recordRun, spendEnergy, touchDay } from '../meta/meta';
-import { loadMeta, saveMeta } from '../meta/save';
+import { adsLeft, metaBonus, recordRun, spendEnergy, totalStars, touchDay, useAd } from '../meta/meta';
+import { loadMeta, saveMeta, saveText } from '../meta/save';
+import { CLOUD, firebaseReady } from '../data/cloud';
+import { newer, pullSave, pushSave } from '../net/cloud';
 import { IC, PERK_IC } from './icons';
 import type { Cmd } from '../net/commands';
 import { applyCmd } from '../net/commands';
@@ -23,6 +25,9 @@ import type { StartInfo } from '../net/lobby';
 import { Session } from '../net/session';
 import { paintPortraits, portraitHtml } from './portrait';
 import { createMenu, rewardHtml, waveChips } from './menu';
+import { adsAvailable, playRewarded } from '../net/ads';
+import { gameCenterAvailable, signInGameCenter } from '../net/account';
+import { runTour, showWelcome, type TourStep } from './tour';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -31,7 +36,30 @@ export function startApp(): Game {
   const cv = $<HTMLCanvasElement>('c');
   const ctx = cv.getContext('2d')!;
   const meta = loadMeta(localStorage);
-  const save = () => saveMeta(localStorage, meta);
+  // Cloud save (Firebase): the phone's copy is written first; the cloud copy follows a few seconds after the last change.
+  const SAVED_AT = 'mochi-guardians-saved-at';
+  const savedAt = () => { try { return Number(localStorage.getItem(SAVED_AT)) || 0; } catch { return 0; } };
+  let pushT = 0;
+  function pushNow() {
+    const a = meta.account;
+    pushSave({ save: saveText(meta), at: savedAt() }, { name: meta.name, stars: totalStars(meta), ...(a?.gcName ? { gcName: a.gcName } : {}), ...(a?.gcId ? { gcId: a.gcId } : {}) })
+      .catch((e) => console.warn('Cloud save failed', e));
+  }
+  const save = () => {
+    saveMeta(localStorage, meta);
+    try { localStorage.setItem(SAVED_AT, String(Date.now())); } catch { /* private mode */ }
+    if (firebaseReady) { clearTimeout(pushT); pushT = window.setTimeout(pushNow, CLOUD.pushDelayMs); }
+  };
+  /** On launch: if the cloud has a newer save (another phone, or a reinstall), use it. */
+  async function syncFromCloud() {
+    const c = newer(savedAt(), await pullSave().catch(() => null));
+    if (!c) { if (firebaseReady) pushNow(); return; }
+    Object.assign(meta, loadMeta({ getItem: () => c.save, setItem: () => {} }));
+    saveMeta(localStorage, meta);
+    try { localStorage.setItem(SAVED_AT, String(c.at)); } catch { /* private mode */ }
+    if (!playing) menu.show();
+    toast('Your save was loaded from the cloud.');
+  }
   touchDay(meta, Date.now()); save();
   const metaRng = makeRng(Date.now() >>> 0);
 
@@ -52,7 +80,44 @@ export function startApp(): Game {
   }
   function endNet() { const n = net; net = null; n?.close(); $('game').classList.remove('online'); }
 
-  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun, onOnline: startOnline });
+  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun, onOnline: startOnline, onTour: () => tour(), onGameCenter: () => gameCenter(), canGameCenter: gameCenterAvailable() });
+  if (firebaseReady) void syncFromCloud();
+
+  // ---------- first launch: welcome (guest or Game Center), then the tour ----------
+  async function gameCenter(): Promise<boolean> {
+    try {
+      const p = await signInGameCenter();
+      meta.account = { kind: 'gamecenter', gcName: p.name, gcId: p.id };
+      save(); toast(`Signed in as ${p.name}`);
+      return true;
+    } catch (e) {
+      toast(`Game Center: ${(e as Error)?.message ?? e}`, 6);
+      return false;
+    }
+  }
+  const TOUR: TourStep[] = [
+    { sel: '#energyBtn', text: `Energy. Each game costs ${META.energy.cost}. It refills by itself.` },
+    { sel: '[data-act="stage"]', text: 'Start here. Each stage is 10 waves.' },
+    { sel: '.railBtn[data-tab="mochi"]', text: 'Your mochi team. Save up to 3 teams.' },
+    { sel: '.railBtn[data-tab="upgrades"]', text: 'Spend Star Candy to make your mochi stronger.' },
+    { sel: '[data-act="play"][data-coop]', text: 'Play with a friend, on one phone or online.' },
+    { sel: '.railBtn.chest.ready', text: 'A free Daily Surprise. Tap to open it.', tap: true, optional: true },
+    { sel: '.railBtn[data-tab="rewards"]', text: 'Free gifts every day. Tap Rewards.', tap: true },
+    { sel: '.cal .day.today', text: "Tap to claim today's gift.", tap: true, optional: true },
+  ];
+  function tour() {
+    menu.show('home');
+    runTour(TOUR, () => { meta.tourDone = true; save(); window.setTimeout(() => menu.show('home'), 900); });
+  }
+  async function firstLaunch() {
+    if (!meta.account) {
+      const how = await showWelcome(gameCenterAvailable(), gameCenter);
+      if (how === 'guest') meta.account = { kind: 'guest' };
+      save();
+    }
+    if (!meta.tourDone) tour();
+  }
+  void firstLaunch();
 
   // The canvas fills the whole play area; the board is scaled to fit and centred inside it.
   function resize() {
@@ -334,6 +399,9 @@ export function startApp(): Game {
       $('endBody').innerHTML = `<p class="muted">${g.won ? `${g.map.def.name} · ${g.jars} of ${RULES.jars} jars left` : `${g.map.def.name} · fell on wave ${g.wave}. Check the strip: match the element and Air or Land.`}</p>`;
     }
     $('endLoot').innerHTML = (sum.box ? `<div class="boxOpen">${IC.chest}<b>Treasure box</b><small>First clear${g.tier === 'easy' ? '' : ' on ' + TIER_NAME[g.tier]}: ${g.stage % 10 === 0 ? 'boss box' : 'stage box'}</small></div>` : '') + rewardHtml(sum.reward);
+    const c = sum.reward.candy;
+    if (c > 0 && adsAvailable() && adsLeft(meta, 'double', Date.now()) > 0)
+      $('endLoot').insertAdjacentHTML('beforeend', `<button class="chunky wide adBtn" id="doubleBtn">${IC.play} Watch a video: +${c} more Star Candy</button>`);
     paintPortraits($('endLoot'), 0);
     $('perk').classList.remove('show'); $('banner').classList.remove('on'); $('toast').classList.remove('on');
     $('againBtn').hidden = $('game').classList.contains('online'); // an online run needs a new room
@@ -405,6 +473,17 @@ export function startApp(): Game {
   $('closeHelp').addEventListener('click', () => $('help').classList.remove('show'));
   $('preview').addEventListener('click', () => $('pvDetail').classList.toggle('on'));
   $('collectBtn').addEventListener('click', () => toMenu('home'));
+  // Result screen: a rewarded video adds the run's Star Candy once more.
+  $('endLoot').addEventListener('click', async (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('#doubleBtn');
+    if (!b || b.disabled) return;
+    const extra = Number(b.textContent?.match(/\+(\d+)/)?.[1]) || 0;
+    b.disabled = true; b.textContent = 'Loading video…';
+    const ok = await playRewarded().catch((e) => { toast(String(e?.message ?? e)); return false; });
+    if (ok && useAd(meta, 'double', Date.now())) { meta.candy += extra; save(); b.outerHTML = `<p class="goldText">+${extra} Star Candy added</p>`; }
+    else { b.disabled = false; b.innerHTML = `${IC.play} Watch a video: +${extra} more Star Candy`; }
+  });
+
   $('againBtn').addEventListener('click', () => {
     if (net || $('game').classList.contains('online')) { toMenu('home'); return; }
     // Playing again is a new game: it costs energy like any other.

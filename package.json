@@ -25,8 +25,10 @@
     "ws": "^8.23.2"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^9.0.0",
     "@capacitor/android": "^9.1.1",
     "@capacitor/core": "^9.1.1",
-    "@capacitor/ios": "^9.1.1"
+    "@capacitor/ios": "^9.1.1",
+    "firebase": "^12.19.0"
   }
 }

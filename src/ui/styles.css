@@ -778,3 +778,25 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 .center{text-align:center}
 
 #game.online #speedBtn,#game.online #waitBtn,#game.online #againBtn{display:none}
+
+/* ---------- first launch: welcome card and spotlight tour ---------- */
+#welcome{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(#4f86bd,#a5d2ea 55%,#558444 55%)}
+#welcome .wCard{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:22px 18px 16px;border-radius:24px;background:#fff8ea;color:#3a2a1c;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+#welcome .wFaces{display:flex;gap:4px;margin-top:-56px}
+#welcome h1{margin:4px 0 0;font-size:34px;line-height:1;color:#e8577e;font-weight:900}#welcome h1 span{display:block;font-size:15px;letter-spacing:.3em;color:#a8742e;margin-top:4px}
+#welcome p{margin:2px 0 6px;font-size:15px}
+#welcome button{width:100%}
+#welcome .gcBtn{background:#1b1a22;color:#fff;border-color:#1b1a22}
+#welcome small{font-size:12px;margin-top:4px}
+#tour{position:fixed;inset:0;z-index:9500;pointer-events:none}
+#tour .tBlock{position:absolute;inset:0;pointer-events:auto}
+#tour .tRing{position:fixed;border-radius:16px;box-shadow:0 0 0 200vmax rgba(12,10,22,.66);outline:3px solid #ffd27a;transition:all .25s ease;animation:tPulse 1.4s ease-in-out infinite}
+#tour.wait .tRing,#tour.wait .tTip{opacity:0}
+#tour .tTip{position:fixed;left:16px;right:16px;max-width:380px;margin:0 auto;pointer-events:auto;background:#fff8ea;color:#3a2a1c;border-radius:16px;padding:12px 14px 10px;box-shadow:0 8px 22px rgba(0,0,0,.3);transition:top .25s ease}
+#tour .tTip p{margin:0 0 8px;font-size:15px;font-weight:700;line-height:1.35}
+#tour .tBtns{display:flex;justify-content:space-between;align-items:center}
+#tour .tBtns .linkBtn{color:#8a7a68}
+#tour .tCount{display:block;text-align:center;color:#a89880;font-size:11px;margin-top:4px}
+@keyframes tPulse{0%,100%{outline-offset:0}50%{outline-offset:4px}}
+.adBtn{margin-top:10px}
+.adBtn .ic,.quest .chunky .ic{width:14px;height:14px;vertical-align:-2px}
