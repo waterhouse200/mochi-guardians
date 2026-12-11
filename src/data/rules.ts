@@ -41,6 +41,8 @@ export const RULES = {
   frostbiteMul: 1.25,
   burnDuration: 3,
   critMul: 2,
+  /** A critical hit's number: red, slams in at `slam` × a normal number and settles at `rest` × within `slamTime` s. */
+  critFloat: { color: '#ff2d2d', life: 1.1, slam: 10, rest: 3, slamTime: 0.16 },
   evasiveDodge: 0.2,
   bossStunMul: 0.5,
   tipRadius: 2,

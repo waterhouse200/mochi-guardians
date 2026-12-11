@@ -409,3 +409,13 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 - Hell: 88 and 88 of 100 (before: 88). 23 of the 24 losses are Canyon stages, from stage 34 on; the other is stage 88 (Honey Hook). Stars on Hell are mostly 1–2.
 
 **Changed:** nothing. The dearer last levels did not move the clear rates. Canyon on Hell is still the wall for a player who ignores elements; clearing a rock for 2,000 Sugar is now a way to add a pad there. Not hand-played.
+
+## 2026-12-11 — Critical hits read as critical; every shooter fires its own shot; Android project
+
+**Why:** owner direction: a critical hit should be a big red number that looks exciting, and the guardians' weapons should look different from each other. Shots were all plain coloured dots.
+
+- Critical hit number: red with a white edge, slams in at 10× a normal number and settles at 3× within 0.16 s (`RULES.critFloat`). Damage is unchanged (`critMul` 2).
+- Shots: Pip arrow, Ichi bomb with a lit fuse, Mimi water drop, Goma kite, Wabi spark, Macchi thorn, Kuri tumbling chestnut, Sobe fireball, Yomo leaf, Saku petal. Taro, Yuki and Kina pulse and fire nothing. Drawing only; no numbers changed.
+- Android project added with Capacitor (`android/`), next to the iOS one.
+
+**Not changed:** attack power. The owner asked for "a bit" of adjustment without saying which guardians or which way; waiting on that. Not hand-played.

@@ -56,7 +56,7 @@ export interface EnemyInst extends Enemy {
 export interface HeroInst { id: HeroId; x: number; y: number; cd: number; ability: number; squash: number }
 /** `t` is missing on the hero's shots. */
 export interface Proj { x: number; y: number; tgt: EnemyInst; sp: number; t?: TowerInst; done?: boolean }
-export interface Float { x: number; y: number; text?: string; color: string; t: number; life: number; big?: boolean; ring?: boolean; r?: number; box?: number }
+export interface Float { x: number; y: number; text?: string; color: string; t: number; life: number; big?: boolean; crit?: boolean; ring?: boolean; r?: number; box?: number }
 export interface Coin { x: number; y: number; vx: number; vy: number; t: number; life: number }
 export interface Smoke { x: number; y: number; t: number; life: number; r: number }
 export type Sel = { tower: TowerInst } | { x: number; y: number; clear?: boolean } | null;
@@ -446,8 +446,8 @@ export class Game {
 
   // ---------- simulation ----------
 
-  private addFloat(x: number, y: number, text: string, color: string, life: number, big?: boolean): void {
-    this.floats.push({ x, y, text, color, t: life, life, big });
+  private addFloat(x: number, y: number, text: string, color: string, life: number, big?: boolean, crit?: boolean): void {
+    this.floats.push({ x, y, text, color, t: life, life, big, crit });
   }
 
   private spawn(q: QueueItem): void {
@@ -812,8 +812,8 @@ export class Game {
     const base = elMult(el, e.el);
     this.addFloat(
       e.x + (this.rng.next() - 0.5) * 0.3, e.y - 0.4,
-      (isCrit ? '!' : '') + (base > 1 ? '▲' : base < 1 ? '▼' : '') + Math.round(d),
-      isCrit ? '#ffd27a' : base > 1 ? '#7fd68a' : base < 1 ? '#8d8a99' : '#f3eee4', 0.7, isCrit,
+      (base > 1 ? '▲' : base < 1 ? '▼' : '') + Math.round(d) + (isCrit ? '!' : ''),
+      isCrit ? RULES.critFloat.color : base > 1 ? '#7fd68a' : base < 1 ? '#8d8a99' : '#f3eee4', isCrit ? RULES.critFloat.life : 0.7, isCrit, isCrit,
     );
     if (e.hp <= 0) this.kill(e);
   }

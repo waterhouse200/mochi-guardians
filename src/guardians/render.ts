@@ -2,6 +2,7 @@ import { EL_COLOR } from '../data/elements';
 import { HEROES } from '../data/heroes';
 import { drawMochi } from '../core/drawMochi';
 import { COLS, ROWS } from '../data/maps';
+import { RULES } from '../data/rules';
 import { TOWERS } from '../data/towers';
 import type { EnemyInst, Game } from './game';
 import { auraOf, stats, type TowerInst } from './towers';
@@ -138,6 +139,74 @@ function enemy(ctx: Ctx, g: Game, e: EnemyInst, cell: number) {
   );
 }
 
+/** What each guardian fires. Anything not listed fires a plain ball in its own colour. */
+const SHOT: Record<string, 'arrow' | 'bomb' | 'drop' | 'kite' | 'thorn' | 'nut' | 'flame' | 'spark' | 'petal' | 'leaf'> = {
+  pip: 'arrow', ichi: 'bomb', mimi: 'drop', goma: 'kite', macchi: 'thorn', kuri: 'nut', sobe: 'flame', wabi: 'spark', saku: 'petal', yomo: 'leaf',
+};
+
+function shot(ctx: Ctx, p: Game['proj'][number], cell: number, clock: number) {
+  const col = p.t ? TOWERS[p.t.type].color : '#ffc4a3', kind = p.t ? SHOT[p.t.type] : undefined;
+  const u = cell * 0.1, ang = Math.atan2(p.tgt.y - p.y, p.tgt.x - p.x);
+  ctx.save(); ctx.translate(p.x * cell, p.y * cell);
+  ctx.fillStyle = col; ctx.strokeStyle = '#2a2430'; ctx.lineWidth = 1; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const path = (pts: number[][]) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * u, y * u) : ctx.moveTo(x * u, y * u))); ctx.closePath(); ctx.fill(); ctx.stroke(); };
+  switch (kind) {
+    case 'arrow': // shaft, head and feathers
+      ctx.rotate(ang);
+      ctx.strokeStyle = '#6b4b2a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-2.6 * u, 0); ctx.lineTo(1.4 * u, 0); ctx.stroke();
+      ctx.strokeStyle = '#2a2430'; ctx.lineWidth = 1; ctx.fillStyle = '#e9e6ef'; path([[2.8, 0], [1.2, -0.9], [1.2, 0.9]]);
+      ctx.fillStyle = col; path([[-2.6, 0], [-3.4, -0.9], [-2.2, 0]]); path([[-2.6, 0], [-3.4, 0.9], [-2.2, 0]]);
+      break;
+    case 'bomb': // round bomb with a lit fuse
+      ctx.fillStyle = '#3a3440'; ctx.beginPath(); ctx.arc(0, 0, 1.5 * u, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(-0.5 * u, -0.5 * u, 0.45 * u, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#6b4b2a'; ctx.beginPath(); ctx.moveTo(0.8 * u, -1.2 * u); ctx.lineTo(1.5 * u, -2 * u); ctx.stroke();
+      ctx.fillStyle = Math.sin(clock * 30) > 0 ? '#ffd27a' : '#ff8a3d'; ctx.beginPath(); ctx.arc(1.6 * u, -2.2 * u, 0.5 * u, 0, TAU); ctx.fill();
+      break;
+    case 'drop': // water drop, point trailing
+      ctx.rotate(ang);
+      ctx.beginPath(); ctx.moveTo(-2.4 * u, 0); ctx.quadraticCurveTo(0, -1.5 * u, 1.2 * u, 0); ctx.quadraticCurveTo(0, 1.5 * u, -2.4 * u, 0); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(0.3 * u, -0.3 * u, 0.3 * u, 0, TAU); ctx.fill();
+      break;
+    case 'kite': // diamond kite with a tail
+      ctx.rotate(ang);
+      path([[2.2, 0], [0, -1.3], [-1.4, 0], [0, 1.3]]);
+      ctx.beginPath(); ctx.moveTo(-1.4 * u, 0); ctx.quadraticCurveTo(-2.4 * u, 0.9 * u, -3.4 * u, -0.2 * u); ctx.stroke();
+      break;
+    case 'thorn': // long green spike
+      ctx.rotate(ang);
+      path([[2.8, 0], [-1.6, -0.8], [-1, 0], [-1.6, 0.8]]);
+      break;
+    case 'nut': // tumbling chestnut
+      ctx.rotate(clock * 9);
+      ctx.fillStyle = '#7a4a22'; path([[0, -1.9], [1.5, -0.2], [1.1, 1.3], [-1.1, 1.3], [-1.5, -0.2]]);
+      ctx.fillStyle = '#e8cfa0'; ctx.beginPath(); ctx.ellipse(0, 0.9 * u, 0.9 * u, 0.4 * u, 0, 0, TAU); ctx.fill();
+      break;
+    case 'flame': // fireball with a flickering tail
+      ctx.rotate(ang);
+      ctx.fillStyle = '#ff8a3d'; path([[1.4, 0], [0, -1.3], [-2.6 - Math.sin(clock * 40) * 0.5, 0], [0, 1.3]]);
+      ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.arc(0.3 * u, 0, 0.7 * u, 0, TAU); ctx.fill();
+      break;
+    case 'spark': // lantern spark: a four-point star
+      ctx.rotate(clock * 5);
+      path([[2.2, 0], [0.5, 0.5], [0, 2.2], [-0.5, 0.5], [-2.2, 0], [-0.5, -0.5], [0, -2.2], [0.5, -0.5]]);
+      break;
+    case 'petal': // spinning petal
+      ctx.rotate(clock * 7);
+      ctx.fillStyle = '#ffb7d0'; ctx.beginPath(); ctx.ellipse(0, 0, 1.9 * u, 0.9 * u, 0, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff7fa8'; ctx.beginPath(); ctx.arc(-0.9 * u, 0, 0.35 * u, 0, TAU); ctx.fill();
+      break;
+    case 'leaf': // leaf with a vein
+      ctx.rotate(ang);
+      ctx.beginPath(); ctx.moveTo(2.4 * u, 0); ctx.quadraticCurveTo(0, -1.7 * u, -2.2 * u, 0); ctx.quadraticCurveTo(0, 1.7 * u, 2.4 * u, 0); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-2.2 * u, 0); ctx.lineTo(1.4 * u, 0); ctx.stroke();
+      break;
+    default:
+      ctx.beginPath(); ctx.arc(0, 0, cell * (p.t && TOWERS[p.t.type].splash ? 0.13 : 0.08), 0, TAU); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function draw(ctx: Ctx, g: Game, view: View): void {
   const { cell, ox, oy } = view, map = g.map;
   ctx.clearRect(0, 0, view.w, view.h);
@@ -236,10 +305,7 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
   ctx.beginPath(); ctx.rect(0, -cell, cell * COLS, cell * (ROWS + 1)); ctx.clip();
   for (const o of objs) o.d();
 
-  for (const p of g.proj) {
-    ctx.fillStyle = p.t ? TOWERS[p.t.type].color : '#ffc4a3'; ctx.strokeStyle = '#2a2430'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(p.x * cell, p.y * cell, cell * (p.t && TOWERS[p.t.type].splash ? 0.13 : 0.08), 0, TAU); ctx.fill(); ctx.stroke();
-  }
+  for (const p of g.proj) shot(ctx, p, cell, g.clock);
   for (const e of air) enemy(ctx, g, e, cell);
   ctx.restore();
 
@@ -262,6 +328,18 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
     } else if (f.ring) {
       ctx.strokeStyle = f.color; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(f.x * cell, f.y * cell, f.r! * cell * (1.3 - a * 0.3), 0, TAU); ctx.stroke();
+    } else if (f.crit) {
+      // Critical hit: a big red number that slams in and settles, with a white edge so it reads on any ground.
+      const C = RULES.critFloat, age = f.life - f.t, k = Math.min(1, age / C.slamTime);
+      const size = cell * 0.3 * (C.slam + (C.rest - C.slam) * (1 - (1 - k) * (1 - k)));
+      ctx.globalAlpha = Math.min(1, a * 2.5) * (0.35 + 0.65 * k);
+      ctx.font = `900 ${size}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      const xx = Math.min(Math.max(f.x * cell, size), cell * COLS - size), yy = (f.y - 0.3 - age * 0.5) * cell;
+      ctx.save(); ctx.translate(xx, yy); ctx.rotate(-0.08);
+      ctx.strokeStyle = '#3a0000'; ctx.lineWidth = size * 0.22; ctx.strokeText(f.text!, 0, 0);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = size * 0.1; ctx.strokeText(f.text!, 0, 0);
+      ctx.fillStyle = f.color; ctx.fillText(f.text!, 0, 0);
+      ctx.restore();
     } else {
       ctx.fillStyle = f.color; ctx.font = `bold ${f.big ? cell * 0.4 : cell * 0.3}px sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 3;
