@@ -80,19 +80,21 @@ export function startApp(): Game {
   }
   function endNet() { const n = net; net = null; n?.close(); $('game').classList.remove('online'); }
 
-  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun, onOnline: startOnline, onTour: () => tour(), onGameCenter: () => gameCenter(), canGameCenter: gameCenterAvailable() });
+  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun, onOnline: startOnline, onTour: () => tour(), onGameCenter: () => gameCenter().then((err) => { if (err) toast(err, 5); return !err; }), canGameCenter: gameCenterAvailable() });
   if (firebaseReady) void syncFromCloud();
 
   // ---------- first launch: welcome (guest or Game Center), then the tour ----------
-  async function gameCenter(): Promise<boolean> {
+  /** Null when signed in; otherwise a short reason to show the player. */
+  async function gameCenter(): Promise<string | null> {
     try {
       const p = await signInGameCenter();
       meta.account = { kind: 'gamecenter', gcName: p.name, gcId: p.id };
       save(); toast(`Signed in as ${p.name}`);
-      return true;
+      return null;
     } catch (e) {
-      toast(`Game Center: ${(e as Error)?.message ?? e}`, 6);
-      return false;
+      const m = String((e as Error)?.message ?? e);
+      console.warn('Game Center:', m);
+      return /cancel/i.test(m) ? 'Sign-in was cancelled.' : 'Game Center is not available right now. Play as a guest; you can sign in later in the Shop.';
     }
   }
   const TOUR: TourStep[] = [

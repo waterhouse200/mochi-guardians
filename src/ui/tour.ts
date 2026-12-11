@@ -15,7 +15,8 @@ export interface TourStep {
 const PAD = 6;
 
 /** Welcome card. Resolves with the choice; Game Center only when offered. */
-export function showWelcome(offerGameCenter: boolean, tryGameCenter: () => Promise<boolean>): Promise<'guest' | 'gamecenter'> {
+/** `tryGameCenter` resolves with null when signed in, or the reason it did not work. */
+export function showWelcome(offerGameCenter: boolean, tryGameCenter: () => Promise<string | null>): Promise<'guest' | 'gamecenter'> {
   return new Promise((done) => {
     const el = document.createElement('div');
     el.id = 'welcome';
@@ -25,6 +26,7 @@ export function showWelcome(offerGameCenter: boolean, tryGameCenter: () => Promi
         <p>Build a team of mochi and defend the Snack Jars.</p>
         <button class="primary xl" data-w="guest">Play as guest</button>
         ${offerGameCenter ? '<button class="chunky wide gcBtn" data-w="gc">Sign in with Game Center</button>' : ''}
+        <p class="wErr" hidden></p>
         <small class="muted">A guest keeps progress on this phone. You can sign in later in the Shop.</small>
       </div>`;
     document.body.appendChild(el);
@@ -34,9 +36,11 @@ export function showWelcome(offerGameCenter: boolean, tryGameCenter: () => Promi
       if (!b || b.disabled) return;
       if (b.dataset.w === 'gc') {
         b.disabled = true; b.textContent = 'Signing in…';
-        const ok = await tryGameCenter();
+        const err = await tryGameCenter();
         b.disabled = false; b.textContent = 'Sign in with Game Center';
-        if (!ok) return; // the reason was shown; they can still play as a guest
+        const box = el.querySelector<HTMLElement>('.wErr')!;
+        box.hidden = !err; box.textContent = err ?? '';
+        if (err) return; // they can still play as a guest
       }
       el.remove();
       done(b.dataset.w === 'gc' ? 'gamecenter' : 'guest');

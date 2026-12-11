@@ -788,6 +788,7 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 #welcome button{width:100%}
 #welcome .gcBtn{background:#1b1a22;color:#fff;border-color:#1b1a22}
 #welcome small{font-size:12px;margin-top:4px}
+#welcome .wErr{margin:0;font-size:13px;color:#b8431f;font-weight:700}
 #tour{position:fixed;inset:0;z-index:9500;pointer-events:none}
 #tour .tBlock{position:absolute;inset:0;pointer-events:auto}
 #tour .tRing{position:fixed;border-radius:16px;box-shadow:0 0 0 200vmax rgba(12,10,22,.66);outline:3px solid #ffd27a;transition:all .25s ease;animation:tPulse 1.4s ease-in-out infinite}
@@ -800,3 +801,5 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 @keyframes tPulse{0%,100%{outline-offset:0}50%{outline-offset:4px}}
 .adBtn{margin-top:10px}
 .adBtn .ic,.quest .chunky .ic{width:14px;height:14px;vertical-align:-2px}
+
+#tour [hidden]{display:none!important}
