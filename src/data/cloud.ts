@@ -15,6 +15,17 @@ export const FIREBASE = {
 
 export const firebaseReady = !!(FIREBASE.apiKey && FIREBASE.projectId && FIREBASE.appId);
 
+/**
+ * Local Firebase emulator for testing (`npm run emu`, then a `--mode emu` build). Off in normal builds.
+ * Ports match firebase.json. The Android emulator reaches this Mac at 10.0.2.2; the iPhone Simulator at localhost.
+ */
+export const EMULATOR = {
+  on: env.VITE_FIREBASE_EMULATOR === '1',
+  authPort: 9399,
+  firestorePort: 8380,
+  androidHost: '10.0.2.2',
+};
+
 export const CLOUD = {
   /** Firestore collection with one document per player, keyed by Firebase user id. */
   players: 'players',

@@ -13,12 +13,16 @@
     "ios:sync": "npm run build && cap sync ios",
     "ios:open": "cap open ios",
     "site": "vite --config vite.site.config.ts",
-    "site:build": "vite build --config vite.site.config.ts"
+    "site:build": "vite build --config vite.site.config.ts",
+    "emu": "JAVA_HOME=${JAVA_HOME:-/opt/homebrew/opt/openjdk@21} PATH=${JAVA_HOME:-/opt/homebrew/opt/openjdk@21}/bin:$PATH firebase emulators:start --project demo-mochi",
+    "ios:sync:emu": "vite build --mode emu && cap sync ios",
+    "android:sync:emu": "vite build --mode emu && MOCHI_EMU=1 cap sync android"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.1.1",
     "@types/ws": "^8.18.2",
+    "firebase-tools": "^15.39.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2",

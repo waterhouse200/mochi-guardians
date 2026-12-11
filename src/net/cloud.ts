@@ -1,6 +1,7 @@
 // Firebase: every player gets an account (anonymous for guests) and their save is copied to Firestore,
 // so it can come back after a reinstall. Off entirely until the Firebase keys are set (src/data/cloud.ts).
-import { CLOUD, FIREBASE, firebaseReady } from '../data/cloud';
+import { Capacitor } from '@capacitor/core';
+import { CLOUD, EMULATOR, FIREBASE, firebaseReady } from '../data/cloud';
 
 type Firestore = typeof import('firebase/firestore');
 interface Conn { F: Firestore; db: import('firebase/firestore').Firestore; uid: string }
@@ -21,9 +22,15 @@ export function connect(): Promise<Conn | null> {
     const app = initializeApp(FIREBASE);
     // initializeAuth with explicit persistence: getAuth() hangs inside the iOS app's web view.
     const auth = A.initializeAuth(app, { persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence] });
+    const db = F.getFirestore(app);
+    if (EMULATOR.on) {
+      const host = Capacitor.getPlatform() === 'android' ? EMULATOR.androidHost : 'localhost';
+      A.connectAuthEmulator(auth, `http://${host}:${EMULATOR.authPort}`, { disableWarnings: true });
+      F.connectFirestoreEmulator(db, host, EMULATOR.firestorePort);
+    }
     await auth.authStateReady();
     const user = auth.currentUser ?? (await A.signInAnonymously(auth)).user;
-    return { F, db: F.getFirestore(app), uid: user.uid };
+    return { F, db, uid: user.uid };
   })().catch((e) => {
     console.warn('Cloud save is off:', e);
     conn = null; // try again next time

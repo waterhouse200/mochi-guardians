@@ -555,3 +555,13 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - **Tour:** after the welcome screen, a spotlight points at energy → Play stage → Mochi → Upgrades → Co-op → Daily Surprise (if ready) → Rewards → today's login gift, and the player claims it. Shown once per save (existing saves see it once too); Shop → Account → "Show again".
 - **Label:** the home-screen name is "Mochi" on iPhone and Android.
 - **Not done:** AdSense (for the website, not the app; the `site/` page is another chat's unfinished work and was not touched); Google Play Games sign-in on Android; hosting the room server; online rooms still trust the stars a phone reports.
+
+## 2026-12-12 — Firebase tested on iPhone and Android with the local emulator (owner: "you should be doing firebase testing for android ios for me")
+
+**Why:** test sign-in, cloud save and the security rules without waiting for the real Firebase project.
+
+- `npm run emu` runs Google's Firebase emulator on this Mac (project `demo-mochi`, no account needed; ports in `src/data/cloud.ts` and `firebase.json`). `npm run ios:sync:emu` / `npm run android:sync:emu` build the app against it; normal builds are unchanged.
+- **Bug found and fixed:** `firestore.rules` checked the save size on reads too, so every player would have been refused their own save. Reads and writes now have separate rules.
+- `tests/firestore.rules.test.ts` (runs when the emulator is up): own save loads; another player's save can't be read or changed; saves over 200 KB refused; signed-out visitors refused. 4/4 pass.
+- iPhone Simulator: signed in anonymously, uploaded the save; a newer cloud copy (7777 Star Candy) replaced the phone's on next launch.
+- Android emulator: same, both ways (4242 Star Candy loaded). Welcome card shows only "Play as guest" there. The emulator build allows plain http to reach the Mac; `npx cap sync android` removes that again.
