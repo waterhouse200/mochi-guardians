@@ -12,7 +12,12 @@ describe('journey stages', () => {
   it('100 stages in 5 worlds; mazes repeat, worlds change every 20', () => {
     expect(THEMES.length * STAGES.perWorld).toBe(STAGES.count);
     expect(stageInfo(1)).toMatchObject({ world: 0, map: MAP_ORDER[0] });
-    expect(stageInfo(5).map).toBe(MAP_ORDER[0]);
+    expect(stageInfo(5).map).toBe(STAGES.intro.mazes[1]);
+    // Beginners get the open mazes first; Canyon and its rock tip come later.
+    const firstCanyon = Array.from({ length: STAGES.count }, (_, i) => i + 1).find((n) => stageInfo(n).map === 'canyon');
+    expect(firstCanyon).toBe(14);
+    expect(STAGES.rockTip).toEqual([2, firstCanyon]);
+    expect(stageInfo(2).map).toBe('ribbon');
     expect(stageInfo(20).theme).toBe(THEMES[0]);
     expect(stageInfo(21).theme).toBe(THEMES[1]);
     expect(stageInfo(100).theme).toBe(THEMES[4]);

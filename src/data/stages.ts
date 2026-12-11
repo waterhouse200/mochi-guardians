@@ -43,6 +43,10 @@ export const STAGES = {
   perWorld: 20,
   /** Mazes in rotation: one lane each, since the journey is single player. */
   mazes: SOLO_MAPS,
+  /** The first stages use only the open mazes with plenty of pads; Canyon (9 pads between rock walls) joins after them. */
+  intro: { stages: 10, mazes: ['meadow', 'ribbon', 'hook'] as MapId[] },
+  /** Stages that open with the "rocks and trees block building" tip: the first one after the opener, and the first Canyon. */
+  rockTip: [2, 14],
   seed: 20261211,
   /** Enemy HP grows by this much per stage on top of the per-wave growth. First-pass value. */
   hpPerStage: 0.012,
@@ -77,5 +81,5 @@ export interface StageInfo { n: number; world: number; theme: Theme; map: MapId 
 
 export function stageInfo(n: number): StageInfo {
   const world = Math.floor((n - 1) / STAGES.perWorld);
-  return { n, world, theme: THEMES[world % THEMES.length], map: STAGES.mazes[(n - 1) % STAGES.mazes.length] };
+  return { n, world, theme: THEMES[world % THEMES.length], map: n <= STAGES.intro.stages ? STAGES.intro.mazes[(n - 1) % STAGES.intro.mazes.length] : STAGES.mazes[(n - 1) % STAGES.mazes.length] };
 }

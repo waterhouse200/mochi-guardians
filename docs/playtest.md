@@ -516,3 +516,11 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 - **Team sets:** `META.teamSets` = 3. "Set 1 / Set 2 / Set 3" on the Mochi page and above the team on every start sheet; tap to use, edits change only the set in use. Old saves: the one line-up becomes Set 1 and the others start as copies.
 - **Checked:** unit tests (stage rules match solo, build-anywhere with own Sugar, own-guardian-only upgrades, host/helper rewards, team sets and old-save load); live: browser host on stage 13 with a Node helper.
 - **Not done:** helper cannot filter the room list to stages only; stage rooms still need the dev room server.
+
+## 2026-12-11 — Canyon moved out of the first stages; rock tip (owner playtest: "level 2 is already quite tough for beginner … easy and slowly build up")
+
+**Why:** stage 2 was Canyon: 9 pads between rock walls and the shortest lane (21 tiles, against 31–36 on the other mazes). The owner likes the map but found it too hard as a second stage, and nothing explained the rocks.
+
+- **Maze order (`STAGES.intro`):** stages 1–10 rotate Meadow, Ribbon Road and Honey Hook only. From stage 11 the four-maze rotation runs as before, so the first Canyon is stage 14. Stage 2 is now Ribbon Road. Enemy numbers and HP are unchanged.
+- **Rock tip (`STAGES.rockTip`):** stages 2 and 14 open with "Rocks and trees cannot be built on. Tap one to clear it for 2000 Sugar." for 8 s.
+- **Not checked by a person yet:** whether stages 2–10 now feel like a gentle build-up. The scripted bot cleared stage 2 on every maze with all 20 jars, so it cannot tell easy from too easy.

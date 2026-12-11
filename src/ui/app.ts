@@ -8,6 +8,7 @@ import { META } from '../data/meta';
 import { RULES } from '../data/rules';
 import { HEROES } from '../data/heroes';
 import { TOWERS, type TowerId } from '../data/towers';
+import { STAGES } from '../data/stages';
 import { Game, type MetaBonus, type Mode } from '../guardians/game';
 import { draw, fitView, type View } from '../guardians/render';
 import { auraOf, branchOf, upCost, type Owner, targetsOf } from '../guardians/towers';
@@ -64,8 +65,8 @@ export function startApp(): Game {
   }
   window.addEventListener('resize', resize);
 
-  function toast(msg: string) {
-    $('toast').textContent = msg; $('toast').classList.add('on'); toastT = 2;
+  function toast(msg: string, secs = 2) {
+    $('toast').textContent = msg; $('toast').classList.add('on'); toastT = secs;
   }
 
   // ---------- screens ----------
@@ -101,6 +102,7 @@ export function startApp(): Game {
     recorded = false; playing = true; quitArm = 0; forgeTip = false;
     hud.gold = hud.gold2 = hud.jars = hud.wave = -1;
     menu.hide();
+    if (mode === 'solo' && !coop && (STAGES.rockTip as readonly number[]).includes(stage)) toast(`Rocks and trees cannot be built on. Tap one to clear it for ${STAGES.clearCost} Sugar.`, 8);
     $('game').hidden = false;
     $('end').classList.remove('show'); $('perk').classList.remove('show'); $('pvDetail').classList.remove('on');
     $('waveMax').textContent = String(g.maxWaves);
