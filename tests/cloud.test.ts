@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { ADS } from '../src/data/cloud';
+import { adsLeft, newMeta, useAd } from '../src/meta/meta';
+import { loadMeta, saveMeta, saveText } from '../src/meta/save';
+import { newer } from '../src/net/cloud';
+
+const DAY = 86_400_000, T = Date.UTC(2026, 11, 12, 10);
+const mem = () => { const m: Record<string, string> = {}; return { getItem: (k: string) => m[k] ?? null, setItem: (k: string, v: string) => { m[k] = v; } }; };
+
+describe('rewarded videos', () => {
+  it('count per placement and reset the next day', () => {
+    const s = newMeta();
+    for (let i = 0; i < ADS.energyPerDay; i++) expect(useAd(s, 'energy', T)).toBe(true);
+    expect(useAd(s, 'energy', T)).toBe(false);
+    expect(adsLeft(s, 'energy', T)).toBe(0);
+    expect(adsLeft(s, 'double', T)).toBe(ADS.doublePerDay);
+    expect(adsLeft(s, 'energy', T + DAY)).toBe(ADS.energyPerDay);
+    expect(useAd(s, 'double', T + DAY)).toBe(true);
+    expect(s.ads).toEqual({ day: s.ads.day, energy: 0, double: 1 });
+  });
+  it('use Google test ads until real ids are set', () => {
+    expect(ADS.testing).toBe(true);
+    expect(ADS.rewarded.ios).toMatch(/^ca-app-pub-3940256099942544\//);
+  });
+});
+
+describe('cloud save', () => {
+  it('keeps the phone copy unless the cloud one is newer', () => {
+    expect(newer(100, null)).toBeNull();
+    expect(newer(100, { save: '{}', at: 50 })).toBeNull();
+    expect(newer(100, { save: '{}', at: 150 })).toEqual({ save: '{}', at: 150 });
+  });
+  it('a cloud copy loads back into the same progress', () => {
+    const s = newMeta(); s.candy = 1234; s.account = { kind: 'gamecenter', gcName: 'Mochi Fan', gcId: 'T:1' }; s.tourDone = true;
+    const back = loadMeta({ getItem: () => saveText(s), setItem: () => {} });
+    expect(back.candy).toBe(1234);
+    expect(back.account).toEqual(s.account);
+    expect(back.tourDone).toBe(true);
+  });
+});
+
+describe('first launch', () => {
+  it('a new player has not chosen how to sign in and has not seen the tour', () => {
+    const s = newMeta();
+    expect(s.account).toBeNull();
+    expect(s.tourDone).toBe(false);
+  });
+  it('an old save without these fields sees the welcome and tour once, and keeps its choice after', () => {
+    const st = mem(), s = newMeta();
+    const old = JSON.parse(saveText(s)); delete old.account; delete old.tourDone; delete old.ads;
+    st.setItem('mochi-guardians-save-v1', JSON.stringify(old));
+    const back = loadMeta(st);
+    expect(back.account).toBeNull();
+    expect(back.tourDone).toBe(false);
+    back.account = { kind: 'guest' }; back.tourDone = true; saveMeta(st, back);
+    expect(loadMeta(st)).toMatchObject({ account: { kind: 'guest' }, tourDone: true });
+  });
+});

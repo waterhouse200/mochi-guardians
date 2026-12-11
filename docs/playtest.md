@@ -544,3 +544,14 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 ## 2026-12-12 — Website (owner: "build me a fun and interactive website for mochi guardians")
 
 Not a balance change. `site/` is a one-page website built with `npm run site` (dev, port 5174) / `npm run site:build` (→ `dist-site/`). It draws the cast with `drawMochi()` and reads names, elements and counts from `src/data`, so it follows the game. Store links live in `site/links.ts`; while they are empty the buttons say "Coming soon". Not hosted anywhere.
+
+## 2026-12-12 — Backend ready (Firebase), sign-in, rewarded videos, first-launch tour, "Mochi" label (owner: "get all setup on backend … intro page … guest or sign in as apple gaming accounts … firebase ready … label is mochi")
+
+**Why:** owner wants the app ready for accounts, cloud save and ads, and new players walked through the home screen.
+
+- **Firebase (`src/data/cloud.ts`, `src/net/cloud.ts`):** every player gets a Firebase account (anonymous for guests); the save is copied to Firestore `players/{uid}` 4 s after the last change, and on launch a newer cloud copy replaces the phone's. Rules in `firestore.rules`: a player reads and writes only their own document. **Off until the keys are put in `.env.local`** (template `.env.example`); with no keys the game runs offline exactly as before.
+- **Welcome screen:** "Play as guest" or "Sign in with Game Center" (iPhone app only). Game Center is a small native plugin in `ios/App/App/CapacitorView.swift` (GameKit). Apple only accepts it once the app is registered for Game Center in App Store Connect. Until then it shows Apple's error and the player can still go on as a guest. A guest can sign in later from Shop → Account. Game Center is not yet linked to the Firebase account, so a new phone does not get the save back through Game Center yet; that needs the Firebase iOS SDK and the real project.
+- **Rewarded videos (BRIEF §6, AdMob):** Shop → "Watch a video: +10 energy" (5 a day) and, after a run that paid Star Candy, "Watch a video: +N more Star Candy" (3 a day). Google's public **test** ids are in use (they show "Test Ad" and never pay) until the real AdMob ids are set. Videos only play in the phone app. Revive is not built.
+- **Tour:** after the welcome screen, a spotlight points at energy → Play stage → Mochi → Upgrades → Co-op → Daily Surprise (if ready) → Rewards → today's login gift, and the player claims it. Shown once per save (existing saves see it once too); Shop → Account → "Show again".
+- **Label:** the home-screen name is "Mochi" on iPhone and Android.
+- **Not done:** AdSense (for the website, not the app; the `site/` page is another chat's unfinished work and was not touched); Google Play Games sign-in on Android; hosting the room server; online rooms still trust the stars a phone reports.
