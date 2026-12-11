@@ -431,3 +431,17 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 **Changed (UI only, no numbers):** the button now reads "Forge Lv N / all damage +5% / price". When six or more guardians are built and all are at top level and the Forge is affordable, it glows and a one-time note says to spend Sugar there.
 
 **Open:** the Forge is one button, so the late Challenge still has few decisions. Candidates if the owner wants more: levels past 5 on single guardians, or buying back a jar.
+
+## 2026-12-11 — Challenge Sugar income cut: bonus changes every 5 waves, kill bounties −15%
+
+**Why:** owner playtest, solo Challenge: board finished by wave 132, 18k Sugar unspent at wave 159. Owner direction: reduce the bonus and the kills, the bonus growth "capped at changes in 5".
+
+**Changed (`CHALLENGE.income`, Challenge only; stages untouched):**
+- End-of-wave bonus: was 20 + 3 per wave; now 20 + 3 for every full 5 waves. Wave 159 pays 113 instead of 497.
+- Kill bounties ×0.85 (my number; the owner did not give one).
+
+**Income, total earned by wave (kills + bonus, no Mill or perks):** wave 50: 9,946 → 6,041. Wave 100: 32,255 → 17,723. Wave 130: 50,067 → 26,170. Wave 159: 69,747 → 34,753. Wave 200: 103,243 → 48,882.
+
+**Scripted player, wave reached, seeds 7/8 (before → after):** Mochi Maze Easy 69/80 → 60/48, Hard 45/68 → 40/44, Hell 45/68 → 32/30. Meadow Easy 50/60 → 41/40, Hard 46/36 → 31/30, Hell 46/30 → 20/20. The Challenge is clearly harder for the bot; the owner plays far deeper than the bot. Not hand-played.
+
+**Not done:** the owner's alternative (level prices +20% each) was not applied on top.

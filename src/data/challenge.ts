@@ -37,6 +37,11 @@ export const CHALLENGE = {
   perkChoices: 3,
   /** Sugar Forge: spend Sugar for a permanent (this run) damage boost. cost = base × growth^level. */
   forge: { base: 150, growth: 1.22, dmg: 0.05 },
+  /**
+   * Sugar income in the Challenge. The end-of-wave bonus is bonusBase + bonusStep for every full `bonusEvery` waves
+   * (so it only changes once every 5 waves), and kill bounties are multiplied by killMul.
+   */
+  income: { bonusBase: 20, bonusStep: 3, bonusEvery: 5, killMul: 0.85 },
   minEnemySpeed: 0.5,
 } as const;
 

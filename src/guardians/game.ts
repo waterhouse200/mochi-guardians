@@ -558,7 +558,7 @@ export class Game {
       } else if (!this.enemies.length) {
         // Level ends on the last kill; otherwise the next build phase starts.
         this.phase = 'build';
-        const bonus = RULES.waveBonusBase + this.wave * RULES.waveBonusPerWave;
+        const bonus = this.waveBonus(this.wave);
         this.earn(bonus);
         this.addFloat(COLS / 2, ROWS / 2, '+' + bonus + ' wave bonus', '#ffd27a', 1.6, true);
         if (this.wave >= this.maxWaves) this.endGame(true);
@@ -849,7 +849,14 @@ export class Game {
   }
 
   private bounty(e: EnemyInst): number {
-    return Math.round(e.rw * (1 + this.mods.reward));
+    const k = this.mode === 'challenge' ? CHALLENGE.income.killMul : 1;
+    return Math.round(e.rw * k * (1 + this.mods.reward));
+  }
+
+  /** Sugar paid when wave `n` ends. Stages grow it every wave; the Challenge only once every few waves. */
+  waveBonus(n: number): number {
+    const I = CHALLENGE.income;
+    return this.mode === 'challenge' ? I.bonusBase + I.bonusStep * Math.floor(n / I.bonusEvery) : RULES.waveBonusBase + n * RULES.waveBonusPerWave;
   }
 
   /** Give up the run (used by the menu's quit button). */
