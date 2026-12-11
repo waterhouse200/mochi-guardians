@@ -16,7 +16,7 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward,
+  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, energyNextIn, spendEnergy, tickEnergy,
 } from '../meta/meta';
 import { IC } from './icons';
 import { paintMiniMap, paintPortraits, paintVillage, portraitHtml, setSkins } from './portrait';
@@ -306,9 +306,20 @@ export function createMenu(d: MenuDeps) {
   }
 
   // ---------- render ----------
+  function paintEnergy() {
+    const e = tickEnergy(s, d.now());
+    $('mEnergy').textContent = String(e);
+    $('energyBtn').classList.toggle('low', e < META.energy.cost);
+  }
+  const mmss = (ms: number) => { const t = Math.ceil(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  function energyNote(): string {
+    const E = META.energy, next = energyNextIn(s, d.now());
+    return `Each game costs ${E.cost} energy, win or lose. +1 every ${E.regenMin} min, up to ${E.max}.` + (next ? ` Next in ${mmss(next)}.` : '');
+  }
   function render() {
     setSkins(s.skins);
     $('mCandy').textContent = String(s.candy);
+    paintEnergy();
     $('mSpecial').textContent = String(s.special);
     const claim = claimableCount(s, d.now());
     $('giftDot').classList.toggle('on', claim > 0);
@@ -408,7 +419,8 @@ export function createMenu(d: MenuDeps) {
       <div class="heroLine"><b>Hero · ${HEROES.momo.name}</b><small class="muted">Shoots across the whole map. ${HEROES.momo.ability.name}: ${HEROES.momo.ability.desc}.</small></div>
       ${sheetMode === 'challenge' ? '<small class="muted">First waves</small>' : waveSummary(waves)}
       ${sheetMode === 'challenge' ? `<div class="waveList">${waveRows(waves)}</div>` : `<details class="allWaves"><summary>See all 10 waves</summary><div class="waveList">${waveRows(waves)}</div></details>`}
-      <button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start</button>
+      <button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>
+      ${tickEnergy(s, d.now()) < META.energy.cost ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}
       ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the ${MAPS[sheetMap].coop?.split === 'rows' ? 'top' : 'left'} lane, <span class="pp p2">P2</span> the ${MAPS[sheetMap].coop?.split === 'rows' ? 'bottom' : 'right'}. You build on your own side with your own Sugar and earn from your own lane. ${MAPS[sheetMap].coop?.split === 'rows' ? 'The lanes merge into one straight lane across the middle. It is the border: you cannot build on the other side of it.' : 'The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.'}</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));
     paintPortraits($('sheetBox'), clock);
@@ -424,6 +436,9 @@ export function createMenu(d: MenuDeps) {
   });
   $('giftBtn').addEventListener('click', () => { tab = 'rewards'; render(); });
   $('specialBtn').addEventListener('click', () => { tab = 'shop'; render(); });
+  $('energyBtn').addEventListener('click', () => { paintEnergy(); flash(energyNote()); });
+  $('energyIc').innerHTML = IC.bolt;
+  setInterval(() => { if ($('menu').classList.contains('show') || $('menu').offsetParent) paintEnergy(); }, 15000);
   $('brand').addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button[data-tab]')) { tab = 'home'; render(); } });
   $('tabBody').addEventListener('click', (ev) => {
     const nav = (ev.target as HTMLElement).closest<HTMLElement>('button[data-tab]');
@@ -483,7 +498,10 @@ export function createMenu(d: MenuDeps) {
     if (t.closest('[data-act="editTeam"]')) { $('sheet').classList.remove('show'); tab = 'mochi'; $('tabBody').scrollTop = 0; render(); return; }
     const sm = t.closest<HTMLElement>('[data-smode]');
     if (sm) { sheetMode = sm.dataset.smode as Mode; renderSheet(); return; }
-    if (t.closest('[data-act="start"]') && s.loadout.length) { $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1, isStage() || (sheetMode === 'challenge' && !sheetCoop) ? sheetTier : 'easy'); }
+    if (t.closest('[data-act="start"]') && s.loadout.length) {
+      if (!spendEnergy(s, d.now())) { paintEnergy(); flash(`Not enough energy. ${energyNote()}`); return; }
+      d.save(); $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1, isStage() || (sheetMode === 'challenge' && !sheetCoop) ? sheetTier : 'easy');
+    }
   });
   $('reward').addEventListener('click', () => $('reward').classList.remove('show'));
 

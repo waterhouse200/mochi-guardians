@@ -691,8 +691,16 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 
 /* ---------- no-wait toggle ---------- */
 #hud #waitBtn{font-size:10.5px;font-weight:800;padding:5px 6px;white-space:nowrap;flex:none}
-@media (max-width:430px){#hud{gap:5px}}
+@media (max-width:430px){#hud{gap:5px;padding-left:6px;padding-right:6px}#hud .wlbl{font-size:0}#hud .wlbl::after{content:"W ";font-size:12px;opacity:.7}#hud button{padding:5px 7px;flex:none}#hud .sp{min-width:0}#hud .stat{gap:2px}}
 #hud #waitBtn.on{background:linear-gradient(180deg,#ffb347,#f08a2a);color:#3a1d00;border-color:#b85e10}
 
 /* ---------- clear a tree or rock ---------- */
 .clearRow{align-items:center;gap:10px}.clearRow .grow{display:flex;flex-direction:column;gap:2px}.clearRow small{font-size:11.5px}
+
+/* ---------- energy ---------- */
+#topbar button#energyBtn{background:linear-gradient(#e9fbff,#a9e4f7);border-color:#2a8fb8;box-shadow:0 3px 0 #17607e;color:#0d3d52}
+#topbar button#energyBtn .ic{color:#f0a400}
+#topbar button#energyBtn.low{background:linear-gradient(#ffe9e9,#ffb9b9);border-color:#c94a4a;box-shadow:0 3px 0 #8a2a2a;color:#5a1010}
+.eCost{display:inline-flex;align-items:center;gap:2px;margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.18);font-size:.8em}
+.eCost .ic{width:14px;height:14px}
+.foot.eLow{color:#ff9a9a;text-align:center}

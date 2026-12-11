@@ -77,6 +77,9 @@ export interface MetaState {
   looksOwned: Partial<Record<TowerId, number[]>>;
   /** Journey difficulty the player last chose. */
   tier: Tier;
+  /** Energy in hand, and the time (ms) the regen clock last ticked. */
+  energy: number;
+  energyAt: number;
 }
 
 const perChar = (v: number) => Object.fromEntries(ALL_MOCHI.map((k) => [k, v])) as Record<TowerId, number>;
@@ -86,7 +89,7 @@ export function newMeta(): MetaState {
     v: 1, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), skins: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
-    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], tier: 'easy',
+    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, tier: 'easy',
   };
 }
 
@@ -462,4 +465,39 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
   }
   give(s, reward);
   return { reward, newBest, place, firstClear, box };
+}
+
+// ---------- energy ----------
+
+const ENERGY_MS = META.energy.regenMin * 60000;
+
+/** Bring the regen clock up to `now`: +1 per interval while below the cap. Returns the energy in hand. */
+export function tickEnergy(s: MetaState, now: number): number {
+  const E = META.energy;
+  if (s.energy >= E.max || !s.energyAt || now < s.energyAt) { s.energyAt = now; return s.energy; }
+  const n = Math.floor((now - s.energyAt) / ENERGY_MS);
+  if (n > 0) {
+    s.energy = Math.min(E.max, s.energy + n);
+    s.energyAt = s.energy >= E.max ? now : s.energyAt + n * ENERGY_MS;
+  }
+  return s.energy;
+}
+
+/** Milliseconds until the next point of energy, or 0 when at or above the cap. */
+export function energyNextIn(s: MetaState, now: number): number {
+  tickEnergy(s, now);
+  return s.energy >= META.energy.max ? 0 : Math.max(0, s.energyAt + ENERGY_MS - now);
+}
+
+/** Pay for one game. False (and nothing spent) when there is not enough. */
+export function spendEnergy(s: MetaState, now: number): boolean {
+  if (tickEnergy(s, now) < META.energy.cost) return false;
+  s.energy -= META.energy.cost;
+  return true;
+}
+
+/** Bonus energy (video, gifts). May go above the cap. */
+export function addEnergy(s: MetaState, n: number, now: number): void {
+  tickEnergy(s, now);
+  s.energy += Math.max(0, Math.floor(n));
 }

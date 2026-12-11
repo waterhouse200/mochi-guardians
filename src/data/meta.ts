@@ -11,6 +11,11 @@ export const META = {
    * Special Tokens: the paid currency. They come only from token packs, never from play, quests or chests.
    * Packs have no prices here; the store sets them. What tokens buy stays inside the normal power caps.
    */
+  /**
+   * Energy. Every game (stage, Challenge or co-op) costs `cost`, win or lose. One comes back every `regenMin` minutes
+   * while below `max`. Gifts and the video bonus (`video`) can push it above `max`. A new player starts with `start`.
+   */
+  energy: { max: 30, regenMin: 15, cost: 5, start: 60, video: 10 },
   special: {
     packs: [{ id: 'handful', tokens: 10 }, { id: 'pouch', tokens: 30 }, { id: 'jar', tokens: 80 }],
     /** Open one extra Daily Surprise right now (the daily timer is untouched). */

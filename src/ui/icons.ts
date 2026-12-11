@@ -24,3 +24,26 @@ export const IC = {
   air: svg(`<path d="M3 9h10.500a2.500 2.500 0 1 0-2.500-2.500M3 14h15a2.500 2.500 0 1 1-2.500 2.500M3 11.500h6" ${line}/>`),
   land: svg(`<path d="M3 18.500h18M5.500 18.500 10 9l3.500 6 2-3 3 6.500" ${line}/>`),
 };
+
+const dark = 'fill="none" stroke="#1b1a22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+/** One picture per Challenge perk, drawn dark so it sits on the perk's coloured tile. Element perks use the element glyph instead. */
+export const PERK_IC: Record<string, string> = {
+  /** Sharp Sticks: two crossed pointed sticks. */
+  sharp: svg(`<path d="M5 19 17 7M19 19 7 7" ${dark}/><path d="M17 7l3-3M7 7 4 4" ${dark} stroke-width="3"/><path d="M20 4l-.6 3.6L16.400 4.600zM4 4l3.600.6L4.600 7.600z" fill="#1b1a22"/>`),
+  /** Quick Paws: a paw print. */
+  quick: svg('<ellipse cx="12" cy="15.500" rx="4.600" ry="3.800" fill="#1b1a22"/><circle cx="5.800" cy="11" r="2" fill="#1b1a22"/><circle cx="9.500" cy="7" r="2.100" fill="#1b1a22"/><circle cx="14.500" cy="7" r="2.100" fill="#1b1a22"/><circle cx="18.200" cy="11" r="2" fill="#1b1a22"/>'),
+  /** Long Reach: range rings with a centre dot. */
+  reach: svg(`<circle cx="12" cy="12" r="9" ${dark} stroke-dasharray="3 3"/><circle cx="12" cy="12" r="5" ${dark}/><circle cx="12" cy="12" r="1.800" fill="#1b1a22"/>`),
+  /** Sweet Tooth: a wrapped candy. */
+  sweet: svg(`<path d="M2.500 7.500 7 10v4l-4.500 2.500zM21.500 7.500 17 10v4l4.500 2.500z" fill="#1b1a22"/><circle cx="12" cy="12" r="5.400" ${dark}/><path d="M9.200 10.800c1.600-1.500 4-1.500 5.600 0" ${dark} stroke-width="1.600"/>`),
+  /** Windfall: a stack of coins. */
+  windfall: svg(`<ellipse cx="12" cy="7" rx="7" ry="3" ${dark}/><path d="M5 7v5c0 1.700 3.100 3 7 3s7-1.300 7-3V7M5 12v5c0 1.700 3.100 3 7 3s7-1.300 7-3v-5" ${dark}/>`),
+  /** Sky Net: a net on a pole. */
+  skynet: svg(`<path d="M4 21 11 12" ${dark} stroke-width="2.400"/><path d="M10 13a6 6 0 1 1 8.500-8.500A6 6 0 0 1 10 13z" ${dark}/><path d="M11 6.500l6 6M14.500 4.500l4 4M10 10l4 4" ${dark} stroke-width="1.300"/>`),
+  /** Ground Pound: a hammer coming down on the ground. */
+  pound: svg(`<rect x="6" y="3" width="12" height="7" rx="2" fill="#1b1a22"/><path d="M12 10v7M3 20.500h18M6 17l-2-1.500M18 17l2-1.500" ${dark}/>`),
+  /** Sticky Floor: a puddle of goo with drips. */
+  sticky: svg(`<path d="M3 17c0-2.500 4-4 9-4s9 1.500 9 4-4 3.500-9 3.500S3 19.500 3 17z" fill="#1b1a22"/><path d="M8 4c1.500 2 2 3 2 4a2 2 0 0 1-4 0c0-1 .5-2 2-4zM16 6c1.200 1.600 1.600 2.400 1.600 3.200a1.600 1.600 0 0 1-3.200 0c0-.8.400-1.600 1.600-3.200z" fill="#1b1a22"/>`),
+  /** Dizzy Spell: a spiral with two stars. */
+  daze: svg(`<path d="M12 12a1.500 1.500 0 1 1 1.500 1.500A3.500 3.500 0 1 1 9 10a5.500 5.500 0 1 1 5.500 9" ${dark}/><path d="M19 3l.7 1.800L21.500 5.500l-1.800.7L19 8l-.7-1.800-1.800-.7 1.800-.7z" fill="#1b1a22"/>`),
+};

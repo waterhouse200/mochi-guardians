@@ -173,3 +173,28 @@ describe('save', () => {
     expect(loadMeta(store)).toEqual(newMeta());
   });
 });
+
+describe('energy', () => {
+  it('a game costs 5, one comes back every 15 minutes up to 30, and bonus energy can go above the cap', async () => {
+    const { addEnergy, energyNextIn, newMeta, spendEnergy, tickEnergy } = await import('../src/meta/meta');
+    const { META } = await import('../src/data/meta');
+    const E = META.energy, MIN = 60000, t0 = 1_000_000_000;
+    const s = newMeta();
+    expect(s.energy).toBe(E.start);
+    expect(tickEnergy(s, t0 + 999 * MIN)).toBe(E.start); // above the cap nothing regenerates
+    s.energy = 7; s.energyAt = t0;
+    expect(spendEnergy(s, t0)).toBe(true);
+    expect(s.energy).toBe(2);
+    expect(spendEnergy(s, t0)).toBe(false);
+    expect(s.energy).toBe(2);
+    expect(energyNextIn(s, t0 + 5 * MIN)).toBe(10 * MIN);
+    expect(tickEnergy(s, t0 + 44 * MIN)).toBe(4); // two full intervals, the partial one is kept
+    expect(energyNextIn(s, t0 + 44 * MIN)).toBe(1 * MIN);
+    expect(tickEnergy(s, t0 + 10000 * MIN)).toBe(E.max);
+    expect(energyNextIn(s, t0 + 10000 * MIN)).toBe(0);
+    addEnergy(s, E.video, t0 + 10000 * MIN);
+    expect(s.energy).toBe(E.max + E.video);
+    expect(spendEnergy(s, t0 + 10001 * MIN)).toBe(true);
+    expect(s.energy).toBe(E.max + E.video - E.cost);
+  });
+});

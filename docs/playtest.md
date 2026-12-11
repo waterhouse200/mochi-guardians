@@ -445,3 +445,13 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 **Scripted player, wave reached, seeds 7/8 (before → after):** Mochi Maze Easy 69/80 → 60/48, Hard 45/68 → 40/44, Hell 45/68 → 32/30. Meadow Easy 50/60 → 41/40, Hard 46/36 → 31/30, Hell 46/30 → 20/20. The Challenge is clearly harder for the bot; the owner plays far deeper than the bot. Not hand-played.
 
 **Not done:** the owner's alternative (level prices +20% each) was not applied on top.
+
+## 2026-12-11 — Perk icons, top bar fit, energy
+
+**Why:** owner playtest on the iOS Simulator (Challenge, wave 190–197): every general perk showed the same bolt icon; the "?" button was pushed off the top bar by a 5-digit Sugar count and "No wait"; and the owner asked for an energy system.
+
+- **Perks:** each general perk has its own icon (crossed sticks, paw, range rings, candy, coins, jar, net, hammer, goo, spiral). General perks all use the gold frame; only the element Surge perks keep an element-colour frame and glyph. Sky Net, Ground Pound, Sticky Floor and Dizzy Spell moved from element frames to gold.
+- **Top bar (phone widths):** "Wave" is shortened to "W", gaps and button padding are tighter, so "?" stays on screen.
+- **Energy (`META.energy`, owner's numbers):** every game costs 5, win or lose; +1 every 15 minutes up to 30; a new player (and any existing save) starts with 60. A loss costs the energy and gives no progress. `addEnergy` exists for the +10 video bonus, but there is no ad provider yet, so nothing in the game grants it.
+
+**Noted, not changed:** the owner cleared waves 135–197 without touching anything, with 49k Sugar unspent and the Forge at level 4. That run was on the old income (before the cut logged above). If a full board still coasts to 200 on the new income, late enemy HP (`CHALLENGE.hp`) is the lever.

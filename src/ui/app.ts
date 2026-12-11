@@ -13,9 +13,9 @@ import { draw, fitView, type View } from '../guardians/render';
 import { auraOf, branchOf, upCost, type Owner, targetsOf } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 import { TIER_NAME, type Tier } from '../data/rules';
-import { metaBonus, recordRun, touchDay } from '../meta/meta';
+import { metaBonus, recordRun, spendEnergy, touchDay } from '../meta/meta';
 import { loadMeta, saveMeta } from '../meta/save';
-import { IC } from './icons';
+import { IC, PERK_IC } from './icons';
 import { paintPortraits, portraitHtml } from './portrait';
 import { createMenu, rewardHtml, waveChips } from './menu';
 
@@ -268,7 +268,7 @@ export function startApp(): Game {
     $('perkSub').textContent = `Wave ${g.wave} cleared. Pick one bonus for the rest of this run.`;
     $('perkCards').innerHTML = g.pendingPerks!.map((p, i) => {
       const c = p.tone === 'gold' ? 'var(--gold)' : p.tone === 'jar' ? 'var(--jar)' : EL_COLOR[p.tone];
-      const mark = p.tone === 'gold' ? IC.bolt : p.tone === 'jar' ? IC.jar : `<span class="glyph">${GLYPH[p.tone]}</span>`;
+      const mark = PERK_IC[p.id] ?? (p.tone === 'gold' ? IC.bolt : p.tone === 'jar' ? IC.jar : `<span class="glyph">${GLYPH[p.tone]}</span>`);
       return `<button class="perkCard" data-i="${i}" style="--c:${c};animation-delay:${i * 70}ms"><span class="mark">${mark}</span><span class="grow"><b>${p.name}</b><small>${p.desc}</small></span></button>`;
     }).join('');
   }
@@ -354,7 +354,12 @@ export function startApp(): Game {
   $('closeHelp').addEventListener('click', () => $('help').classList.remove('show'));
   $('preview').addEventListener('click', () => $('pvDetail').classList.toggle('on'));
   $('collectBtn').addEventListener('click', () => toMenu('home'));
-  $('againBtn').addEventListener('click', () => startRun(g.mode, g.mapKey, g.coop, g.stage, g.tier));
+  $('againBtn').addEventListener('click', () => {
+    // Playing again is a new game: it costs energy like any other.
+    if (!spendEnergy(meta, Date.now())) { toast(`Not enough energy: a game costs ${META.energy.cost}. +1 every ${META.energy.regenMin} min.`); return; }
+    save();
+    startRun(g.mode, g.mapKey, g.coop, g.stage, g.tier);
+  });
   new ResizeObserver(resize).observe($('wrap'));
 
   // ---------- loop ----------
