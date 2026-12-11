@@ -576,3 +576,13 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Before the first video (not at launch): Google's consent screen where the law needs it, then the iPhone "Allow tracking?" prompt, then the ad SDK starts. If consent is needed but cannot be asked, videos stay off and the player is told. Why: store data forms and EU/UK rules; asking at the first video tap keeps the first launch clean.
 - Shop → Account → "Ad privacy choices" reopens Google's screen where one applies.
 - Needs the owner's AdMob account: the consent screen only exists after a message is published under Privacy & messaging for the real app IDs.
+
+## 2026-12-12 — Real Firebase project "mochi" (mochi-663da)
+- Created on the publisher's Google account (organisation alarmpulse.io). Google Analytics and Gemini off. Free Spark plan.
+- Guest (Anonymous) sign-in on. "Auto clean-up" left off. Why: it deletes guest accounts after 30 days, which would cut players off from their cloud saves.
+- Firestore in asia-southeast1 (Singapore), the closest region to the owner (UTC+8). This cannot be changed later. Production mode; `firestore.rules` (players + gcSaves) published through the console.
+- Web app "Mochi" registered; its config is in `.env.local` (not committed). Builds pick it up automatically.
+- Checked against the real project: own save saves and loads; another player's save, oversized saves and listing Game Center copies are refused; a Game Center copy saves and loads.
+- iPhone Simulator and Android emulator (fresh installs, Play as guest, tour skipped): each wrote its own `players/{uid}` document in Singapore.
+- Not tested: real Game Center sign-in on a phone. Scheduled backups need the paid Blaze plan, so there are none.
+- Rules are changed in the console (Firestore → Rules) until the Firebase CLI is signed in; keep it matching `firestore.rules`.
