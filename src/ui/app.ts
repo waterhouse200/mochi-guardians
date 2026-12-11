@@ -4,7 +4,7 @@ import { makeRng } from '../core/rng';
 import { CHALLENGE } from '../data/challenge';
 import { BEATEN_BY, EL_COLOR, GLYPH } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
-import type { MapId } from '../data/maps';
+import { MAPS, type MapId } from '../data/maps';
 import { META } from '../data/meta';
 import { RULES } from '../data/rules';
 import { HEROES } from '../data/heroes';
@@ -269,7 +269,7 @@ export function startApp(): Game {
       $('endTitle').textContent = g.won ? 'All 200 waves cleared!' : `You held for ${waves} wave${waves === 1 ? '' : 's'}`;
       $('endStars').textContent = '';
       $('endBody').innerHTML = `<div class="stat3"><div><b>${g.kills}</b><small>defeated</small></div><div><b>${g.perksTaken.length}</b><small>perks</small></div><div><b>${g.forgeLvl}</b><small>forge</small></div></div>`
-        + `<p class="muted">${sum.place ? `#${sum.place} on your chart. ` : ''}${tier ? `${tier.wave - meta.bestWave} more wave${tier.wave - meta.bestWave === 1 ? '' : 's'} to ${tier.name}.` : 'Legend tier reached.'}</p>`;
+        + `<p class="muted">${sum.place ? `#${sum.place} on your ${MAPS[g.mapKey].name} ranking. ` : ''}${tier ? `${tier.wave - meta.bestWave} more wave${tier.wave - meta.bestWave === 1 ? '' : 's'} to ${tier.name}.` : 'Legend tier reached.'}</p>`;
     } else {
       $('endTitle').textContent = g.won ? 'Village safe!' : 'The jars were eaten';
       $('endStars').innerHTML = g.won ? '★'.repeat(g.stars) + `<span>${'★'.repeat(3 - g.stars)}</span>` : '';

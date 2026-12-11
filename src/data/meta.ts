@@ -65,5 +65,6 @@ export const META = {
   solo: { base: 40, perStar: 10, replay: 0.25 },
   /** Challenge: per 5 waves cleared. Fragments go to guardians used in the run. */
   challenge: { candyPer5: 15, fragsPer5: 1 },
-  chartSize: 20,
+  /** Challenge runs kept for each ranking. There is one ranking per maze, per difficulty, solo and co-op apart. */
+  chartSize: 5,
 } as const;

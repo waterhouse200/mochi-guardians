@@ -16,7 +16,7 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward,
+  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward,
 } from '../meta/meta';
 import { IC } from './icons';
 import { paintMiniMap, paintPortraits, paintVillage, portraitHtml, setSkins } from './portrait';
@@ -55,7 +55,7 @@ export function rewardHtml(r: Reward): string {
 export function createMenu(d: MenuDeps) {
   const s = d.state;
   let tab: Tab = 'home';
-  let sheetMode: Mode = 'challenge', sheetMap: MapId = 'maze', sheetCoop = false, sheetStage = 1, sheetTier: Tier = 'easy', chalTier: Tier = 'easy';
+  let sheetMode: Mode = 'challenge', sheetMap: MapId = 'maze', sheetCoop = false, sheetStage = 1, sheetTier: Tier = 'easy', chalTier: Tier = 'easy', chartMap: MapId = 'maze';
   let clock = 0, raf = 0, last = 0, visible = false, lastSecond = -1;
 
 
@@ -260,24 +260,21 @@ export function createMenu(d: MenuDeps) {
   }
 
   function chart(): string {
-    type Row = { wave: number; html: string };
-    const rows: Row[] = s.runs.map((r) => ({
-      wave: r.wave,
-      html: `<b class="wv">Wave ${r.wave}</b><span class="grow"><small>${MAPS[r.map].name} · ${r.day}${r.coop ? ' · Co-op' : ''}${r.tier ? ' · ' + TIER_NAME[r.tier] : ''}</small>
-        <span class="used">${r.used.map((k) => portraitHtml(k, 24)).join('')}</span></span>`,
-    }));
-    let place = 0;
-    const list = [
-      ...rows.map((r) => ({ ...r, kind: 'run' as const })),
-      ...META.tiers.map((t) => ({ wave: t.wave, kind: 'tier' as const, html: `<b class="wv" style="color:${t.color}">Wave ${t.wave}</b><span class="grow"><small>${t.name} target</small></span>${s.bestWave >= t.wave ? `<span class="pill gold">${IC.check}</span>` : ''}` })),
-    ].sort((a, b) => b.wave - a.wave || (a.kind === 'tier' ? -1 : 1));
+    const mazes = [...new Set<MapId>([...CHALLENGE_MAPS, ...COOP_MAPS, ...s.runs.map((r) => r.map)])];
+    if (!mazes.includes(chartMap)) chartMap = mazes[0];
+    const best = (m: MapId) => s.runs.find((r) => r.map === m)?.wave ?? 0;
+    // One ranking per maze and difficulty; solo and co-op apart.
+    const boards = [...TIERS.map((t) => ({ name: TIER_NAME[t], runs: mazeRuns(s, chartMap, false, t) })), { name: 'Co-op', runs: mazeRuns(s, chartMap, true, 'easy') }].filter((b) => b.runs.length);
     return `
       <div class="statTiles"><div><b>${s.bestWave}</b><small>best wave</small></div><div><b>${s.runs.length}</b><small>runs ranked</small></div><div><b>${s.streak.count}</b><small>day streak</small></div></div>
-      <div class="panelCard list">` + (rows.length ? '' : '<p class="muted">No runs yet. Play the Challenge to set your first record.</p>')
-      + list.map((r) => r.kind === 'run'
-        ? `<div class="rank r${++place}"><span class="n">${place}</span>${r.html}</div>`
-        : `<div class="rank tier"><span class="n">${IC.trophy}</span>${r.html}</div>`).join('') + `</div>
-      <p class="foot">Your best Challenge runs on this device, with the team that got there. Target rows are goals, not other players.</p>`;
+      <div class="mazeTabs">${mazes.map((m) => `<button class="${m === chartMap ? 'on' : ''}" data-act="chartMap" data-id="${m}"><b>${MAPS[m].name}</b><small>${best(m) ? 'wave ' + best(m) : 'no runs'}</small></button>`).join('')}</div>
+      ${boards.length ? boards.map((b) => `<div class="row between secHead"><b>${MAPS[chartMap].name} · ${b.name}</b><small class="muted">best ${META.chartSize} kept</small></div>
+        <div class="panelCard list">${b.runs.map((r, i) => `<div class="rank r${i + 1}"><span class="n">${i + 1}</span><b class="wv">Wave ${r.wave}</b><span class="grow"><small>${r.day}</small>
+          <span class="used">${r.used.map((k) => portraitHtml(k, 24)).join('')}</span></span></div>`).join('')}</div>`).join('')
+        : `<div class="panelCard list"><p class="muted">No runs on ${MAPS[chartMap].name} yet. Play the Challenge there to set your first record.</p></div>`}
+      <div class="row between secHead"><b>Targets</b><small class="muted">any maze</small></div>
+      <div class="panelCard list">${META.tiers.map((t) => `<div class="rank tier"><span class="n">${IC.trophy}</span><b class="wv" style="color:${t.color}">Wave ${t.wave}</b><span class="grow"><small>${t.name} target</small></span>${s.bestWave >= t.wave ? `<span class="pill gold">${IC.check}</span>` : ''}</div>`).join('')}</div>
+      <p class="foot">Each maze has its own ranking for each difficulty, with the team that got there. Targets are goals, not other players.</p>`;
   }
 
   function rewards(): string {
@@ -350,10 +347,10 @@ export function createMenu(d: MenuDeps) {
   /** Your ranking, shown before a Challenge run: top three runs and the next tier to reach. */
   function ranking(): string {
     const tier = META.tiers.find((t) => t.wave > s.bestWave);
-    const mine = s.runs.filter((r) => !!r.coop === sheetCoop && (sheetCoop || (r.tier ?? 'easy') === sheetTier));
-    const rows = mine.slice(0, 3).map((r, i) => `<div class="rank r${i + 1}"><span class="n">${i + 1}</span><b class="wv">Wave ${r.wave}</b><span class="grow"><small>${MAPS[r.map].name}${r.coop ? ' · Co-op' : ''} · ${r.day}</small></span></div>`).join('');
-    return `<div class="rankBox"><div class="row between"><b>${IC.trophy} ${sheetCoop ? 'Co-op ranking' : `Your ${TIER_NAME[sheetTier]} ranking`}</b><small class="goldText">${tier ? `${tier.name} at wave ${tier.wave}` : 'Legend reached'}</small></div>
-      ${rows || '<small class="muted">No runs yet. This one sets your first record.</small>'}</div>`;
+    const mine = mazeRuns(s, sheetMap, sheetCoop, sheetCoop ? 'easy' : sheetTier);
+    const rows = mine.slice(0, 3).map((r, i) => `<div class="rank r${i + 1}"><span class="n">${i + 1}</span><b class="wv">Wave ${r.wave}</b><span class="grow"><small>${r.day}</small></span></div>`).join('');
+    return `<div class="rankBox"><div class="row between"><b>${IC.trophy} ${MAPS[sheetMap].name} · ${sheetCoop ? 'Co-op' : TIER_NAME[sheetTier]} ranking</b><small class="goldText">${tier ? `${tier.name} at wave ${tier.wave}` : 'Legend reached'}</small></div>
+      ${rows || `<small class="muted">No runs on ${MAPS[sheetMap].name} here yet. This one sets your first record.</small>`}</div>`;
   }
   const isStage = () => sheetMode === 'solo' && !sheetCoop;
   function openSheet(mode: Mode, coop: boolean, stage = sheetStage) {
@@ -461,6 +458,7 @@ export function createMenu(d: MenuDeps) {
     else if (act === 'skin') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (setSkin(s, id, +b.dataset.look!)) { d.save(); render(); $('tabBody').scrollTop = y; } }
     else if (act === 'buyLook') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop, l = META.special.looks.find((x) => x.id === +b.dataset.look!); if (l && buyLook(s, id, l.id)) { d.save(); render(); $('tabBody').scrollTop = y; flash(`${TOWERS[id].name} now wears ${l.name}!`); } }
     else if (act === 'spFragOne') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (specialFragsFor(s, id)) { d.save(); render(); $('tabBody').scrollTop = y; flash(`+${META.special.fragOne} ${TOWERS[id].name} fragments`); } }
+    else if (act === 'chartMap') { chartMap = b.dataset.id as MapId; const y = $('tabBody').scrollTop; render(); $('tabBody').scrollTop = y; }
     else if (act === 'spFrags') got('Team fragments', specialFrags(s));
     else if (act === 'chest') {
       if (chestReady(s, now)) got('Daily Surprise!', openChest(s, now, d.rng));

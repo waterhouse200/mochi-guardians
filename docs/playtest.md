@@ -359,3 +359,9 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 | Honey Hook | 60 / 66 | 33 / 40 | 30 / 31 |
 
 Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than Meadow for the bot. Not hand-played. Because one ranking mixes mazes, runs on Mochi Maze will tend to top it.
+
+## 2026-12-11 — A ranking for each maze
+
+**Why:** owner direction. One shared ranking let the easiest maze (Mochi Maze) fill the top.
+
+**Changed:** rankings are per maze, per difficulty, with solo and co-op apart. `chartSize` 20 → 5 runs kept per ranking. The Challenge sheet shows the ranking for the maze and difficulty picked; the Chart page has a tab per maze; the end screen says the place on that maze's ranking. "Best wave" and the Bronze–Legend targets still count any maze. Old runs stay, filed under their maze.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/rng';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, metaBonus, newMeta, openChest, rankCost, recordRun, touchDay, upgradeChar,
+  fragNeed, metaBonus, newMeta, openChest, rankCost, mazeRuns, recordRun, touchDay, upgradeChar,
 } from '../src/meta/meta';
 import { loadMeta, saveMeta } from '../src/meta/save';
 
@@ -97,15 +97,20 @@ describe('runs, quests and milestones', () => {
     expect(s.bestWave).toBe(23);
     expect(s.candy).toBe(60);
   });
-  it('the chart keeps the best 20 runs, highest first', () => {
-    const s = newMeta();
-    for (let w = 1; w <= 25; w++) recordRun(s, { mode: 'challenge', map: 'twin', wave: w, won: false, stars: 0, kills: 0, used: ['pip'] }, T0, rng());
-    expect(s.runs.length).toBe(20);
-    expect(s.runs[0].wave).toBe(25);
-    expect(s.runs[19].wave).toBe(6);
-    const low = recordRun(s, { mode: 'challenge', map: 'twin', wave: 2, won: false, stars: 0, kills: 0, used: ['pip'] }, T0, rng());
-    expect(low.place).toBe(0);
-    expect(low.newBest).toBe(false);
+  it('each maze and difficulty has its own ranking of the best 5 runs', () => {
+    const s = newMeta(), run = (map: 'maze' | 'meadow', wave: number, tier?: 'hard') => recordRun(s, { mode: 'challenge', map, wave, won: false, stars: 0, kills: 0, used: ['pip'], tier }, T0, rng());
+    for (let w = 1; w <= 8; w++) run('maze', w * 10);
+    expect(mazeRuns(s, 'maze', false, 'easy').map((r) => r.wave)).toEqual([80, 70, 60, 50, 40]);
+    // A modest run on another maze is #1 there, however deep the runs on Mochi Maze went.
+    expect(run('meadow', 12).place).toBe(1);
+    expect(run('meadow', 20).place).toBe(1);
+    expect(run('maze', 55).place).toBe(4);
+    expect(run('maze', 3).place).toBe(0);
+    // Difficulties are ranked apart too.
+    expect(run('maze', 9, 'hard').place).toBe(1);
+    expect(mazeRuns(s, 'maze', false, 'easy').length).toBe(5);
+    expect(mazeRuns(s, 'meadow', false, 'easy').map((r) => r.wave)).toEqual([20, 12]);
+    expect(s.runs.length).toBe(8);
   });
   it('Solo pays in full on first clear and 25% on replay', () => {
     const s = newMeta();

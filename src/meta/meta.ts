@@ -402,6 +402,13 @@ export interface RunSummary {
   box?: boolean;
 }
 
+const rankKey = (r: RunEntry) => `${r.map}|${r.coop ? 'c' : 's'}|${r.tier ?? 'easy'}`;
+
+/** One ranking: the best Challenge runs on a maze at a difficulty, highest wave first. */
+export function mazeRuns(s: MetaState, map: MapId, coop: boolean, tier: Tier): RunEntry[] {
+  return s.runs.filter((r) => r.map === map && !!r.coop === coop && (r.tier ?? 'easy') === tier);
+}
+
 export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): RunSummary {
   touchDay(s, now);
   s.last = { mode: run.mode, map: run.map, coop: !!run.coop, wave: run.wave, won: run.won, stars: run.stars };
@@ -447,8 +454,10 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
       const entry: RunEntry = { wave: run.wave, map: run.map, day: dayKey(now), used: run.used, kills: run.kills, ...(run.coop ? { coop: true } : {}), ...(cTier !== 'easy' ? { tier: cTier } : {}) };
       s.runs.push(entry);
       s.runs.sort((a, b) => b.wave - a.wave);
-      s.runs = s.runs.slice(0, META.chartSize);
-      place = s.runs.indexOf(entry) + 1;
+      // Each maze has its own ranking (per difficulty; solo and co-op apart): keep the best few of each.
+      const seen: Record<string, number> = {};
+      s.runs = s.runs.filter((r) => (seen[rankKey(r)] = (seen[rankKey(r)] || 0) + 1) <= META.chartSize);
+      place = mazeRuns(s, entry.map, !!entry.coop, entry.tier ?? 'easy').indexOf(entry) + 1;
     }
   }
   give(s, reward);
