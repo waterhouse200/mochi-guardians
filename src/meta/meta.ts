@@ -41,8 +41,8 @@ export interface MetaState {
   candy: number;
   /** Special Tokens. Only `grantPack` adds to this. */
   special: number;
-  /** Base damage rank, 0..10. */
-  rank: number;
+  /** Level of each mochi, 0..10. Each level adds damage to that mochi only. */
+  ranks: Record<TowerId, number>;
   frags: Record<TowerId, number>;
   /** Star upgrades bought per character, 0..4 (shown as 1..5 stars). */
   stars: Record<TowerId, number>;
@@ -77,7 +77,7 @@ const perChar = (v: number) => Object.fromEntries(ALL_MOCHI.map((k) => [k, v])) 
 
 export function newMeta(): MetaState {
   return {
-    v: 1, candy: 0, special: 0, rank: 0, frags: perChar(0), stars: perChar(0), chestAt: 0,
+    v: 1, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
     solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null, stages: [], stagesHard: {}, stagesHell: {}, owned: [], tier: 'easy',
@@ -153,18 +153,29 @@ export function touchDay(s: MetaState, now: number): void {
 
 // ---------- upgrades ----------
 
-/** Star Candy cost of the next base damage rank, or null at the cap. */
-export function rankCost(s: MetaState): number | null {
-  if (s.rank >= META.rank.max) return null;
-  return Math.round(META.rank.baseCost * Math.pow(META.rank.growth, s.rank));
+/** Star Candy cost of a mochi's next level, or null at the cap. */
+export function rankCost(s: MetaState, id: TowerId): number | null {
+  if (s.ranks[id] >= META.rank.max) return null;
+  return Math.round(META.rank.baseCost * Math.pow(META.rank.growth, s.ranks[id]));
 }
 
-export function buyRank(s: MetaState): boolean {
-  const c = rankCost(s);
-  if (c === null || s.candy < c) return false;
+export function buyRank(s: MetaState, id: TowerId): boolean {
+  const c = rankCost(s, id);
+  if (c === null || s.candy < c || !owns(s, id)) return false;
   s.candy -= c;
-  s.rank++;
+  s.ranks[id]++;
   return true;
+}
+
+/** Special Token price of a mochi's next level, or null at the cap. */
+export function rankTokenCost(s: MetaState, id: TowerId): number | null {
+  const c = rankCost(s, id);
+  return c === null ? null : Math.ceil(c / META.special.candyPerToken);
+}
+
+/** Total damage bonus of one mochi: its level and its stars multiplied. */
+export function power(s: MetaState, id: TowerId): number {
+  return (1 + s.ranks[id] * META.rank.dmg) * (1 + charBonus(s, id)) - 1;
 }
 
 /** Fragments needed for a character's next star, or null at 5 stars. */
@@ -184,8 +195,10 @@ export function upgradeChar(s: MetaState, id: TowerId): boolean {
   return true;
 }
 
-export function metaBonus(s: MetaState): { rank: number; char: Record<TowerId, number> } {
-  return { rank: s.rank, char: Object.fromEntries(ALL_MOCHI.map((k) => [k, charBonus(s, k)])) as Record<TowerId, number> };
+export function metaBonus(s: MetaState): { rank: number; heroRank: number; char: Record<TowerId, number> } {
+  // The hero fights at the average level of the line-up, rounded down.
+  const heroRank = s.loadout.length ? Math.floor(s.loadout.reduce((a, k) => a + s.ranks[k], 0) / s.loadout.length) : 0;
+  return { rank: 0, heroRank, char: Object.fromEntries(ALL_MOCHI.map((k) => [k, power(s, k)])) as Record<TowerId, number> };
 }
 
 // ---------- daily surprise ----------
@@ -245,11 +258,12 @@ export function specialChest(s: MetaState, rng: Rng): Reward | null {
   return give(s, r);
 }
 
-/** Spend tokens on one base-damage rank (the same ranks Star Candy buys; cap unchanged). */
-export function specialRank(s: MetaState): boolean {
-  if (s.rank >= META.rank.max || s.special < META.special.rankCost) return false;
-  s.special -= META.special.rankCost;
-  s.rank++;
+/** Pay for a mochi's next level with tokens instead of Star Candy. */
+export function specialRank(s: MetaState, id: TowerId): boolean {
+  const c = rankTokenCost(s, id);
+  if (c === null || s.special < c || !owns(s, id)) return false;
+  s.special -= c;
+  s.ranks[id]++;
   return true;
 }
 

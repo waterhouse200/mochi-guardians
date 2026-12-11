@@ -15,7 +15,7 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, specialFrags, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, questReady, rankCost, toggleLoadout, upgradeChar, type MetaState, type Reward,
+  fragNeed, milestoneReady, specialChest, specialFrags, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward,
 } from '../meta/meta';
 import { IC } from './icons';
 import { paintMiniMap, paintPortraits, paintVillage, portraitHtml } from './portrait';
@@ -108,7 +108,7 @@ export function createMenu(d: MenuDeps) {
         <i class="sun"></i>${[1, 2, 3, 4, 5, 6].map((i) => `<i class="spark k${i}"></i>`).join('')}<i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="hill h1"></i><i class="hill h2"></i>
         <div class="rail left">
           ${railBtn('mochi', 'Mochi', IC.mochi, upgradable() > 0)}
-          ${railBtn('upgrades', 'Upgrades', IC.up, (rankCost(s) ?? Infinity) <= s.candy)}
+          ${railBtn('upgrades', 'Upgrades', IC.up, s.loadout.some((k) => (rankCost(s, k) ?? Infinity) <= s.candy))}
           ${railBtn('shop', 'Shop', IC.gem, false)}
         </div>
         <div class="rail right">
@@ -164,11 +164,10 @@ export function createMenu(d: MenuDeps) {
           ${has ? `<span class="tag gold">Owned</span>` : `<button class="chunky ${ok ? 'primary' : ''}" data-act="spMochi" data-id="${k}" ${ok ? '' : 'disabled'}>${IC.gem} ${cost}</button>`}</div>`; }).join('')}</div>
       <div class="row between secHead"><b>Power up</b></div>
       <div class="panelCard">
-        ${row('Attack rank +1', s.rank >= META.rank.max ? 'Max rank reached.' : `Base damage rank ${s.rank} to ${s.rank + 1}: +${pct(META.rank.dmg)} for every guardian. Same ranks Star Candy buys.`, 'spRank', S.rankCost, s.rank < META.rank.max && s.special >= S.rankCost, s.rank >= META.rank.max ? 'Max' : undefined)}
         ${row('Team fragments', `${S.fragEach} fragments for each of the ${s.loadout.length} guardians on your team.`, 'spFrags', S.fragCost, s.special >= S.fragCost && s.loadout.length > 0)}
         ${row('Extra Daily Surprise', `${c0}–${c1} Star Candy and ${f0}–${f1} fragments, right now. Your free daily one is not used up.`, 'spChest', S.chestCost, s.special >= S.chestCost)}
       </div>
-      <p class="foot">Buying opens with the app store version of the game. Tokens save time; power is still capped at 5★ and rank 10 for everyone.</p>`;
+      <p class="foot">Buying opens with the app store version of the game. Tokens can also pay for a mochi's next level: pick the mochi on the Mochi page. Tokens save time; power is still capped at 5★ and level 10 for everyone.</p>`;
   }
 
   let selChar: TowerId = ALL_MOCHI[0];
@@ -178,12 +177,12 @@ export function createMenu(d: MenuDeps) {
   /** Mochi: one guardian on a stage, the whole cast as tiles underneath. */
   function mochi(): string {
     const k = selChar, b = TOWERS[k], need = fragNeed(s, k), have = s.frags[k], stars = s.stars[k] + 1, can = need !== null && have >= need;
-    const inTeam = s.loadout.includes(k);
+    const inTeam = s.loadout.includes(k), lv = s.ranks[k], lvCost = rankCost(s, k), lvTok = rankTokenCost(s, k);
     const slots = Array.from({ length: RULES.loadoutSize }, (_, i) => s.loadout[i]);
     return `
       <div class="lineup"><div class="row between"><b>Your line-up</b><small>${s.loadout.length}/${RULES.loadoutSize} · tap one to view, upgrade or swap</small></div>
         <div class="slots">${slots.map((id) => id
-          ? `<button class="lslot ${id === k ? 'on' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[TOWERS[id].el]}">${portraitHtml(id, 40)}<small>${'★'.repeat(s.stars[id] + 1)}</small></button>`
+          ? `<button class="lslot ${id === k ? 'on' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[TOWERS[id].el]}">${portraitHtml(id, 40)}<small>Lv ${s.ranks[id]}</small></button>`
           : '<span class="lslot empty">+</span>').join('')}</div></div>
       <div class="stage" style="--e:${EL_COLOR[b.el]}">
         <div class="stagePic">${portraitHtml(k, 104)}</div>
@@ -194,10 +193,16 @@ export function createMenu(d: MenuDeps) {
           <small>${b.desc}</small>
         </div>
         <div class="stageFoot">
+          <div class="lvRow"><span class="lvBadge">Lv ${lv}</span><div class="grow"><div class="pips">${Array.from({ length: META.rank.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>
+            <small class="muted">${b.name} hits +${pct(lv * META.rank.dmg)} harder${lvCost === null ? '. Max level.' : `. Next level: +${pct(META.rank.dmg)}.`}</small></div></div>
+          ${lvCost === null ? '' : `<div class="row gap lvBtns"><button class="chunky ${s.candy >= lvCost ? 'primary' : ''}" data-act="rank" data-id="${k}" ${s.candy >= lvCost ? '' : 'disabled'}>Level up · ${IC.candy} ${lvCost}</button>
+            <button class="chunky tok" data-act="spRank" data-id="${k}" ${s.special >= lvTok! ? '' : 'disabled'}>or ${IC.gem} ${lvTok}</button></div>
+            ${s.candy >= lvCost ? '' : `<small class="muted">You need ${lvCost - s.candy} more Star Candy for ${b.name}'s next level.</small>`}`}
+          <hr class="soft">
           ${need === null
             ? `<div class="bar full"><i style="width:100%"></i></div><small class="goldText">Max power +${pct(charBonus(s, k))}</small>`
             : `<div class="bar"><i style="width:${Math.min(100, (have / need) * 100)}%"></i></div>
-               <div class="row between"><small>${IC.frag} ${have}/${need} fragments</small><small class="muted">power +${pct(charBonus(s, k))}</small></div>`}
+               <div class="row between"><small>${IC.frag} ${have}/${need} fragments</small><small class="muted">stars +${pct(charBonus(s, k))}</small></div>`}
           ${need === null ? '' : can
             ? `<button class="chunky wide primary" data-act="star" data-id="${k}">Upgrade to ${stars + 1}★</button>`
             : `<small class="muted">Collect ${need - have} more fragment${need - have === 1 ? '' : 's'} to upgrade ${b.name} to ${stars + 1}★.</small>`}
@@ -209,31 +214,30 @@ export function createMenu(d: MenuDeps) {
       const t = TOWERS[id], n = fragNeed(s, id), up = n !== null && s.frags[id] >= n;
       if (!owns(s, id)) return `<button class="tile shut" data-tab="shop" style="--e:${EL_COLOR[t.el]}">${portraitHtml(id, 50)}<b>${t.name}</b><small>${IC.gem} Shop</small></button>`;
       return `<button class="tile ${id === k ? 'on' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[t.el]}">
-        ${portraitHtml(id, 50)}<b>${t.name}</b><small>${GLYPH[t.el]} ${'★'.repeat(s.stars[id] + 1)}</small>
+        ${portraitHtml(id, 50)}<b>${t.name}</b><small>Lv ${s.ranks[id]} · ${'★'.repeat(s.stars[id] + 1)}</small>
         ${s.loadout.includes(id) ? `<span class="teamDot">${IC.check}</span>` : ''}${up ? '<i class="ndot on"></i>' : ''}</button>`;
     }).join('') + `</div>
-      <p class="foot">Fragments belong to one guardian each. They come from stage treasure boxes, quests and the Daily Surprise. Each star adds +2% power, up to +8%.</p>`;
+      <p class="foot">Fragments belong to one guardian each. They come from stage treasure boxes, quests and the Daily Surprise. Each star adds +2% power, up to +8%. Levels are bought with Star Candy, one mochi at a time, and each costs more than the last.</p>`;
   }
 
+  /** Upgrades: every mochi you own with its own level. Line-up first. */
   function upgrades(): string {
-    const cost = rankCost(s), can = cost !== null && s.candy >= cost;
     const maxPow = (1 + META.rank.max * META.rank.dmg) * 1.08 - 1;
+    const list = [...s.loadout, ...roster(s).filter((k) => !s.loadout.includes(k))];
+    const total = roster(s).reduce((a, k) => a + s.ranks[k], 0);
     return `
       <div class="rankHero">
-        <div class="ring" style="--p:${s.rank / META.rank.max}"><b>${s.rank}</b><small>rank</small></div>
-        <div class="grow"><b>Base damage <span class="goldText">+${pct(s.rank * META.rank.dmg)}</span></b>
-          <small>Every guardian hits harder in every mode.</small>
-          <div class="pips">${Array.from({ length: META.rank.max }, (_, i) => `<i class="${i < s.rank ? 'on' : ''}"></i>`).join('')}</div></div>
+        <div class="ring" style="--p:${total / (roster(s).length * META.rank.max)}"><b>${total}</b><small>levels</small></div>
+        <div class="grow"><b>Each mochi levels up on its own</b>
+          <small>A level makes that one mochi hit +${pct(META.rank.dmg)} harder. Each level costs more Star Candy than the last, so choose who to raise.</small></div>
       </div>
-      ${cost === null ? '<button class="chunky wide" disabled>Max rank reached</button>'
-        : `<button class="chunky wide ${can ? 'primary' : ''}" data-act="rank" ${can ? '' : 'disabled'}>Rank ${s.rank + 1} · ${IC.candy} ${cost}</button>
-           ${can ? '' : `<small class="muted need">You need ${cost - s.candy} more Star Candy.</small>`}`}
-      <div class="row between secHead"><b>Power of each guardian</b></div>
+      <div class="row between secHead"><b>Your mochi</b><small class="muted">line-up first</small></div>
       <div class="panelCard">
-        ${roster(s).map((k) => { const v = (1 + s.rank * META.rank.dmg) * (1 + charBonus(s, k)) - 1;
-          return `<div class="powRow">${portraitHtml(k, 30)}<span class="nm">${TOWERS[k].name}</span><div class="bar"><i style="width:${Math.min(100, (v / maxPow) * 100)}%;background:${EL_COLOR[TOWERS[k].el]}"></i></div><b>+${pct(v)}</b></div>`; }).join('')}
+        ${list.map((k) => { const v = power(s, k), c = rankCost(s, k), ok = c !== null && s.candy >= c;
+          return `<div class="powRow"><button class="face" data-act="goChar" data-id="${k}">${portraitHtml(k, 34)}</button><span class="nm">${TOWERS[k].name}<small>Lv ${s.ranks[k]}${s.loadout.includes(k) ? ' · in line-up' : ''}</small></span><div class="bar"><i style="width:${Math.min(100, (v / maxPow) * 100)}%;background:${EL_COLOR[TOWERS[k].el]}"></i></div><b>+${pct(v)}</b>
+            ${c === null ? '<span class="tag gold">Max</span>' : `<button class="chunky ${ok ? 'primary' : ''}" data-act="rank" data-id="${k}" ${ok ? '' : 'disabled'}>${IC.candy} ${c}</button>`}</div>`; }).join('')}
       </div>
-      <p class="foot">+4% per rank, 10 ranks. Power = rank bonus × star bonus. Earn Star Candy from the Challenge and rewards.</p>`;
+      <p class="foot">+${pct(META.rank.dmg)} per level, 10 levels. Power = level bonus × star bonus. Chef Momo fights at the average level of your line-up. Tap a face to open that mochi.</p>`;
   }
 
   function chart(): string {
@@ -426,7 +430,8 @@ export function createMenu(d: MenuDeps) {
       if (toggleLoadout(s, b.dataset.id as TowerId)) { d.save(); render(); }
       else flash('Team is full. Take one out first.');
     }
-    else if (act === 'spRank') { if (specialRank(s)) { d.save(); render(); flash(`Base damage +${pct(s.rank * META.rank.dmg)}`); } }
+    else if (act === 'spRank') { const id = b.dataset.id as TowerId; if (specialRank(s, id)) { d.save(); render(); flash(`${TOWERS[id].name} is level ${s.ranks[id]}!`); } }
+    else if (act === 'goChar') { selChar = b.dataset.id as TowerId; tab = 'mochi'; $('tabBody').scrollTop = 0; render(); }
     else if (act === 'spMochi') { const id = b.dataset.id as TowerId; if (buyMochi(s, id)) { d.save(); selChar = id; render(); flash(`${TOWERS[id].name} joined! Add them to your team.`); } }
     else if (act === 'spChest') got('Extra Daily Surprise!', specialChest(s, d.rng));
     else if (act === 'spFrags') got('Team fragments', specialFrags(s));
@@ -434,7 +439,7 @@ export function createMenu(d: MenuDeps) {
       if (chestReady(s, now)) got('Daily Surprise!', openChest(s, now, d.rng));
       else { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
     } else if (act === 'star') { if (upgradeChar(s, b.dataset.id as TowerId)) { d.save(); render(); flash(`${TOWERS[b.dataset.id as TowerId].name} is stronger!`); } }
-    else if (act === 'rank') { if (buyRank(s)) { d.save(); render(); flash(`Base damage +${pct(s.rank * META.rank.dmg)}`); } }
+    else if (act === 'rank') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (buyRank(s, id)) { d.save(); render(); $('tabBody').scrollTop = y; flash(`${TOWERS[id].name} is level ${s.ranks[id]}!`); } }
     else if (act === 'cal') got('Login gift', claimCalendar(s, now, d.rng));
     else if (act === 'quest') got('Quest complete', claimQuest(s, b.dataset.id as 'waves' | 'kills' | 'reach', d.rng));
     else if (act === 'mile') got('Milestone reached', claimMilestone(s, +b.dataset.id!, d.rng));

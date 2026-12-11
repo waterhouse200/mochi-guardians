@@ -17,7 +17,7 @@ export function loadMeta(store: Store): MetaState {
     const data = JSON.parse(raw) as Partial<MetaState>;
     if (data.v !== 1) return base;
     // Merge over defaults so saves from older builds pick up new fields and new characters.
-    return {
+    const out: MetaState = {
       ...base, ...data,
       frags: { ...base.frags, ...data.frags },
       tier: data.tier === 'hard' || data.tier === 'abyss' ? data.tier : 'easy',
@@ -25,6 +25,8 @@ export function loadMeta(store: Store): MetaState {
       stagesHell: { ...data.stagesHell },
       owned: Array.isArray(data.owned) ? data.owned.filter((k) => SPECIAL.includes(k)) : [],
       stars: { ...base.stars, ...data.stars },
+      // Saves from before levels were per mochi had one shared `rank`: every mochi keeps at least that level.
+      ranks: Object.fromEntries(Object.keys(base.ranks).map((k) => [k, Math.max(0, Math.min(10, Math.floor(Math.max(Number(data.ranks?.[k as keyof typeof base.ranks]) || 0, Number((data as { rank?: number }).rank) || 0))))])) as typeof base.ranks,
       cal: { ...base.cal, ...data.cal },
       quests: { ...base.quests, ...data.quests },
       streak: { ...base.streak, ...data.streak },
@@ -32,6 +34,8 @@ export function loadMeta(store: Store): MetaState {
       special: typeof data.special === 'number' && data.special > 0 ? Math.floor(data.special) : 0,
       stages: Array.isArray(data.stages) ? data.stages.filter((n) => typeof n === 'number') : [],
     };
+    delete (out as { rank?: number }).rank; // the old shared rank now lives in `ranks`
+    return out;
   } catch {
     return base;
   }

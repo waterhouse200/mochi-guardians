@@ -66,7 +66,9 @@ export type Mode = 'solo' | 'challenge';
 export interface MetaBonus {
   /** Base damage rank (0..10). */
   rank: number;
-  /** Per-character bonus from stars (0.02 = +2%). */
+  /** Rank the hero uses, when it differs from `rank`. */
+  heroRank?: number;
+  /** Per-character bonus (0.02 = +2%). */
   char: Partial<Record<TowerId, number>>;
 }
 
@@ -703,7 +705,7 @@ export class Game {
 
   /** Hero damage gets the menu rank, perks and the forge, like guardians. */
   private heroDmg(el: Element, base: number): number {
-    return base * (1 + RULES.rankDmg * this.meta.rank) * (1 + this.mods.dmg + this.mods.el[el]) * (1 + CHALLENGE.forge.dmg * this.forgeLvl);
+    return base * (1 + RULES.rankDmg * (this.meta.heroRank ?? this.meta.rank)) * (1 + this.mods.dmg + this.mods.el[el]) * (1 + CHALLENGE.forge.dmg * this.forgeLvl);
   }
 
   get heroReady(): boolean {

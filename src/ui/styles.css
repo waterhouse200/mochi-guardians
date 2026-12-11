@@ -620,3 +620,16 @@ button.primary.xl::after{content:"";position:absolute;top:0;bottom:0;left:-40%;w
 #tabBody:not([data-tab="home"]) .rank.tier .wv{-webkit-text-stroke:0;filter:brightness(.62) saturate(1.7)}
 #crew{left:66px;right:66px;width:calc(100% - 132px);top:20%;height:26%}.bubble{top:17%}
 @media(max-height:700px){.boxLine{display:none}}
+
+/* ---------- level per mochi ---------- */
+#tabBody:not([data-tab="home"]) .pips i.on{background:linear-gradient(180deg,#ffd45e,#f5a623);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.lvRow{display:flex;align-items:center;gap:10px}
+.lvBadge{flex:none;min-width:54px;text-align:center;font-weight:900;font-size:17px;color:#fff;padding:6px 8px;border-radius:12px;background:linear-gradient(#8fd0ff,#3f7fe0);border:2px solid #fff;box-shadow:0 3px 0 #214a9e;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.lvRow .pips{margin:0 0 3px}
+.lvBtns .chunky{flex:2}.lvBtns .chunky.tok{flex:1;white-space:nowrap}.lvBtns .ic{width:16px;height:16px}
+#tabBody:not([data-tab="home"]) .chunky.tok:not(:disabled){background:linear-gradient(#f3e6ff,#d5b8ff);border-color:#7a4fd0;box-shadow:0 4px 0 #4b2c8f;color:#3a1f78}
+hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
+.powRow .face{flex:none;padding:0;border:0;background:none;line-height:0}
+.powRow .nm{width:86px;display:flex;flex-direction:column;line-height:1.15}.powRow .nm small{font-size:10.5px;font-weight:600;color:var(--muted)}
+.powRow .chunky{flex:none;min-width:74px;padding:7px 8px;font-size:12.5px}.powRow .chunky .ic{width:14px;height:14px}
+.powRow>b{width:38px}

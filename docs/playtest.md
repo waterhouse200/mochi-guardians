@@ -253,3 +253,17 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - Bonus critters: chips read "Bonus: Sugar Bunny +40 Sugar", and "What is coming" says in a sentence what the Sugar Bunny / Honey Bee and the Lost Puff do.
 - Look: glossy buttons with a shine on the main one, a drawn mochi logo, three large stars under every cleared level (earned ones gold), sparkles and sun rays on home, bobbing icons, and each inner page (Mochi, Upgrades, Shop, Rewards, Chart, Stage Map) in its own colour with paper cards and drifting dots. Motion is off when the device asks for reduced motion.
 - Not restyled: the pre-run sheet, pop-ups and the in-level HUD stay dark.
+
+## 2026-12-11 — Levels are per mochi, and cost more
+
+**Why:** owner direction. One shared "base damage rank" raised every mochi at once; the level should belong to the mochi selected, and levelling should be hard enough that not everyone ends up at max.
+
+**Changed**
+- `META.rank` is now each mochi's own level (0–10, still +4% per level, still +40% at most). Buying a level raises that mochi only.
+- Cost of the next level: 30 × 1.45^level Star Candy (was 20 × 1.3^rank, shared). One mochi to Lv 10 is about 2,670 Star Candy (the old shared rank was about 850 for the whole cast); a stage first clear pays about 60.
+- Tokens can pay for a level instead: its Star Candy cost ÷ 25, rounded up (2 for the first level, 34 for the last). The flat "attack rank for 4 tokens" in the Shop is gone.
+- Chef Momo uses the average level of the line-up, rounded down (the hero used the shared rank before).
+- Old saves: the shared rank becomes that level on every mochi, so nothing already bought is lost.
+- UI: level badge, pips and "Level up" on the selected mochi on the Mochi page; the Upgrades page lists each mochi with its own level and price.
+
+**Not checked:** the stage curve was tuned with a bot holding a shared rank that grew by one every 8 stages. With per-mochi costs a player will have less power at the same stage, so late stages are harder than that sweep showed. Needs a re-sweep or a hand playtest before the numbers are trusted.

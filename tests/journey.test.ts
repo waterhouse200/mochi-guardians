@@ -64,13 +64,27 @@ describe('what Special Tokens buy', () => {
     expect(buyMochi(s, id)).toBe(false);
     expect(toggleLoadout(s, id)).toBe(true);
   });
-  it('attack rank costs tokens and stops at the same cap', () => {
+  it('a level can be paid in tokens, for one mochi, up to the same cap', () => {
     const s = newMeta();
-    expect(specialRank(s)).toBe(false);
+    expect(specialRank(s, 'pip')).toBe(false);
     grantPack(s, 'jar');
-    expect(specialRank(s)).toBe(true);
-    expect(s.rank).toBe(1);
-    s.rank = META.rank.max;
-    expect(specialRank(s)).toBe(false);
+    expect(specialRank(s, 'pip')).toBe(true);
+    expect(s.ranks.pip).toBe(1);
+    expect(s.ranks.ichi).toBe(0);
+    expect(s.special).toBe(80 - Math.ceil(30 / META.special.candyPerToken));
+    s.ranks.pip = META.rank.max;
+    expect(specialRank(s, 'pip')).toBe(false);
+  });
+});
+
+describe('old saves', () => {
+  it('a shared rank from before becomes that level on every mochi', async () => {
+    const { loadMeta } = await import('../src/meta/save');
+    const old = { ...newMeta(), rank: 2 } as Record<string, unknown>;
+    const store = { getItem: () => JSON.stringify(old), setItem: () => {} };
+    const s = loadMeta(store as unknown as Storage);
+    expect(s.ranks.pip).toBe(2);
+    expect(s.ranks.yuki).toBe(2);
+    expect('rank' in s).toBe(false);
   });
 });

@@ -1,7 +1,8 @@
 // Out-of-level progression: Star Candy, fragments, daily rewards, milestones. First-pass numbers.
 export const META = {
   /** Base damage ranks: +4% each, cap +40%. Cost of rank r (1-based) = baseCost × growth^(r−1). */
-  rank: { max: 10, baseCost: 20, growth: 1.3, dmg: 0.04 },
+  /** Level of one mochi (each has its own). Cost of the next level = baseCost × growth^level. +dmg per level. */
+  rank: { max: 10, baseCost: 30, growth: 1.45, dmg: 0.04 },
   /** Character stars from fragments. need[i] = fragments to go from star i+1 to i+2. Bonus caps at +8% (BRIEF §1 pillar 5). */
   star: { need: [10, 20, 40, 80], bonus: [0, 0.02, 0.04, 0.06, 0.08] },
   /**
@@ -15,8 +16,8 @@ export const META = {
     /** Fragments for every guardian on the team. */
     fragCost: 8,
     fragEach: 3,
-    /** One base-damage rank, paid in tokens instead of Star Candy. Same 10-rank cap. */
-    rankCost: 4,
+    /** A level can be paid in tokens instead: its Star Candy cost ÷ this, rounded up. Same 10-level cap. */
+    candyPerToken: 25,
     /** Price of each special mochi. */
     mochi: { saku: 40, kina: 40 } as Record<string, number>,
   },

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/rng';
-import { META } from '../src/data/meta';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
   fragNeed, metaBonus, newMeta, openChest, rankCost, recordRun, touchDay, upgradeChar,
@@ -11,22 +10,33 @@ const T0 = new Date(2026, 11, 10, 9, 0, 0).getTime();
 const HOUR = 3600000, DAY = 24 * HOUR;
 const rng = () => makeRng(1);
 
-describe('base damage ranks', () => {
-  it('cost 20 × 1.3^(r−1), +4% each, capped at 10', () => {
+describe('mochi levels', () => {
+  it('each mochi has its own level: cost 30 × 1.45^level, +4% each, capped at 10', () => {
     const s = newMeta();
     s.candy = 100000;
     const costs: number[] = [];
-    while (rankCost(s) !== null) { costs.push(rankCost(s)!); expect(buyRank(s)).toBe(true); }
-    expect(costs.slice(0, 4)).toEqual([20, 26, 34, 44]);
-    expect(s.rank).toBe(10);
-    expect(buyRank(s)).toBe(false);
-    expect(metaBonus(s).rank * META.rank.dmg).toBeCloseTo(0.4);
+    while (rankCost(s, 'pip') !== null) { costs.push(rankCost(s, 'pip')!); expect(buyRank(s, 'pip')).toBe(true); }
+    expect(costs.slice(0, 4)).toEqual([30, 44, 63, 91]);
+    expect(costs.reduce((a, b) => a + b, 0)).toBeGreaterThan(2500); // a full mochi is a long-term goal
+    expect(s.ranks.pip).toBe(10);
+    expect(buyRank(s, 'pip')).toBe(false);
+    expect(s.ranks.ichi).toBe(0); // nobody else moved
+    const m = metaBonus(s);
+    expect(m.rank).toBe(0);
+    expect(m.char.pip).toBeCloseTo(0.4);
+    expect(m.char.ichi).toBe(0);
+  });
+  it('the hero fights at the average level of the line-up, rounded down', () => {
+    const s = newMeta();
+    s.loadout = ['pip', 'ichi'];
+    s.ranks.pip = 5; s.ranks.ichi = 2;
+    expect(metaBonus(s).heroRank).toBe(3);
   });
   it('cannot buy without enough Star Candy', () => {
     const s = newMeta();
-    s.candy = 19;
-    expect(buyRank(s)).toBe(false);
-    expect(s.rank).toBe(0);
+    s.candy = 29;
+    expect(buyRank(s, 'pip')).toBe(false);
+    expect(s.ranks.pip).toBe(0);
   });
 });
 
