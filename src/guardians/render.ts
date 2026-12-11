@@ -114,7 +114,7 @@ function tower(ctx: Ctx, g: Game, t: TowerInst, cell: number) {
   }
   drawMochi(
     ctx,
-    { kind: 'guardian', id: t.type, el: b.el, color: b.color, aura: !!b.aura, lvl: t.lvl, branch: t.branch },
+    { kind: 'guardian', id: t.type, el: b.el, color: b.color, aura: !!b.aura, lvl: t.lvl, branch: t.branch, evo: g.meta.skin?.[t.type] ?? 0 },
     { cell, clock: g.clock, x: t.x, y: t.y, squash: t.squash, angle: t.angle, buffed: !!t.buff, mistRange: stats(t).mist ? stats(t).range : undefined },
   );  if (t.off! > 0) {
     // Knocked out by a boss: dimmed, with a countdown.

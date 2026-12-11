@@ -70,6 +70,8 @@ export interface MetaBonus {
   heroRank?: number;
   /** Per-character bonus (0.02 = +2%). */
   char: Partial<Record<TowerId, number>>;
+  /** Look worn by each mochi (drawing only). */
+  skin?: Partial<Record<TowerId, number>>;
 }
 
 /** Run-only bonuses from perks. All additive. */

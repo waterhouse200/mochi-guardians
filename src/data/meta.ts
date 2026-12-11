@@ -5,6 +5,8 @@ export const META = {
   rank: { max: 10, baseCost: 30, growth: 1.45, dmg: 0.04 },
   /** Character stars from fragments. need[i] = fragments to go from star i+1 to i+2. Bonus caps at +8% (BRIEF §1 pillar 5). */
   star: { need: [10, 20, 40, 80], bonus: [0, 0.02, 0.04, 0.06, 0.08] },
+  /** Each star is an evolution: it unlocks a look the player can wear (looks[i] at i+1 stars). Looks change nothing but the drawing. */
+  looks: ['Classic', 'Sprinkle', 'Ribbon', 'Crown', 'Radiant'],
   /**
    * Special Tokens: the paid currency. They come only from token packs, never from play, quests or chests.
    * Packs have no prices here; the store sets them. What tokens buy stays inside the normal power caps.
@@ -16,6 +18,9 @@ export const META = {
     /** Fragments for every guardian on the team. */
     fragCost: 8,
     fragEach: 3,
+    /** Fragments for one chosen mochi. */
+    fragOneCost: 3,
+    fragOne: 5,
     /** A level can be paid in tokens instead: its Star Candy cost ÷ this, rounded up. Same 10-level cap. */
     candyPerToken: 25,
     /** Price of each special mochi. */

@@ -88,3 +88,35 @@ describe('old saves', () => {
     expect('rank' in s).toBe(false);
   });
 });
+
+describe('evolutions', () => {
+  it('a star unlocks a look, wears it, and the player can switch back but not ahead', async () => {
+    const { setSkin, upgradeChar, metaBonus } = await import('../src/meta/meta');
+    const s = newMeta();
+    expect(setSkin(s, 'pip', 1)).toBe(false);
+    s.frags.pip = 10;
+    expect(upgradeChar(s, 'pip')).toBe(true);
+    expect(s.skins.pip).toBe(1);
+    expect(setSkin(s, 'pip', 0)).toBe(true);
+    expect(setSkin(s, 'pip', 2)).toBe(false);
+    expect(metaBonus(s).skin.pip).toBe(0);
+  });
+  it('tokens buy fragments for one mochi, and not past five stars', async () => {
+    const { specialFragsFor } = await import('../src/meta/meta');
+    const { META } = await import('../src/data/meta');
+    const s = newMeta();
+    expect(specialFragsFor(s, 'pip')).toBe(false);
+    s.special = META.special.fragOneCost;
+    expect(specialFragsFor(s, 'pip')).toBe(true);
+    expect([s.special, s.frags.pip]).toEqual([0, META.special.fragOne]);
+    s.special = 99; s.stars.ichi = 4;
+    expect(specialFragsFor(s, 'ichi')).toBe(false);
+  });
+  it('an old save wears the newest look it has', async () => {
+    const { loadMeta } = await import('../src/meta/save');
+    const old = newMeta() as unknown as Record<string, unknown>; (old.stars as Record<string, number>).pip = 2; delete old.skins;
+    const s = loadMeta({ getItem: () => JSON.stringify(old), setItem: () => {} } as unknown as Storage);
+    expect(s.skins.pip).toBe(2);
+    expect(s.skins.ichi).toBe(0);
+  });
+});

@@ -25,6 +25,7 @@ export function loadMeta(store: Store): MetaState {
       stagesHell: { ...data.stagesHell },
       owned: Array.isArray(data.owned) ? data.owned.filter((k) => SPECIAL.includes(k)) : [],
       stars: { ...base.stars, ...data.stars },
+      skins: { ...base.skins },
       // Saves from before levels were per mochi had one shared `rank`: every mochi keeps at least that level.
       ranks: Object.fromEntries(Object.keys(base.ranks).map((k) => [k, Math.max(0, Math.min(10, Math.floor(Math.max(Number(data.ranks?.[k as keyof typeof base.ranks]) || 0, Number((data as { rank?: number }).rank) || 0))))])) as typeof base.ranks,
       cal: { ...base.cal, ...data.cal },
@@ -34,6 +35,8 @@ export function loadMeta(store: Store): MetaState {
       special: typeof data.special === 'number' && data.special > 0 ? Math.floor(data.special) : 0,
       stages: Array.isArray(data.stages) ? data.stages.filter((n) => typeof n === 'number') : [],
     };
+    // Looks: older saves wear the newest evolution they have; never one that is not unlocked.
+    for (const k of Object.keys(base.stars) as (keyof typeof base.stars)[]) { const v = data.skins?.[k]; out.skins[k] = typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= out.stars[k] ? v : out.stars[k]; }
     delete (out as { rank?: number }).rank; // the old shared rank now lives in `ranks`
     return out;
   } catch {

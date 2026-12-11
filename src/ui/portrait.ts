@@ -5,8 +5,12 @@ import { COLS, MAPS, ROWS, type MapId } from '../data/maps';
 import { TOWERS, type TowerId } from '../data/towers';
 import { loadMap } from '../guardians/map';
 
-export function portraitHtml(id: TowerId, size: number): string {
-  return `<canvas class="portrait" data-mochi="${id}" data-size="${size}" style="width:${size}px;height:${size}px"></canvas>`;
+let SKINS: Partial<Record<TowerId, number>> = {};
+/** The looks the player's mochi wear; portraits and the home scene use them unless a portrait names its own. */
+export function setSkins(skins: Partial<Record<TowerId, number>>): void { SKINS = skins; }
+
+export function portraitHtml(id: TowerId, size: number, look?: number): string {
+  return `<canvas class="portrait" data-mochi="${id}" data-size="${size}"${look === undefined ? '' : ` data-evo="${look}"`} style="width:${size}px;height:${size}px"></canvas>`;
 }
 
 function prep(cv: HTMLCanvasElement, w: number, h: number): CanvasRenderingContext2D {
@@ -27,7 +31,7 @@ export function paintPortraits(root: HTMLElement, clock: number): void {
     ctx.save();
     // The glyph and stars drawn by drawMochi fall outside the canvas on purpose; the card shows them in text.
     ctx.translate(size / 2 - cell / 2 - size * 0.07, size / 2 - cell / 2 + size * 0.12);
-    drawMochi(ctx, { kind: 'guardian', id, el: b.el, color: b.color, aura: !!b.aura, lvl: 0, branch: null }, { cell, clock, x: 0, y: 0, angle: -0.5, bare: true });
+    drawMochi(ctx, { kind: 'guardian', id, el: b.el, color: b.color, aura: !!b.aura, lvl: 0, branch: null, evo: cv.dataset.evo !== undefined ? +cv.dataset.evo : SKINS[id] ?? 0 }, { cell, clock, x: 0, y: 0, angle: -0.5, bare: true });
     ctx.restore();
   });
 }
@@ -137,7 +141,7 @@ export function paintVillage(cv: HTMLCanvasElement, clock: number, ids: TowerId[
     ctx.translate(px + cell / 2, py);
     if (m.vx < 0) ctx.scale(-1, 1);
     ctx.translate(-cell / 2, 0);
-    drawMochi(ctx, { kind: 'guardian', id: m.id, el: b.el, color: b.color, aura: false, lvl: 0, branch: null },
+    drawMochi(ctx, { kind: 'guardian', id: m.id, el: b.el, color: b.color, aura: false, lvl: 0, branch: null, evo: SKINS[m.id] ?? 0 },
       { cell, clock: clock + m.i * 0.37, x: 0, y: -(jump + hop), angle: -0.6, squash: jump + hop > 0.05 ? -0.3 * (jump + hop) : 0, bare: true });
     ctx.restore();
   }

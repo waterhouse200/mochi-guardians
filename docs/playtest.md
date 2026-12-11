@@ -311,3 +311,15 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - Hell: 89 and 91 of 100, all at Lv 10. Nothing lost before stage 42. Losses: 42, 50, 54, 62, 70, 74, 78, 86, 98, 99. Every one except stage 99 is a Canyon stage (10 fixed pads). Stars on Hell are mostly 1–2.
 
 **Changed:** nothing. Hard is nearly all clearable by a bot that ignores elements, and Hell is the end-game tier where a player is expected to use counters and star upgrades. If Hell on Canyon proves a wall in hand play, the lever is Canyon's starting Sugar or pad count, not the tier HP.
+
+## 2026-12-11 — Upgrades as square cards with real numbers; stars are evolutions with looks
+
+**Why:** owner direction. The Upgrades list did not say what a level changes, or what kind of mochi each one is; the heading "Each mochi levels up on its own" read as if levels happen by themselves; and fragments should give long-term players something to show (a new look per evolution), with a paid shortcut.
+
+**Changed**
+- Upgrades page: two-column square cards. Each shows the picture, level, element with its glyph, Air/Land, damage per hit now → after the next level, the base damage, and the price. Mochi with no attack (Mitsu, helpers) say so and have no level button, because a level only raises damage.
+- Heading is now "Level up your mochi".
+- Each star is an evolution that unlocks a look: Classic, Sprinkle (2★), Ribbon (3★), Crown (4★), Radiant (5★). Looks only change the drawing. A new evolution is worn at once; the Mochi page has a picker to wear any unlocked look. The look shows on portraits, the home scene and in battle. Old saves wear the newest look they have.
+- New token purchase on the Mochi page: 5 fragments for the selected mochi for 3 Special Tokens (`special.fragOneCost`, `special.fragOne`), first-pass. Not sold at 5★. Star power stays inside the +8% cap.
+
+**Not checked:** the looks are small on the battle grid and were only looked at on the Mochi page at phone size. The token price is a guess with no store prices behind it.

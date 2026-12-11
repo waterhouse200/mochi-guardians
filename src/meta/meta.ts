@@ -46,6 +46,8 @@ export interface MetaState {
   frags: Record<TowerId, number>;
   /** Star upgrades bought per character, 0..4 (shown as 1..5 stars). */
   stars: Record<TowerId, number>;
+  /** The look each mochi wears, 0..stars (0 = Classic). */
+  skins: Record<TowerId, number>;
   /** Time (ms) the Daily Surprise is next ready. */
   chestAt: number;
   cal: { claimed: number; lastDay: string };
@@ -77,7 +79,7 @@ const perChar = (v: number) => Object.fromEntries(ALL_MOCHI.map((k) => [k, v])) 
 
 export function newMeta(): MetaState {
   return {
-    v: 1, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), chestAt: 0,
+    v: 1, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), skins: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
     solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], last: null, stages: [], stagesHard: {}, stagesHell: {}, owned: [], tier: 'easy',
@@ -192,13 +194,29 @@ export function upgradeChar(s: MetaState, id: TowerId): boolean {
   if (need === null || s.frags[id] < need) return false;
   s.frags[id] -= need;
   s.stars[id]++;
+  s.skins[id] = s.stars[id]; // a new evolution is worn straight away; the player can switch back
   return true;
 }
 
-export function metaBonus(s: MetaState): { rank: number; heroRank: number; char: Record<TowerId, number> } {
+/** Wear an unlocked look. */
+export function setSkin(s: MetaState, id: TowerId, look: number): boolean {
+  if (!Number.isInteger(look) || look < 0 || look > s.stars[id]) return false;
+  s.skins[id] = look;
+  return true;
+}
+
+/** Special Tokens for fragments of one chosen mochi. Not sold once that mochi has every star. */
+export function specialFragsFor(s: MetaState, id: TowerId): boolean {
+  if (!owns(s, id) || fragNeed(s, id) === null || s.special < META.special.fragOneCost) return false;
+  s.special -= META.special.fragOneCost;
+  s.frags[id] += META.special.fragOne;
+  return true;
+}
+
+export function metaBonus(s: MetaState): { rank: number; heroRank: number; char: Record<TowerId, number>; skin: Record<TowerId, number> } {
   // The hero fights at the average level of the line-up, rounded down.
   const heroRank = s.loadout.length ? Math.floor(s.loadout.reduce((a, k) => a + s.ranks[k], 0) / s.loadout.length) : 0;
-  return { rank: 0, heroRank, char: Object.fromEntries(ALL_MOCHI.map((k) => [k, power(s, k)])) as Record<TowerId, number> };
+  return { rank: 0, heroRank, char: Object.fromEntries(ALL_MOCHI.map((k) => [k, power(s, k)])) as Record<TowerId, number>, skin: { ...s.skins } };
 }
 
 // ---------- daily surprise ----------

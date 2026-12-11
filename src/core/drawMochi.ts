@@ -10,6 +10,8 @@ export interface GuardianUnit {
   /** 0-based level (0 = Lv1). */
   lvl: number;
   branch: 'a' | 'b' | 'c' | null;
+  /** Evolution look, 0..4 (0 = Classic). Drawing only. */
+  evo?: number;
 }
 
 export interface HeroUnit {
@@ -572,6 +574,43 @@ function prop(ctx: Ctx, u: GuardianUnit, r: number, ang: number, clock: number) 
   }
 }
 
+/** Evolution looks, drawn over the body: 1 sprinkles, 2 ribbon bow, 3 crown, 4 crown with orbiting sparkles. */
+function evoDeco(ctx: Ctx, x: number, y: number, r: number, evo: number, clock: number) {
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (evo === 1) {
+    const cols = ['#ff7fa5', '#ffd45e', '#7fd0ff', '#9be27a', '#fff', '#c79bff'];
+    ctx.lineWidth = Math.max(1.5, r * 0.11);
+    for (let i = 0; i < 6; i++) {
+      const a = -Math.PI * 0.86 + i * Math.PI * 0.145, d = r * (0.62 + (i % 2) * 0.16), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d - r * 0.12, t = a + 1.1 + i;
+      ctx.strokeStyle = cols[i];
+      ctx.beginPath(); ctx.moveTo(px - Math.cos(t) * r * 0.09, py - Math.sin(t) * r * 0.09); ctx.lineTo(px + Math.cos(t) * r * 0.09, py + Math.sin(t) * r * 0.09); ctx.stroke();
+    }
+  } else if (evo === 2) {
+    const bx = x - r * 0.5, by = y - r * 0.88;
+    ctx.fillStyle = '#ff6f9c'; ctx.strokeStyle = '#b83a66'; ctx.lineWidth = Math.max(1, r * 0.06);
+    for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + k * r * 0.42, by - r * 0.26); ctx.lineTo(bx + k * r * 0.42, by + r * 0.26); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = '#ffd0df'; ctx.beginPath(); ctx.arc(bx, by, r * 0.13, 0, TAU); ctx.fill(); ctx.stroke();
+  } else if (evo >= 3) {
+    const cw = r * 0.5, cy0 = y - r * 0.92, ch = r * 0.42;
+    if (evo >= 4) {
+      const g = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 1.7); g.addColorStop(0, 'rgba(255,220,120,0)'); g.addColorStop(0.6, 'rgba(255,220,120,.22)'); g.addColorStop(1, 'rgba(255,220,120,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.7, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = '#ffcf4a'; ctx.strokeStyle = '#a86e12'; ctx.lineWidth = Math.max(1, r * 0.06);
+    ctx.beginPath(); ctx.moveTo(x - cw, cy0); ctx.lineTo(x - cw, cy0 - ch); ctx.lineTo(x - cw * 0.5, cy0 - ch * 0.45); ctx.lineTo(x, cy0 - ch * 1.15); ctx.lineTo(x + cw * 0.5, cy0 - ch * 0.45); ctx.lineTo(x + cw, cy0 - ch); ctx.lineTo(x + cw, cy0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = evo >= 4 ? '#7fe0ff' : '#ff6f9c'; ctx.beginPath(); ctx.arc(x, cy0 - ch * 0.38, r * 0.1, 0, TAU); ctx.fill();
+    if (evo >= 4) {
+      ctx.fillStyle = '#fff6c9';
+      for (let i = 0; i < 3; i++) {
+        const a = clock * 1.4 + i * (TAU / 3), sx = x + Math.cos(a) * r * 1.35, sy = y + Math.sin(a) * r * 0.75 - r * 0.1, k = r * (0.16 + 0.05 * Math.sin(clock * 4 + i));
+        ctx.beginPath(); ctx.moveTo(sx, sy - k); ctx.quadraticCurveTo(sx, sy, sx + k, sy); ctx.quadraticCurveTo(sx, sy, sx, sy + k); ctx.quadraticCurveTo(sx, sy, sx - k, sy); ctx.quadraticCurveTo(sx, sy, sx, sy - k); ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
+
 function drawGuardian(ctx: Ctx, u: GuardianUnit, s: MochiState) {
   const { cell, clock } = s;
   const cx = (s.x + 0.5) * cell, cy = (s.y + 0.5) * cell;
@@ -625,6 +664,8 @@ function drawGuardian(ctx: Ctx, u: GuardianUnit, s: MochiState) {
       ctx.setLineDash([]);
     }
   }
+
+  if (u.evo) { if (u.id === 'taro') evoDeco(ctx, cx, cy - r * 0.35, r * 0.62, u.evo, clock); else evoDeco(ctx, cx, cy, r, u.evo, clock); }
 
   // Element glyph, and one star per level centred under the guardian. Branches are shown by shape, not by name.
   const tx = s.x * cell, ty = s.y * cell;
