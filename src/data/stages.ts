@@ -70,8 +70,8 @@ export const STAGES = {
    */
   /** Sugar Forge in a stage: first price and how many levels can be bought (ladder in RULES.forge). */
   forge: { start: 300, levels: 7 },
-  /** Sugar to clear one tree or rock and build there. Solo only. */
-  clearCost: 2000,
+  /** Sugar to clear one tree or rock and build there on a journey stage: 10% of the Challenge price (CHALLENGE.clearCost). Solo only. */
+  clearCost: 200,
   escortShare: 0.45,
   /** Fast runners count for this much more of a wave's size than in the Challenge, so swarms of them stay small. */
   runnerCost: 1.4,

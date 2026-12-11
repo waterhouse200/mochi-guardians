@@ -1,3 +1,4 @@
+import { CHALLENGE } from '../src/data/challenge';
 import { describe, expect, it } from 'vitest';
 import { CHALLENGE_MAPS, COLS, COOP_MAPS, MAPS, ROWS, SOLO_MAPS } from '../src/data/maps';
 import { META } from '../src/data/meta';
@@ -107,8 +108,11 @@ describe('stage Sugar Forge and clearing', () => {
     expect(g.forge()).toBe(false);
     expect(new Game('lanes', 1, { coop: true }).hasForge).toBe(false);
   });
-  it('a tree or rock can be cleared for 2,000 Sugar and built on; the lane and entrance tiles cannot', () => {
+  it('a tree or rock can be cleared for Sugar and built on (stages pay a tenth of the Challenge price); the lane and entrance tiles cannot', () => {
     const g = new Game('meadow', 1), [tx, ty] = MAPS.meadow.trees![0], [rx, ry] = MAPS.meadow.rocks![0];
+    expect(STAGES.clearCost).toBe(CHALLENGE.clearCost / 10);
+    expect(g.clearCost(tx, ty)).toBe(200);
+    expect(new Game('meadow', 1, { mode: 'challenge' }).clearCost(tx, ty)).toBe(2000);
     expect(g.map.buildable(tx, ty)).toBe(false);
     g.gold = STAGES.clearCost - 1;
     expect(g.clearTile(tx, ty)).toBe(false);

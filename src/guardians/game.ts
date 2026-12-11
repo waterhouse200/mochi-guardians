@@ -317,7 +317,7 @@ export class Game {
 
   /** Sugar to clear the tree or rock on this tile, or 0 if it cannot be cleared. Solo only. */
   clearCost(x: number, y: number): number {
-    return !this.coop && this.map.clearable(x, y) ? STAGES.clearCost : 0;
+    return !this.coop && this.map.clearable(x, y) ? (this.mode === 'challenge' ? CHALLENGE.clearCost : STAGES.clearCost) : 0;
   }
 
   /** Pay to clear a tree or rock; the tile becomes a pad for the rest of the run. */

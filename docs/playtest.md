@@ -532,3 +532,11 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 - **What is coming:** one row per element with its Land and Air counts in fixed columns (was one chip per element-and-Land/Air pair). It still states only elements and Land/Air.
 - **Helper price (`META.energy.helpCost`):** asking for a helper on your own stage costs 10 energy; the helper pays the normal 5. Charged when the run starts, not while waiting.
 - **Bonus lines removed (owner: "too complex … they will figure out eventually"):** the stage sheet no longer explains the Sugar Bunny / Honey Bee and Lost Puff. "What is coming" is now the element rows and the boss only.
+
+## 2026-12-12 — Clearing a rock or tree costs 200 Sugar on stages (owner: "cheaper for levels compared to Solo. maybe 10% of what solo is")
+
+**Why:** 2,000 Sugar was out of reach on a journey stage, so the stage 2 tip described something a beginner could never do. Owner wants stages at about 10% of the solo Challenge price, and rock-heavy maps only later.
+
+- `STAGES.clearCost` 2000 → 200. The solo Challenge keeps 2,000 (`CHALLENGE.clearCost`, new). Co-op and helped stages still cannot clear.
+- Rock-heavy maps: unchanged from yesterday. Canyon (86 rock tiles) first appears at stage 14; stages 1–10 have 1–2 rocks and about 10 trees each.
+- **Watch:** at 200, a late stage with spare Sugar can open many extra pads. Not measured.

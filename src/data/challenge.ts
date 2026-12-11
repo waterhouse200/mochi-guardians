@@ -38,6 +38,8 @@ export const CHALLENGE = {
   /** Sugar Forge: spend Sugar for a permanent (this run) damage boost. cost = base × growth^level. */
   /** Sugar Forge in the Challenge: first price and how many levels can be bought (ladder in RULES.forge). */
   forge: { start: 1000, levels: 10 },
+  /** Sugar to clear one tree or rock in the solo Challenge. Journey stages pay a tenth (STAGES.clearCost). */
+  clearCost: 2000,
   /**
    * Sugar income in the Challenge. The end-of-wave bonus is bonusBase + bonusStep for every full `bonusEvery` waves
    * (so it only changes once every 5 waves), and kill bounties are multiplied by killMul.
