@@ -8,7 +8,7 @@ export const CONTACT = {
   /** Who publishes the game: your name or company, as it will appear in the stores. */
   developer: '',
   /** A public support address. Do not use a private personal address. */
-  email: '',
+  email: 'support@mochiguardians.com',
 };
 
 export const LINKS = {
