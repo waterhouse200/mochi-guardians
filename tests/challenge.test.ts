@@ -100,7 +100,7 @@ describe('perks and forge', () => {
     expect(g.statsOf(t).dmg).toBeCloseTo(base * 1.05);
     expect(forgeCost(1)).toBeGreaterThan(forgeCost(0));
     const solo = new Game('meadow', 1);
-    solo.gold = 1000;
+    solo.gold = 999; // a solo stage has its own Forge, from 1,000 Sugar
     expect(solo.forge()).toBe(false);
   });
   it('meta rank and character stars raise damage', () => {

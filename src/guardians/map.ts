@@ -17,6 +17,10 @@ export interface LoadedMap {
   isPath(x: number, y: number): boolean;
   buildable(x: number, y: number): boolean;
   tileKind(x: number, y: number): TileKind;
+  /** A tree or rock that can be cleared to make a pad (not the lane, and not the kept-clear tiles by an entrance). */
+  clearable(x: number, y: number): boolean;
+  /** Clear it for this run. */
+  clear(x: number, y: number): boolean;
 }
 
 const key = (x: number, y: number) => x + ',' + y;
@@ -65,13 +69,26 @@ export function loadMap(def: MapDef): LoadedMap {
           if (!pathSet.has(key(nx, ny)) && nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS) blocked.add(key(nx, ny));
         }
   }
+  const kept = new Set(blocked); // tiles by an entrance stay blocked for good
   for (const [x, y] of def.trees || []) if (!pathSet.has(key(x, y))) blocked.add(key(x, y));
   for (const [x, y] of def.rocks || []) if (!pathSet.has(key(x, y))) blocked.add(key(x, y));
   const pads = def.pads ? new Set(def.pads.map(([x, y]) => key(x, y))) : null;
   const rocks = new Set((def.rocks || []).map(([x, y]) => key(x, y)));
 
+  const clearable = (x: number, y: number) => {
+    const k = key(x, y);
+    if (x < 0 || y < 0 || x >= COLS || y >= ROWS || pathSet.has(k) || kept.has(k)) return false;
+    return blocked.has(k) || (!!pads && !pads.has(k));
+  };
   return {
     def, lanes, entrances, exits,
+    clearable,
+    clear(x, y) {
+      if (!clearable(x, y)) return false;
+      const k = key(x, y);
+      blocked.delete(k); rocks.delete(k); pads?.add(k);
+      return true;
+    },
     isPath: (x, y) => pathSet.has(key(x, y)),
     buildable(x, y) {
       const k = key(x, y);

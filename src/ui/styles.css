@@ -681,3 +681,11 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 .mazeTabs button{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 12px;border-radius:14px;border:2px solid #e7c88e;background:#fffaf0;color:#4a2f12;line-height:1.15}
 .mazeTabs button b{font-size:13px;white-space:nowrap}.mazeTabs button small{font-size:10.5px;color:#8a6a3c;font-weight:700}
 .mazeTabs button.on{background:linear-gradient(180deg,#7db8ff,#3f86e6);border-color:#2a62b8;color:#fff;box-shadow:0 3px 0 #2a62b8}.mazeTabs button.on small{color:#e6f1ff}
+
+/* ---------- no-wait toggle ---------- */
+#hud #waitBtn{font-size:10.5px;font-weight:800;padding:5px 6px;white-space:nowrap;flex:none}
+@media (max-width:430px){#hud{gap:5px}}
+#hud #waitBtn.on{background:linear-gradient(180deg,#ffb347,#f08a2a);color:#3a1d00;border-color:#b85e10}
+
+/* ---------- clear a tree or rock ---------- */
+.clearRow{align-items:center;gap:10px}.clearRow .grow{display:flex;flex-direction:column;gap:2px}.clearRow small{font-size:11.5px}

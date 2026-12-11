@@ -68,3 +68,65 @@ describe('difficulty and elements', () => {
     expect(c.resist).toBeUndefined();
   });
 });
+
+describe('no wait option', () => {
+  const clearWave = (g: Game) => { g.startWave(); let n = 0; while (g.phase === 'wave' && n++ < 20000) g.update(0.05); };
+  it('by default the next wave waits 20 s; with No wait it is sent almost at once, for no extra Sugar', async () => {
+    const { RULES } = await import('../src/data/rules');
+    const run = (noWait: boolean) => {
+      const g = new Game('meadow', 3); g.noWait = noWait; g.gold = 5000;
+      for (const [x, y] of [[3, 2], [5, 2], [3, 3], [5, 3]]) g.build(x, y, 'pip');
+      clearWave(g);
+      return g;
+    };
+    const a = run(false), b = run(true);
+    expect(a.phase).toBe('build');
+    expect(a.countdown).toBeCloseTo(RULES.autoStart, 0);
+    expect(b.countdown).toBeLessThanOrEqual(RULES.noWaitStart);
+    expect(b.gold).toBe(a.gold);
+    for (let i = 0; i < 30; i++) b.update(0.05);
+    expect([b.phase, b.wave]).toEqual(['wave', 2]);
+    for (let i = 0; i < 30; i++) a.update(0.05);
+    expect([a.phase, a.wave]).toEqual(['build', 1]);
+  });
+});
+
+describe('stage Sugar Forge and clearing', () => {
+  it('a solo stage has a ten-level Forge at the listed prices, +1% each', () => {
+    const g = new Game('meadow', 1);
+    expect(g.hasForge).toBe(true);
+    g.gold = 999;
+    expect(g.forge()).toBe(false);
+    const dmg0 = (() => { g.gold = 5000; const t = g.build(3, 2, 'pip')!; return () => g.statsOf(t).dmg; })();
+    const base = dmg0();
+    let paid = 0;
+    for (const c of STAGES.forge.costs) { g.gold = c; expect(g.forgeCost).toBe(c); expect(g.forge()).toBe(true); expect(g.gold).toBe(0); paid += c; }
+    expect(paid).toBe(81500);
+    expect(dmg0() / base).toBeCloseTo(1.1);
+    g.gold = 99999;
+    expect(g.forgeMaxed).toBe(true);
+    expect(g.forge()).toBe(false);
+    expect(new Game('lanes', 1, { coop: true }).hasForge).toBe(false);
+  });
+  it('a tree or rock can be cleared for 2,000 Sugar and built on; the lane and entrance tiles cannot', () => {
+    const g = new Game('meadow', 1), [tx, ty] = MAPS.meadow.trees![0], [rx, ry] = MAPS.meadow.rocks![0];
+    expect(g.map.buildable(tx, ty)).toBe(false);
+    g.gold = STAGES.clearCost - 1;
+    expect(g.clearTile(tx, ty)).toBe(false);
+    g.gold = STAGES.clearCost * 2 + 50;
+    expect(g.clearTile(tx, ty)).toBe(true);
+    expect(g.clearTile(rx, ry)).toBe(true);
+    expect(g.gold).toBe(50);
+    expect(g.map.tileKind(tx, ty)).toBe('pad');
+    expect(g.build(tx, ty, 'pip')).not.toBeNull();
+    g.gold = 99999;
+    expect(g.clearTile(tx, ty)).toBe(false); // nothing left to clear
+    const [lx, ly] = g.map.lanes[0].cells[3];
+    expect(g.clearCost(lx, ly)).toBe(0);
+    const [ex, ey] = g.map.entrances[0];
+    for (const [dx, dy] of [[0, 1], [0, -1], [1, 0]]) if (!g.map.isPath(ex + dx, ey + dy) && ey + dy >= 0) expect(g.clearCost(ex + dx, ey + dy)).toBe(0);
+    expect(new Game('meadow', 1).map.buildable(tx, ty)).toBe(false); // a new run has the tree back
+    const c = new Game('twin', 1, { coop: true }), [cx, cy] = MAPS.twin.trees![0];
+    expect(c.clearCost(cx, cy)).toBe(0);
+  });
+});

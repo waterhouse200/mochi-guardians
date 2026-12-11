@@ -1,7 +1,6 @@
 // App shell: menu ⇄ level. The level screen is HUD · wave strip · board · loadout row + wave button.
 import './styles.css';
 import { makeRng } from '../core/rng';
-import { CHALLENGE } from '../data/challenge';
 import { EL_COLOR, GLYPH } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
 import { MAPS, type MapId } from '../data/maps';
@@ -63,6 +62,7 @@ export function startApp(): Game {
     g.meta = metaBonus(meta);
     g.reset(map);
     g.speed = 1; $('speedBtn').textContent = '1×';
+    g.noWait = noWait; paintWait();
     recorded = false; playing = true; quitArm = 0;
     hud.gold = hud.gold2 = hud.jars = hud.wave = -1;
     menu.hide();
@@ -121,6 +121,15 @@ export function startApp(): Game {
   }
 
   // ---------- bottom panel ----------
+  const NOWAIT_KEY = 'mochi-guardians-nowait';
+  let noWait = false;
+  try { noWait = localStorage.getItem(NOWAIT_KEY) === '1'; } catch { /* private mode */ }
+  function paintWait() {
+    const b = $('waitBtn');
+    b.textContent = noWait ? 'No wait' : 'Wait';
+    b.title = noWait ? 'The next wave comes as soon as one ends' : `Waves wait ${RULES.autoStart} s, or tap Send`;
+    b.classList.toggle('on', noWait); b.setAttribute('aria-pressed', String(noWait));
+  }
   function waveBtnText(): string {
     if (g.phase === 'wave') return `Wave ${g.wave} · ${g.enemies.length + g.queue.length} left`;
     if (g.pendingPerks) return 'Choose a perk';
@@ -168,6 +177,10 @@ export function startApp(): Game {
           `<button class="btn2" data-a="branch" data-b="${'abc'[i]}" ${P_} data-cost="${cost}" style="min-width:0;flex:1"><b style="font-size:12px">${B.name}</b><small class="muted">${B.desc}</small><small>${IC.sugar}${cost}</small></button>`).join('');
       } else body += `<button class="btn2" disabled>MAX</button>`;
       body += `<button class="btn2" data-a="sell">Sell<small>${IC.sugar}${t.spent}</small></button></div>`;
+    } else if (s && s.clear) {
+      const c = g.clearCost(s.x, s.y), kind = g.map.tileKind(s.x, s.y) === 'tree' ? 'tree' : 'rock';
+      body = `<div class="row clearRow"><div class="grow"><b>A ${kind} is in the way</b><small class="muted">Clear it to build a guardian on this spot. It stays clear for this run.</small></div>
+        <button class="btn2" data-a="clear" data-o="0" data-cost="${c}">Clear<small>${IC.sugar}${c}</small></button></div>`;
     } else {
       // In co-op the pad decides who pays: your side, or the shared centre (half each).
       const o = s && g.coop ? g.zone(s.x, s.y) : null;
@@ -183,8 +196,9 @@ export function startApp(): Game {
       body += `<div class="hint">${s ? pick : (g.coop ? (g.map.def.coop?.split === 'rows' ? 'Tap a pad on your side of the middle lane' : 'Tap a pad on your side, or the shared centre') : 'Tap a pad to build · tap a guardian to upgrade') + perks}</div>`;
     }
     const waveBtn = `<button id="waveBtn" ${g.phase === 'build' && !g.pendingPerks ? 'data-a="next"' : 'disabled'}>${waveBtnText()}</button>`;
-    const forge = g.mode === 'challenge'
-      ? `<button id="forgeBtn" class="btn2" data-a="forge" title="Sugar Forge: +5% damage for every guardian">${IC.forge}<small>+${Math.round(CHALLENGE.forge.dmg * 100)}% · ${g.forgeCost}</small></button>` : '';
+    const forge = !g.hasForge ? ''
+      : g.forgeMaxed ? `<button id="forgeBtn" class="btn2" disabled title="Sugar Forge is at its top level">${IC.forge}<small>+${Math.round(g.forgeStep * g.forgeLvl * 100)}% max</small></button>`
+        : `<button id="forgeBtn" class="btn2" data-a="forge" title="Sugar Forge: +${Math.round(g.forgeStep * 100)}% damage for every guardian, this run. Now +${Math.round(g.forgeStep * g.forgeLvl * 100)}%.">${IC.forge}<small>+${Math.round(g.forgeStep * 100)}% · ${g.forgeCost}</small></button>`;
     const loadout = !(s && 'tower' in s);
     const gift = g.coop
       ? `<button class="btn2 give p1" data-a="gift" data-p="0" data-o="0" data-cost="${RULES.coop.gift}" title="Player 1 gives Sugar to Player 2">Give<small>${RULES.coop.gift} ▸</small></button>`
@@ -290,6 +304,7 @@ export function startApp(): Game {
     const a = b.dataset.a, s = g.sel, t = s && 'tower' in s ? s.tower : null;
     if (a === 'next') g.startWave();
     else if (a === 'forge') g.forge();
+    else if (a === 'clear') { const c = g.sel; if (c && 'x' in c && !g.clearTile(c.x, c.y)) toast('Not enough Sugar'); }
     else if (a === 'gift') g.gift(+b.dataset.p! as 0 | 1);
     else if (a === 'build') {
       if (!s || 'tower' in s) { toast('Tap a grass pad first'); return; }
@@ -307,6 +322,15 @@ export function startApp(): Game {
   cv.addEventListener('pointerdown', (ev) => {
     const r = cv.getBoundingClientRect();
     g.tap((ev.clientX - r.left - view.ox) / view.cell, (ev.clientY - r.top - view.oy) / view.cell);
+  });
+  $('waitBtn').addEventListener('click', () => {
+    noWait = !noWait;
+    try { localStorage.setItem(NOWAIT_KEY, noWait ? '1' : '0'); } catch { /* private mode */ }
+    g.noWait = noWait;
+    // Between waves the change applies to the countdown already running.
+    if (g.phase === 'build' && g.countdown > 0) g.countdown = noWait ? RULES.noWaitStart : RULES.autoStart;
+    paintWait();
+    toast(noWait ? 'No wait: the next wave comes as soon as one ends' : `Waves wait ${RULES.autoStart} s, or tap Send`);
   });
   $('speedBtn').addEventListener('click', () => {
     g.speed = g.speed === 1 ? 2 : g.speed === 2 ? 3 : 1;

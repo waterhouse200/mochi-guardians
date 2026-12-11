@@ -59,7 +59,7 @@ export interface Proj { x: number; y: number; tgt: EnemyInst; sp: number; t?: To
 export interface Float { x: number; y: number; text?: string; color: string; t: number; life: number; big?: boolean; ring?: boolean; r?: number; box?: number }
 export interface Coin { x: number; y: number; vx: number; vy: number; t: number; life: number }
 export interface Smoke { x: number; y: number; t: number; life: number; r: number }
-export type Sel = { tower: TowerInst } | { x: number; y: number } | null;
+export type Sel = { tower: TowerInst } | { x: number; y: number; clear?: boolean } | null;
 
 export type Mode = 'solo' | 'challenge';
 
@@ -106,6 +106,8 @@ export class Game {
   /** Journey stage (1..100). Solo only; picks the waves, the world's look and the extra HP. */
   stage = 1;
   tier: Tier = 'easy';
+  /** Player option: send the next wave almost at once instead of after the 20 s build time. */
+  noWait = false;
   mods: Mods = freshMods();
   /** Sugar Forge level (Challenge only). */
   forgeLvl = 0;
@@ -208,7 +210,7 @@ export class Game {
   /** Tower stats with every bonus applied: aura, meta rank, character stars, perks, forge. */
   statsOf(t: TowerInst): Stats {
     const s = stats(t), el = TOWERS[t.type].el, cb = this.meta.char[t.type] ?? 0, m = this.mods;
-    const f = (1 + RULES.rankDmg * this.meta.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + CHALLENGE.forge.dmg * this.forgeLvl);
+    const f = (1 + RULES.rankDmg * this.meta.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + this.forgeStep * this.forgeLvl);
     s.dmg *= f; s.poison *= f;
     s.rate *= 1 + m.rate;
     s.range += m.range;
@@ -280,22 +282,53 @@ export class Game {
 
   /** In co-op the Forge is paid half each. */
   get canForge(): boolean {
-    if (this.mode !== 'challenge' || this.over) return false;
+    if (!this.hasForge || this.over || this.forgeMaxed) return false;
     const c = this.forgeCost;
     return this.canPay(2, c);
   }
 
-  get forgeCost(): number {
-    return forgeCost(this.forgeLvl);
+  /** The Challenge has an endless Forge; a solo stage has a ten-level one with its own prices. Co-op Level 1 has none. */
+  get hasForge(): boolean {
+    return this.mode === 'challenge' || !this.coop;
   }
 
-  /** Sugar Forge: the late-game Sugar sink. +5% damage for every guardian, for this run. */
+  get forgeMaxed(): boolean {
+    return this.mode !== 'challenge' && this.forgeLvl >= STAGES.forge.costs.length;
+  }
+
+  /** Damage added by each Forge level in this mode. */
+  get forgeStep(): number {
+    return this.mode === 'challenge' ? CHALLENGE.forge.dmg : STAGES.forge.dmg;
+  }
+
+  get forgeCost(): number {
+    return this.mode === 'challenge' ? forgeCost(this.forgeLvl) : STAGES.forge.costs[this.forgeLvl] ?? 0;
+  }
+
+  /** Sugar to clear the tree or rock on this tile, or 0 if it cannot be cleared. Solo only. */
+  clearCost(x: number, y: number): number {
+    return !this.coop && this.map.clearable(x, y) ? STAGES.clearCost : 0;
+  }
+
+  /** Pay to clear a tree or rock; the tile becomes a pad for the rest of the run. */
+  clearTile(x: number, y: number): boolean {
+    const c = this.clearCost(x, y);
+    if (!c || this.over || this.gold < c) return false;
+    this.gold -= c;
+    this.map.clear(x, y);
+    this.sel = { x, y };
+    this.addFloat(x + 0.5, y + 0.3, 'cleared', '#ffd27a', 1, true);
+    this.onChange();
+    return true;
+  }
+
+  /** Sugar Forge: the late-game Sugar sink. More damage for every guardian, for this run. */
   forge(): boolean {
     if (!this.canForge) return false;
     const c = this.forgeCost, half = this.coop ? Math.floor(c / 2) : 0;
     this.gold -= c - half; this.gold2 -= half;
     this.forgeLvl++;
-    this.addFloat(COLS / 2, ROWS / 2, 'Forge +' + Math.round(CHALLENGE.forge.dmg * this.forgeLvl * 100) + '% damage', '#ffd27a', 1.2, true);
+    this.addFloat(COLS / 2, ROWS / 2, 'Forge +' + Math.round(this.forgeStep * this.forgeLvl * 100) + '% damage', '#ffd27a', 1.2, true);
     this.onChange();
     return true;
   }
@@ -312,7 +345,7 @@ export class Game {
     if (m.sugar) this.earn(m.sugar);
     this.perksTaken.push(p);
     this.pendingPerks = null;
-    this.countdown = RULES.autoStart;
+    this.countdown = this.noWait ? RULES.noWaitStart : RULES.autoStart;
     this.addFloat(COLS / 2, ROWS / 2, p.name + '!', '#ffd27a', 1.4, true);
     this.onChange();
   }
@@ -403,10 +436,10 @@ export class Game {
     if (t) this.sel = { tower: t };
     else if (this.map.buildable(x, y)) this.sel = { x, y };
     else {
-      this.sel = null;
       const k = this.map.tileKind(x, y);
-      if (k === 'tree') this.onToast('A tree is in the way');
-      else if (k === 'rock') this.onToast('Solid rock — no pad here');
+      // A tree or rock can be cleared for Sugar when playing alone; selecting it offers that.
+      this.sel = this.clearCost(x, y) ? { x, y, clear: true } : null;
+      if (!this.sel) { if (k === 'tree') this.onToast('A tree is in the way'); else if (k === 'rock') this.onToast('Solid rock — no pad here'); }
     }
     this.onChange();
   }
@@ -533,7 +566,7 @@ export class Game {
           // The countdown waits while the player chooses a perk.
           this.pendingPerks = rollPerks(this.rng, (p) => !(p.mod.jars && this.jars >= RULES.jars));
           this.countdown = -1;
-        } else this.countdown = RULES.autoStart;
+        } else this.countdown = this.noWait ? RULES.noWaitStart : RULES.autoStart;
         this.onChange();
       }
     }
@@ -713,7 +746,7 @@ export class Game {
   }
 
   private heroDmg(el: Element, base: number): number {
-    return base * (1 + RULES.rankDmg * (this.meta.heroRank ?? this.meta.rank)) * (1 + this.mods.dmg + this.mods.el[el]) * (1 + CHALLENGE.forge.dmg * this.forgeLvl);
+    return base * (1 + RULES.rankDmg * (this.meta.heroRank ?? this.meta.rank)) * (1 + this.mods.dmg + this.mods.el[el]) * (1 + this.forgeStep * this.forgeLvl);
   }
 
   get heroReady(): boolean {

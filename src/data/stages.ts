@@ -60,6 +60,13 @@ export const STAGES = {
   bossAt: 10,
   /** Enemy HP on each difficulty of the journey, on top of the stage's own HP. */
   tierHp: { easy: 1, hard: 1.3, abyss: 1.6 },
+  /**
+   * Sugar Forge on a stage: the late Sugar sink once every pad is built and upgraded. Each level is +dmg for every
+   * guardian and the hero, for this stage only. costs[i] = Sugar for level i+1.
+   */
+  forge: { dmg: 0.01, costs: [1000, 2000, 3000, 4000, 6000, 8000, 10000, 12500, 15000, 20000] },
+  /** Sugar to clear one tree or rock and build there. Solo only. */
+  clearCost: 2000,
   escortShare: 0.45,
   /** Fast runners count for this much more of a wave's size than in the Challenge, so swarms of them stay small. */
   runnerCost: 1.4,

@@ -385,3 +385,14 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 **Why:** owner direction. Players should do their own thinking about counters.
 
 **Removed:** the "Use ✿ Wood · not ● ×0.25" hint on the wave strip (added earlier today), the "weak to … / shrugs off …" text in the strip's tap-open detail, the "Bring: Earth beats Water / someone who hits Air" line on the stage sheet, and the placement advice in the Challenge maze tip. The strip and sheets still state each group's element, Air or Land, and count. The Hard/Hell wrong-element multiplier is still shown on the Challenge difficulty line, as a rule of the difficulty.
+
+## 2026-12-11 — No wait option, stage Sugar Forge, clear a tree or rock, dearer level 4 and 5
+
+**Why:** owner playtest at stage 90: every pad built and fully upgraded, Sugar piling up with nothing to spend it on, and the 20 s wait between waves felt slow.
+
+- **No wait** (top bar, remembered): the next wave is sent 0.8 s after the last one ends instead of after 20 s. No Sugar is paid for it, so the "no early-call gold" rule stands. Off by default.
+- **Sugar Forge on solo stages**: +1% damage for every guardian and the hero, this stage only, 10 levels at 1,000 / 2,000 / 3,000 / 4,000 / 6,000 / 8,000 / 10,000 / 12,500 / 15,000 / 20,000 Sugar (owner's numbers; 81,500 for +10%). The Challenge keeps its own +5% Forge. Co-op Level 1 has none.
+- **Clear a tree or rock** for 2,000 Sugar (solo): tap it, pay, and it is a pad for the rest of the run. The tiles kept clear beside an entrance cannot be cleared.
+- **In-stage level prices**: level 4 ×1.8 → ×2.2 of build cost, level 5 ×2.4 → ×4.0. Levels 2 and 3 unchanged, so early levels stay cheap and the last level is the big spend. This is my reading of "increase the candy mainly for next level especially level 5"; to be confirmed by the owner.
+
+**Check:** scripted player, reward-funded levels: all 100 Easy stages still clear with the dearer levels. Hard and Hell not re-run. Not hand-played.
