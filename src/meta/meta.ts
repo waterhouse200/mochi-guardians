@@ -501,3 +501,12 @@ export function addEnergy(s: MetaState, n: number, now: number): void {
   tickEnergy(s, now);
   s.energy += Math.max(0, Math.floor(n));
 }
+
+/** Spend Special Tokens on energy. False when there are not enough tokens. */
+export function buyEnergy(s: MetaState, now: number): boolean {
+  const E = META.energy;
+  if (s.special < E.tokenCost) return false;
+  s.special -= E.tokenCost;
+  addEnergy(s, E.tokenGain, now);
+  return true;
+}

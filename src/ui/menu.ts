@@ -16,7 +16,7 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, energyNextIn, spendEnergy, tickEnergy,
+  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy,
 } from '../meta/meta';
 import { IC } from './icons';
 import { paintMiniMap, paintPortraits, paintVillage, portraitHtml, setSkins } from './portrait';
@@ -151,11 +151,19 @@ export function createMenu(d: MenuDeps) {
   /** Shop: Special Tokens. Bought only; the buy buttons stay off until a store is wired in. */
   function shop(): string {
     const S = META.special, [c0, c1] = META.chest.candy, [f0, f1] = META.chest.frags;
+    const E = META.energy; tickEnergy(s, d.now());
     const row = (name: string, sub: string, act: string, cost: number, ok: boolean, label?: string) => `<div class="quest"><div class="grow"><span>${name}</span><small class="muted">${sub}</small></div>
       <button class="chunky ${ok ? 'primary' : ''}" data-act="${act}" ${ok ? '' : 'disabled'}>${label ?? `${IC.gem} ${cost}`}</button></div>`;
     return `
       <div class="rankHero"><span class="gemBig">${IC.gem}</span><div class="grow"><b>${s.special} Special Token${s.special === 1 ? '' : 's'}</b>
         <small>Bought only. Never earned from waves, quests or treasure boxes.</small></div></div>
+      <div class="row between secHead"><b>Energy</b><small class="muted">${energyNextIn(s, d.now()) ? 'next +1 in ' + mmss(energyNextIn(s, d.now())) : s.energy > E.max ? 'above the limit: no refill until it drops below ' + E.max : 'full'}</small></div>
+      <div class="panelCard">
+        <div class="eBar"><i style="width:${Math.min(100, Math.round((s.energy / E.max) * 100))}%"></i><b>${IC.bolt} ${s.energy} / ${E.max}</b></div>
+        <small class="muted">Every game costs ${E.cost} energy, win or lose. +1 every ${E.regenMin} minutes up to ${E.max}. Bought and bonus energy can go above ${E.max}.</small>
+        ${row(`${E.tokenGain} energy`, 'Added right away, even above the limit.', 'spEnergy', E.tokenCost, s.special >= E.tokenCost)}
+        <div class="quest"><div class="grow"><span>Watch a video: +${E.video} energy</span><small class="muted">Opens with the app store version of the game.</small></div><button class="chunky" disabled>Coming soon</button></div>
+      </div>
       <div class="row between secHead"><b>Token packs</b></div>
       <div class="packs">${S.packs.map((p) => `<div class="pack">${IC.gem}<b>${p.tokens}</b><small>tokens</small><button class="chunky" disabled>Coming soon</button></div>`).join('')}</div>
       <div class="row between secHead"><b>Special mochi</b></div>
@@ -308,7 +316,7 @@ export function createMenu(d: MenuDeps) {
   // ---------- render ----------
   function paintEnergy() {
     const e = tickEnergy(s, d.now());
-    $('mEnergy').textContent = String(e);
+    $('mEnergy').innerHTML = `${e}<small>/${META.energy.max}</small>`;
     $('energyBtn').classList.toggle('low', e < META.energy.cost);
   }
   const mmss = (ms: number) => { const t = Math.ceil(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
@@ -436,7 +444,7 @@ export function createMenu(d: MenuDeps) {
   });
   $('giftBtn').addEventListener('click', () => { tab = 'rewards'; render(); });
   $('specialBtn').addEventListener('click', () => { tab = 'shop'; render(); });
-  $('energyBtn').addEventListener('click', () => { paintEnergy(); flash(energyNote()); });
+  $('energyBtn').addEventListener('click', () => { tab = 'shop'; render(); });
   $('energyIc').innerHTML = IC.bolt;
   setInterval(() => { if ($('menu').classList.contains('show') || $('menu').offsetParent) paintEnergy(); }, 15000);
   $('brand').addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button[data-tab]')) { tab = 'home'; render(); } });
@@ -465,6 +473,7 @@ export function createMenu(d: MenuDeps) {
     else if (act === 'spRank') { const id = b.dataset.id as TowerId; if (specialRank(s, id)) { d.save(); render(); flash(`${TOWERS[id].name} is level ${s.ranks[id]}!`); } }
     else if (act === 'goChar') { selChar = b.dataset.id as TowerId; tab = 'mochi'; $('tabBody').scrollTop = 0; render(); }
     else if (act === 'spMochi') { const id = b.dataset.id as TowerId; if (buyMochi(s, id)) { d.save(); selChar = id; render(); flash(`${TOWERS[id].name} joined! Add them to your team.`); } }
+    else if (act === 'spEnergy') { if (buyEnergy(s, now)) { d.save(); render(); flash(`+${META.energy.tokenGain} energy`); } }
     else if (act === 'spChest') got('Extra Daily Surprise!', specialChest(s, d.rng));
     else if (act === 'skin') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (setSkin(s, id, +b.dataset.look!)) { d.save(); render(); $('tabBody').scrollTop = y; } }
     else if (act === 'buyLook') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop, l = META.special.looks.find((x) => x.id === +b.dataset.look!); if (l && buyLook(s, id, l.id)) { d.save(); render(); $('tabBody').scrollTop = y; flash(`${TOWERS[id].name} now wears ${l.name}!`); } }

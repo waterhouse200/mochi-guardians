@@ -198,3 +198,16 @@ describe('energy', () => {
     expect(s.energy).toBe(E.max + E.video - E.cost);
   });
 });
+
+describe('energy for tokens', () => {
+  it('2 tokens buy 10 energy, even above the limit; not without tokens', async () => {
+    const { buyEnergy, newMeta } = await import('../src/meta/meta');
+    const { META } = await import('../src/data/meta');
+    const s = newMeta();
+    expect(buyEnergy(s, T0)).toBe(false);
+    s.special = 3;
+    expect(buyEnergy(s, T0)).toBe(true);
+    expect([s.special, s.energy]).toEqual([1, META.energy.start + META.energy.tokenGain]);
+    expect(buyEnergy(s, T0)).toBe(false);
+  });
+});

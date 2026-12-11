@@ -455,3 +455,11 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 - **Energy (`META.energy`, owner's numbers):** every game costs 5, win or lose; +1 every 15 minutes up to 30; a new player (and any existing save) starts with 60. A loss costs the energy and gives no progress. `addEnergy` exists for the +10 video bonus, but there is no ad provider yet, so nothing in the game grants it.
 
 **Noted, not changed:** the owner cleared waves 135–197 without touching anything, with 49k Sugar unspent and the Forge at level 4. That run was on the old income (before the cut logged above). If a full board still coasts to 200 on the new income, late enemy HP (`CHALLENGE.hp`) is the lever.
+
+## 2026-12-11 — Energy shown against its limit; energy for tokens; video slot
+
+**Why:** owner direction: show energy against its limit (60/30 on first install), let bought gems buy energy, and offer +10 for watching a video.
+
+- Header pill reads "60/30"; tapping it opens the Shop, which has an Energy section with a bar, the rules and the time to the next point.
+- 10 energy for 2 Special Tokens (`META.energy.tokenCost/tokenGain`, first-pass price, my number). Goes above the limit.
+- "Watch a video: +10 energy" is listed but disabled ("Coming soon"): there is no ad provider yet. Token packs are also still "Coming soon", so tokens cannot be bought yet either.
