@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "rooms": "node server/rooms.mjs",
     "ios:sync": "npm run build && cap sync ios",
-    "ios:open": "cap open ios"
+    "ios:open": "cap open ios",
+    "site": "vite --config vite.site.config.ts",
+    "site:build": "vite build --config vite.site.config.ts"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",

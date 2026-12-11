@@ -540,3 +540,7 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 - `STAGES.clearCost` 2000 → 200. The solo Challenge keeps 2,000 (`CHALLENGE.clearCost`, new). Co-op and helped stages still cannot clear.
 - Rock-heavy maps: unchanged from yesterday. Canyon (86 rock tiles) first appears at stage 14; stages 1–10 have 1–2 rocks and about 10 trees each.
 - **Watch:** at 200, a late stage with spare Sugar can open many extra pads. Not measured.
+
+## 2026-12-12 — Website (owner: "build me a fun and interactive website for mochi guardians")
+
+Not a balance change. `site/` is a one-page website built with `npm run site` (dev, port 5174) / `npm run site:build` (→ `dist-site/`). It draws the cast with `drawMochi()` and reads names, elements and counts from `src/data`, so it follows the game. Store links live in `site/links.ts`; while they are empty the buttons say "Coming soon". Not hosted anywhere.

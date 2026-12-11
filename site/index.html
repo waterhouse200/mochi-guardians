@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mochi Guardians — Defend the Snack Jars</title>
+  <meta name="description" content="Mochi Guardians: a cute tower defence game for iPhone and Android. Build a team of squishy mochi and defend the Snack Jars from the Spoiled.">
+  <meta name="theme-color" content="#4f86bd">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="sky" aria-hidden="true"><i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i></div>
+
+  <header class="nav">
+    <a class="brand" href="#top"><canvas class="portrait" data-mochi="pip" data-size="34" style="width:34px;height:34px"></canvas><b>Mochi <span>Guardians</span></b></a>
+    <nav><a href="#cast">Mochi</a><a href="#elements">Elements</a><a href="#play">Try it</a><a class="cta" href="#get">Get the game</a></nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <p class="eyebrow">Tower defence, but squishy</p>
+      <h1><span>Mochi</span> <em>Guardians</em></h1>
+      <p class="lead">Build a team of mochi and defend the Snack Jars from the Spoiled.</p>
+      <div class="stores" data-stores></div>
+      <div class="yard">
+        <canvas id="yard" aria-label="Mochi on a hill. Tap them."></canvas>
+        <span id="bubble" class="bubble"></span>
+        <p class="poke">Tap a mochi <b id="pokes"></b></p>
+      </div>
+    </section>
+
+    <section class="strip reveal" id="stats"></section>
+
+    <section class="block reveal" id="cast">
+      <h2>Meet the mochi</h2>
+      <p class="sub">Each one is named after a real mochi flavour. Tap a card to see what it does.</p>
+      <div class="chips" id="elChips"></div>
+      <div class="cast" id="castGrid"></div>
+    </section>
+
+    <section class="block reveal" id="elements">
+      <h2>Four elements, one circle</h2>
+      <p class="sub">Tap an element to see who it beats and who shrugs it off.</p>
+      <div class="ringWrap">
+        <div class="ring" id="ring"></div>
+        <div class="ringInfo" id="ringInfo"></div>
+      </div>
+    </section>
+
+    <section class="block reveal" id="play">
+      <h2>Guard the jar</h2>
+      <p class="sub">A 30-second taste. Tap the Spoiled before they reach the Snack Jar.</p>
+      <div class="arcade">
+        <div class="arcadeHud"><span>Bonked <b id="gScore">0</b></span><span>Jars <b id="gJars">3</b></span><span>Time <b id="gTime">30</b></span></div>
+        <canvas id="game"></canvas>
+        <div class="arcadeOver" id="gOver"><p id="gMsg">Ready?</p><button class="btn big" id="gStart">Start</button></div>
+      </div>
+    </section>
+
+    <section class="block reveal" id="modes">
+      <h2>Three ways to play</h2>
+      <div class="bento" id="bento"></div>
+    </section>
+
+    <section class="block get reveal" id="get">
+      <canvas class="portrait hop" data-mochi="ichi" data-size="96" style="width:96px;height:96px"></canvas>
+      <h2>Get Mochi Guardians</h2>
+      <p class="sub">For iPhone and Android phones.</p>
+      <div class="stores center" data-stores></div>
+      <p class="note" id="storeNote"></p>
+    </section>
+
+    <section class="block help reveal">
+      <h3>Words used here</h3>
+      <dl>
+        <dt>Snack Jars</dt><dd>What you defend. Lose them all and the run ends.</dd>
+        <dt>The Spoiled</dt><dd>Snacks gone wrong. They walk or fly down the lane.</dd>
+        <dt>Land / Air</dt><dd>Some mochi hit walkers, some hit flyers, some hit both.</dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer><b>Mochi Guardians</b><span>Defend the Snack Jars</span></footer>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

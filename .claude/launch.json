@@ -31,6 +31,15 @@
         "rooms"
       ],
       "port": 8787
+    },
+    {
+      "name": "mochi-site",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "site"
+      ],
+      "port": 5174
     }
   ]
 }
