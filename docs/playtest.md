@@ -423,3 +423,11 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 ## 2026-12-11 — Trees that can be cleared are drawn dying
 
 **Why:** owner direction: cutting a healthy green tree reads as deforestation. A tree the player can pay to clear is now a bare brown tree with a few last leaves. Trees that cannot be cleared (beside an entrance, and all trees in co-op) stay green. Drawing only.
+
+## 2026-12-11 — The Sugar Forge is labelled and glows when everything is maxed
+
+**Why:** owner playtest, solo Challenge: by wave 130 every guardian was at top level and Sugar piled up (18k at wave 159) with "nothing to do". An earlier screenshot at wave 96 showed the Forge still at level 0 with 6,109 Sugar in hand: the button was an unlabelled icon reading "+5% · 150", so the Sugar sink was there but not understood.
+
+**Changed (UI only, no numbers):** the button now reads "Forge Lv N / all damage +5% / price". When six or more guardians are built and all are at top level and the Forge is affordable, it glows and a one-time note says to spend Sugar there.
+
+**Open:** the Forge is one button, so the late Challenge still has few decisions. Candidates if the owner wants more: levels past 5 on single guardians, or buying back a jar.

@@ -33,6 +33,7 @@ export function startApp(): Game {
   const g = new Game('meadow', Date.now(), { hero: 'momo' });
   let view: View = fitView(360, 520);
   let toastT = 0, bannerT = 0, playing = false, recorded = false, quitArm = 0;
+  let forgeTip = false; // the "spend Sugar at the Forge" note is shown once a run
 
   const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun });
 
@@ -63,7 +64,7 @@ export function startApp(): Game {
     g.reset(map);
     g.speed = 1; $('speedBtn').textContent = '1×';
     g.noWait = noWait; paintWait();
-    recorded = false; playing = true; quitArm = 0;
+    recorded = false; playing = true; quitArm = 0; forgeTip = false;
     hud.gold = hud.gold2 = hud.jars = hud.wave = -1;
     menu.hide();
     $('game').hidden = false;
@@ -196,9 +197,10 @@ export function startApp(): Game {
       body += `<div class="hint">${s ? pick : (g.coop ? (g.map.def.coop?.split === 'rows' ? 'Tap a pad on your side of the middle lane' : 'Tap a pad on your side, or the shared centre') : 'Tap a pad to build · tap a guardian to upgrade') + perks}</div>`;
     }
     const waveBtn = `<button id="waveBtn" ${g.phase === 'build' && !g.pendingPerks ? 'data-a="next"' : 'disabled'}>${waveBtnText()}</button>`;
+    const fNow = Math.round(g.forgeStep * g.forgeLvl * 100), fStep = Math.round(g.forgeStep * 100);
     const forge = !g.hasForge ? ''
-      : g.forgeMaxed ? `<button id="forgeBtn" class="btn2" disabled title="Sugar Forge is at its top level">${IC.forge}<small>+${Math.round(g.forgeStep * g.forgeLvl * 100)}% max</small></button>`
-        : `<button id="forgeBtn" class="btn2" data-a="forge" title="Sugar Forge: +${Math.round(g.forgeStep * 100)}% damage for every guardian, this run. Now +${Math.round(g.forgeStep * g.forgeLvl * 100)}%.">${IC.forge}<small>+${Math.round(g.forgeStep * 100)}% · ${g.forgeCost}</small></button>`;
+      : g.forgeMaxed ? `<button id="forgeBtn" class="btn2" disabled><b>${IC.forge} Forge</b><small>all damage +${fNow}%</small><small>MAX</small></button>`
+        : `<button id="forgeBtn" class="btn2" data-a="forge"><b>${IC.forge} Forge${g.forgeLvl ? ' Lv ' + g.forgeLvl : ''}</b><small class="fx">all damage +${fStep}%</small><small>${IC.sugar}${g.forgeCost}</small></button>`;
     const loadout = !(s && 'tower' in s);
     const gift = g.coop
       ? `<button class="btn2 give p1" data-a="gift" data-p="0" data-o="0" data-cost="${RULES.coop.gift}" title="Player 1 gives Sugar to Player 2">Give<small>${RULES.coop.gift} ▸</small></button>`
@@ -217,7 +219,13 @@ export function startApp(): Game {
       b.disabled = o === 'any' ? Math.max(g.gold, g.gold2) < c : !g.canPay(+(o ?? 0) as Owner, c);
     });
     const f = document.getElementById('forgeBtn') as HTMLButtonElement | null;
-    if (f) f.disabled = !g.canForge;
+    if (f) {
+      f.disabled = !g.canForge;
+      // Everything built is at top level: the Forge is where Sugar goes now, so make it stand out and say so once.
+      const maxed = g.towers.length >= 6 && g.towers.every((t) => t.lvl >= RULES.maxLvl);
+      f.classList.toggle('hot', maxed && g.canForge);
+      if (maxed && g.canForge && !forgeTip) { forgeTip = true; toast(`All guardians are at top level. Spend Sugar at the Forge: +${Math.round(g.forgeStep * 100)}% damage for everyone, each time.`); }
+    }
   }
   let lastHero = '';
   function refreshHero(force = false) {
