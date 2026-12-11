@@ -744,3 +744,8 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 @media (max-width:430px){#topbar #giftBtn{display:none}}
 /* Tokens are spent on the Shop and Mochi pages: on a phone the other pages leave the pill out so the page name fits. */
 @media (max-width:430px){#menu[data-tab="upgrades"] #specialBtn,#menu[data-tab="chart"] #specialBtn,#menu[data-tab="rewards"] #specialBtn,#menu[data-tab="stages"] #specialBtn{display:none}}
+/* co-op bottom row: five buttons on a phone */
+.give b{font-size:12px;white-space:nowrap}.give small{font-size:10.5px}
+.give{min-width:58px;padding-left:4px;padding-right:4px}
+#panel #waveBtn{min-width:0;white-space:normal;line-height:1.1;overflow:hidden}
+@media (max-width:430px){#panel .row:has(.give){gap:5px}#panel .row:has(.give) #waveBtn{font-size:14px;padding-left:6px;padding-right:6px}#panel .row:has(.give) #forgeBtn{min-width:0;padding-left:5px;padding-right:5px}#panel .row:has(.give) .heroBtn{flex:none}}

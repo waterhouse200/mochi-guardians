@@ -203,8 +203,8 @@ export function startApp(): Game {
         : `<button id="forgeBtn" class="btn2" data-a="forge"><b>${IC.forge} Forge${g.forgeLvl ? ' Lv ' + g.forgeLvl : ''}</b><small class="fx">all damage +${fStep}%</small><small>${IC.sugar}${g.forgeCost}</small></button>`;
     const loadout = !(s && 'tower' in s);
     const gift = g.coop
-      ? `<button class="btn2 give p1" data-a="gift" data-p="0" data-o="0" data-cost="${RULES.coop.gift}" title="Player 1 gives Sugar to Player 2">Give<small>${RULES.coop.gift} ▸</small></button>`
-        + `<button class="btn2 give p2" data-a="gift" data-p="1" data-o="1" data-cost="${RULES.coop.gift}" title="Player 2 gives Sugar to Player 1">Give<small>◂ ${RULES.coop.gift}</small></button>` : '';
+      ? `<button class="btn2 give p1" data-a="gift" data-p="0" data-o="0" data-cost="${RULES.coop.gift}" title="Player 1 gives Sugar to Player 2"><b>P1 ▸ P2</b><small>give ${RULES.coop.gift}</small></button>`
+        + `<button class="btn2 give p2" data-a="gift" data-p="1" data-o="1" data-cost="${RULES.coop.gift}" title="Player 2 gives Sugar to Player 1"><b>P2 ▸ P1</b><small>give ${RULES.coop.gift}</small></button>` : '';
     const H = g.hero ? HEROES[g.hero.id] : null;
     const hero = H ? `<button id="heroBtn" class="btn2 heroBtn${g.aiming ? ' on' : ''}" data-a="hero" title="${H.name}: ${H.ability.desc}">${H.ability.name}<small id="heroCd"></small></button>` : '';
     P.innerHTML = `<div class="top${loadout ? ' loadout' : ''}">${body}</div><div class="row" style="margin-top:6px">${hero}${waveBtn}${gift}${forge}</div>`;
