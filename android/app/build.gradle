@@ -25,7 +25,24 @@ android {
     buildTypes {
         release {
             minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    // `./gradlew assembleRelease -PabiSplit` builds one APK per CPU type, so no phone downloads the other copies
+    // of the native libraries. The Play Store bundle (bundleRelease) splits by itself and must not use this.
+    splits {
+        abi {
+            enable project.hasProperty('abiSplit')
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a'
+            universalApk false
+        }
+    }
+    packagingOptions {
+        resources {
+            // Build-time documentation that a dependency packs into the APK; not read at runtime.
+            excludes += ['META-INF/webview-native-ui-engine/native-ui-png/*.html', 'META-INF/*.version', 'kotlin/**', 'META-INF/*.kotlin_module']
         }
     }
 }

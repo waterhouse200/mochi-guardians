@@ -586,3 +586,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - iPhone Simulator and Android emulator (fresh installs, Play as guest, tour skipped): each wrote its own `players/{uid}` document in Singapore.
 - Not tested: real Game Center sign-in on a phone. Scheduled backups need the paid Blaze plan, so there are none.
 - Rules are changed in the console (Firestore → Rules) until the Firebase CLI is signed in; keep it matching `firestore.rules`.
+
+## 2026-12-12 — Smaller Android build; Firebase 13; audit
+- Debug APK was 17.5 MB (35 MB unpacked): unminified Google Play services / Firebase / AdMob code, plus the AdMob plugin's native library packed four times (one per CPU type) with 2.8 MB of its documentation. Release build now shrinks resources, drops that documentation, and `assembleRelease -PabiSplit` makes one APK per CPU type: **5.1 MB** for a modern phone, 4.7 MB for older 32-bit ones. The Play Store bundle (`bundleRelease`, 8.7 MB) is split per device by Google.
+- Firebase 12 → 13: `npm audit` had 4 high findings, all in Firebase's Node-only gRPC code. 0 findings now; rules and cloud tests pass on the emulator with the new SDK.
+- Audit: 166 tests pass (6 need the Firebase emulator), types clean, Capacitor doctor clean, no secrets or private contact details in the repository, no "Claude"/"Anthropic" text in any shipped file. Capacitor 9.1 → 9.2 is available, not taken.
