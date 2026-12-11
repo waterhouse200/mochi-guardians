@@ -2,7 +2,7 @@
 import type { Rng } from '../core/rng';
 import { EL_COLOR, GLYPH } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
-import { COOP_MAPS, MAPS, MAP_ORDER, type MapId } from '../data/maps';
+import { COOP_MAPS, MAPS, SOLO_MAPS, type MapId } from '../data/maps';
 import { META } from '../data/meta';
 import { RULES, TIERS, TIER_NAME, type Tier } from '../data/rules';
 import { STAGES, THEMES, stageInfo } from '../data/stages';
@@ -330,15 +330,16 @@ export function createMenu(d: MenuDeps) {
   /** Your ranking, shown before a Challenge run: top three runs and the next tier to reach. */
   function ranking(): string {
     const tier = META.tiers.find((t) => t.wave > s.bestWave);
-    const rows = s.runs.slice(0, 3).map((r, i) => `<div class="rank r${i + 1}"><span class="n">${i + 1}</span><b class="wv">Wave ${r.wave}</b><span class="grow"><small>${MAPS[r.map].name}${r.coop ? ' · Co-op' : ''} · ${r.day}</small></span></div>`).join('');
-    return `<div class="rankBox"><div class="row between"><b>${IC.trophy} Your ranking</b><small class="goldText">${tier ? `${tier.name} at wave ${tier.wave}` : 'Legend reached'}</small></div>
+    const mine = s.runs.filter((r) => !!r.coop === sheetCoop);
+    const rows = mine.slice(0, 3).map((r, i) => `<div class="rank r${i + 1}"><span class="n">${i + 1}</span><b class="wv">Wave ${r.wave}</b><span class="grow"><small>${MAPS[r.map].name}${r.coop ? ' · Co-op' : ''} · ${r.day}</small></span></div>`).join('');
+    return `<div class="rankBox"><div class="row between"><b>${IC.trophy} ${sheetCoop ? 'Co-op ranking' : 'Your solo ranking'}</b><small class="goldText">${tier ? `${tier.name} at wave ${tier.wave}` : 'Legend reached'}</small></div>
       ${rows || '<small class="muted">No runs yet. This one sets your first record.</small>'}</div>`;
   }
   const isStage = () => sheetMode === 'solo' && !sheetCoop;
   function openSheet(mode: Mode, coop: boolean, stage = sheetStage) {
     sheetMode = mode; sheetCoop = coop; sheetStage = stage;
     sheetTier = tierOpen(s, stage, s.tier) ? s.tier : 'easy';
-    const list = coop ? COOP_MAPS : MAP_ORDER;
+    const list = coop ? COOP_MAPS : SOLO_MAPS;
     if (isStage()) sheetMap = stageInfo(stage).map;
     else if (!list.includes(sheetMap)) sheetMap = list[0];
     renderSheet();
@@ -382,7 +383,7 @@ export function createMenu(d: MenuDeps) {
       <div class="row between"><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3><button class="iconbtn" data-close aria-label="Close">${IC.back}</button></div>
       ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
       ${isStage() ? `<div class="stageLine"><canvas class="mini" data-mini="${sheetMap}" style="width:54px;height:78px"></canvas><div><b>${MAPS[sheetMap].name} maze</b><small class="muted">World ${stageInfo(sheetStage).world + 1} · boss on wave 10: ${ENEMIES[stageInfo(sheetStage).theme.boss].name}</small>${stageStars(s, sheetStage, sheetTier) !== undefined ? `<small class="goldText">Best: ${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</small>` : ''}</div></div>${tierSeg('data-stier', sheetTier)}` : `<small class="muted">Pick a map</small>
-      <div class="maps">${(sheetCoop ? COOP_MAPS : MAP_ORDER).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
+      <div class="maps">${(sheetCoop ? COOP_MAPS : SOLO_MAPS).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
       <div class="row between lineHead"><small class="muted">Your team</small><button class="linkBtn" data-act="editTeam">Change team or upgrade ›</button></div>
       <div class="lineFaces">${s.loadout.map((k) => `<span style="--e:${EL_COLOR[TOWERS[k].el]}">${portraitHtml(k, 38)}</span>`).join('')}${Array.from({ length: RULES.loadoutSize - s.loadout.length }, () => '<span class="empty">+</span>').join('')}</div>
       ${teamWarn()}

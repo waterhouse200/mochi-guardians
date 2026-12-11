@@ -279,3 +279,14 @@ No balance numbers changed. Owner request: each Lv3 branch must look different, 
 - Home screen: the sky, far scenery and ground are painted for the world of the stage you are on (trees and flowers, sea and palms, volcanoes and embers, snowy peaks and snowfall, dark spires and glowing wisps). The line-up walks on the ground band just above the journey card; nearer ones are lower and bigger.
 - Stage map: a world card holds 20 stages in four rows.
 - New test `tests/afford.test.ts` keeps "every Easy stage is clearable with the levels its rewards pay for".
+
+## 2026-12-11 — The solo 200-Wave Challenge uses one-lane mazes only
+
+**Why:** owner direction. The solo Challenge offered Twin Bridges and Crossroads, which are two-lane mazes and read as a paired game. Two lanes belong to co-op.
+
+**Changed**
+- New `SOLO_MAPS`: Meadow, Canyon and two new one-lane mazes, Ribbon Road (three long columns) and Honey Hook (two wide sweeps, top middle to bottom middle). Both start with 220 Sugar, first-pass.
+- The solo Challenge sheet lists `SOLO_MAPS`; co-op still lists the co-op mazes. The journey still rotates Meadow, Twin Bridges, Crossroads and Canyon.
+- The ranking on the sheet is split: solo runs on the solo sheet, co-op runs on the co-op sheet.
+
+**Checked:** a bot gets past wave 10 on both new mazes (test). Not hand-played; how deep each maze lets a player go compared with Meadow is unknown.

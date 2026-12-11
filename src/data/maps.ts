@@ -2,7 +2,7 @@
 export const COLS = 9;
 export const ROWS = 13;
 
-export type MapId = 'meadow' | 'twin' | 'cross' | 'canyon' | 'lanes';
+export type MapId = 'meadow' | 'twin' | 'cross' | 'canyon' | 'lanes' | 'ribbon' | 'hook';
 export type Pt = [number, number];
 
 export interface MapDef {
@@ -57,6 +57,21 @@ export const MAPS: Record<MapId, MapDef> = {
     lanes: [[[0, 3], [7, 3], [7, 9], [0, 9]]],
     pads: [[2, 2], [5, 2], [8, 4], [8, 8], [3, 5], [5, 5], [3, 7], [5, 7], [2, 10], [5, 10]],
   },
+  // Single-player Challenge mazes: one lane, one player.
+  ribbon: {
+    id: 'ribbon', name: 'Ribbon Road', gold: 220,
+    // Three long columns joined top and bottom: guardians between two columns reach both.
+    lanes: [[[1, 0], [1, 10], [4, 10], [4, 2], [7, 2], [7, 12]]],
+    trees: [[0, 12], [8, 0], [3, 0], [5, 12]],
+    rocks: [[2, 12], [6, 0]],
+  },
+  hook: {
+    id: 'hook', name: 'Honey Hook', gold: 220,
+    // In at the top middle, two wide sweeps, out at the bottom middle.
+    lanes: [[[4, 0], [4, 2], [1, 2], [1, 5], [7, 5], [7, 8], [1, 8], [1, 11], [4, 11], [4, 12]]],
+    trees: [[0, 0], [8, 0], [0, 12], [8, 12], [8, 3]],
+    rocks: [[4, 6], [8, 10]],
+  },
   // Co-op: Player 1 zigzags across the top, Player 2 across the bottom, and the two meet in one straight lane
   // along row 6. That lane is the border; nobody builds across it. Rows 5 and 7 reach both a player's lane and the merged one.
   lanes: {
@@ -73,3 +88,5 @@ export const MAPS: Record<MapId, MapDef> = {
 export const MAP_ORDER: MapId[] = ['meadow', 'twin', 'cross', 'canyon'];
 /** Maps playable in co-op: two lanes that merge in the centre. */
 export const COOP_MAPS: MapId[] = ['lanes', 'twin'];
+/** Mazes for the single-player 200-Wave Challenge: one lane each. Two-lane mazes belong to co-op. */
+export const SOLO_MAPS: MapId[] = ['meadow', 'canyon', 'ribbon', 'hook'];
