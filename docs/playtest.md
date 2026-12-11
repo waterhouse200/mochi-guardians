@@ -396,3 +396,16 @@ Mochi Maze is the easiest maze (longest lane), about 10–20 waves deeper than M
 - **In-stage level prices**: level 4 ×1.8 → ×2.2 of build cost, level 5 ×2.4 → ×4.0. Levels 2 and 3 unchanged, so early levels stay cheap and the last level is the big spend. Owner confirmed 2026-12-11 that this means the in-stage Sugar prices.
 
 **Check:** scripted player, reward-funded levels: all 100 Easy stages still clear with the dearer levels. Hard and Hell not re-run. Not hand-played.
+
+## 2026-12-11 — Hard and Hell re-run with the dearer level 4 and 5
+
+**Why:** owner asked for a re-run after in-stage level 4 went to ×2.2 and level 5 to ×4.0.
+
+**How:** same as before: scripted player, seeds 11 and 22, one continuous save (Easy, then Hard, then Hell), levels bought only with first-clear Star Candy, elements ignored, no star upgrades. The bot also uses the new stage Forge when everything is maxed; it never clears trees or rocks.
+
+**Result**
+- Easy: 100 of 100 on both seeds, ends at Lv 7–8.
+- Hard: 99 and 98 of 100 (before: 99). Lost stage 98 (both) and stage 50 (seed 22), both Canyon.
+- Hell: 88 and 88 of 100 (before: 88). 23 of the 24 losses are Canyon stages, from stage 34 on; the other is stage 88 (Honey Hook). Stars on Hell are mostly 1–2.
+
+**Changed:** nothing. The dearer last levels did not move the clear rates. Canyon on Hell is still the wall for a player who ignores elements; clearing a rock for 2,000 Sugar is now a way to add a pad there. Not hand-played.
