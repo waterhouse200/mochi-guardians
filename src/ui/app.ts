@@ -582,7 +582,7 @@ export function startApp(): Game {
     const ok = await Promise.race([playRewarded().catch(() => false), late]);
     b.disabled = false; b.classList.remove('loading');
     if (ok) { reviveVideos++; doRevive(); }
-    else { $('rvSub').textContent = 'No video right now. Try again or use gems.'; }
+    else { $('rvSub').textContent = 'No video right now. Try again or use diamonds.'; }
   });
   $('rvNo').addEventListener('click', () => { reviveNo = true; $('revive').classList.remove('show'); renderEnd(); });
 

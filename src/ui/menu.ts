@@ -181,7 +181,7 @@ export function createMenu(d: MenuDeps) {
     const row = (name: string, sub: string, act: string, cost: number, ok: boolean, label?: string) => `<div class="quest"><div class="grow"><span>${name}</span><small class="muted">${sub}</small></div>
       <button class="chunky ${ok ? 'primary' : ''}" data-act="${act}" ${ok ? '' : 'disabled'}>${label ?? `${IC.gem} ${cost}`}</button></div>`;
     return `
-      <div class="rankHero"><span class="gemBig">${IC.gem}</span><div class="grow"><b>${s.special} Special Token${s.special === 1 ? '' : 's'}</b>
+      <div class="rankHero"><span class="gemBig">${IC.gem}</span><div class="grow"><b>${s.special} Diamond${s.special === 1 ? '' : 's'}</b>
         <small>Bought only. Never earned from waves, quests or treasure boxes.</small></div></div>
       <div class="row between secHead"><b>Energy</b><small class="muted">${energyNextIn(s, d.now()) ? 'next +1 in ' + mmss(energyNextIn(s, d.now())) : s.energy > E.max ? 'above the limit: no refill until it drops below ' + E.max : 'full'}</small></div>
       <div class="panelCard">
@@ -193,11 +193,11 @@ export function createMenu(d: MenuDeps) {
       </div>
       <div class="row between secHead"><b>Mochi Pro</b>${s.pro ? '<small class="muted">on</small>' : ''}</div>
       <div class="panelCard">
-        <div class="quest"><div class="grow"><span>${s.pro ? 'Mochi Pro is on' : 'No ads · 3× speed · gems every month'}</span><small class="muted">${s.pro && s.proPlan ? `Until ${new Date(s.proPlan.until).toLocaleDateString()}. ${IC.gem} ${s.proPlan.monthly} more on ${new Date(s.proPlan.nextGems).toLocaleDateString()}.` : `${IC.gem} ${META.pro.plans[0].gems} Special Tokens each month, and one special look free on your first plan. Without Pro, 3× costs one video per run. Co-op stays at 2× for everyone.`}</small></div></div>
+        <div class="quest"><div class="grow"><span>${s.pro ? 'Mochi Pro is on' : 'No ads · 3× speed · diamonds every month'}</span><small class="muted">${s.pro && s.proPlan ? `Until ${new Date(s.proPlan.until).toLocaleDateString()}. ${IC.gem} ${s.proPlan.monthly} more on ${new Date(s.proPlan.nextGems).toLocaleDateString()}.` : `${IC.gem} ${META.pro.plans[0].gems} Diamonds each month, and one special look free on your first plan. Without Pro, 3× costs one video per run. Co-op stays at 2× for everyone.`}</small></div></div>
         ${s.pro ? '' : `<div class="packs">${META.pro.plans.map((p) => `<div class="pack">${IC.gem}<b>${p.gems * p.months}</b><small>${p.name}</small><button class="chunky" disabled>Coming soon</button></div>`).join('')}</div>`}
       </div>
-      <div class="row between secHead"><b>Token packs</b></div>
-      <div class="packs">${S.packs.map((p) => `<div class="pack">${IC.gem}<b>${p.tokens}</b><small>tokens</small><button class="chunky" disabled>Coming soon</button></div>`).join('')}</div>
+      <div class="row between secHead"><b>Diamond packs</b></div>
+      <div class="packs">${S.packs.map((p) => `<div class="pack">${IC.gem}<b>${p.tokens}</b><small>diamonds</small><button class="chunky" disabled>Coming soon</button></div>`).join('')}</div>
       <div class="row between secHead"><b>Special mochi</b></div>
       <div class="specials">${SPECIAL.map((k) => { const b = TOWERS[k], has = owns(s, k), cost = S.mochi[k], ok = s.special >= cost;
         return `<div class="special" style="--e:${EL_COLOR[b.el]}">${portraitHtml(k, 64)}<div class="grow"><b>${b.name} <small style="color:${EL_COLOR[b.el]}">${GLYPH[b.el]} ${cap(b.el)}</small></b><small class="muted">${b.sub}. ${b.desc.replace('Special. ', '')}</small></div>
@@ -207,7 +207,7 @@ export function createMenu(d: MenuDeps) {
         ${row('Team fragments', `${S.fragEach} fragments for each of the ${s.loadout.length} guardians on your team.`, 'spFrags', S.fragCost, s.special >= S.fragCost && s.loadout.length > 0)}
         ${row('Extra Daily Surprise', `${c0}–${c1} Star Candy and ${f0}–${f1} fragments, right now. Your free daily one is not used up.`, 'spChest', S.chestCost, s.special >= S.chestCost)}
       </div>
-      <p class="foot">Buying opens with the app store version of the game. Tokens can also pay for a mochi's next level, its fragments, and special looks (Sakura, Stargazer, Snow Day): pick the mochi on the Mochi page. Tokens save time; power is still capped at 5★ and level 10 for everyone.</p>`;
+      <p class="foot">Buying opens with the app store version of the game. Diamonds can also pay for a mochi's next level, its fragments, and special looks (Sakura, Stargazer, Snow Day): pick the mochi on the Mochi page. Diamonds save time; power is still capped at 5★ and level 10 for everyone.</p>`;
   }
 
   let selChar: TowerId = ALL_MOCHI[0];
@@ -278,7 +278,7 @@ export function createMenu(d: MenuDeps) {
             <div class="lookRow">${META.looks.map((nm, i) => i < stars
               ? `<button class="look ${s.skins[k] === i ? 'on' : ''}" data-act="skin" data-id="${k}" data-look="${i}">${portraitHtml(k, 46, i)}<small>${nm}</small></button>`
               : `<span class="look locked">${portraitHtml(k, 46, i)}<small>${i + 1}★</small></span>`).join('')}</div>
-<div class="row between"><b>Special looks</b><small class="muted">Special Tokens only</small></div>
+<div class="row between"><b>Special looks</b><small class="muted">Diamonds only</small></div>
             <div class="lookRow sp">${META.special.looks.map((l) => s.looksOwned[k]?.includes(l.id)
               ? `<button class="look ${s.skins[k] === l.id ? 'on' : ''}" data-act="skin" data-id="${k}" data-look="${l.id}">${portraitHtml(k, 58, l.id)}<small>${l.name}</small></button>`
               : `<button class="look buy" data-act="buyLook" data-id="${k}" data-look="${l.id}" ${s.lookVouchers > 0 || s.special >= l.cost ? '' : 'disabled'}>${portraitHtml(k, 58, l.id)}<small>${l.name}</small><em>${s.lookVouchers > 0 ? 'Free (Pro)' : `${IC.gem} ${l.cost}`}</em></button>`).join('')}</div>
@@ -582,7 +582,7 @@ export function createMenu(d: MenuDeps) {
       ${sheetMode === 'challenge' || isStage() ? '' : waveSummary(waves)}
       ${sheetMode === 'challenge' ? '' : `<details class="allWaves"><summary>${sheetCoop ? 'First 10 waves' : 'All 10 waves'}</summary><div class="waveList">${waveRows(waves)}</div></details>`}
       ${isStage() ? `<div class="seg where"><button class="${sheetHelp ? '' : 'on'}" data-help="0">Play alone</button><button class="${sheetHelp ? 'on' : ''}" data-help="1">With a helper</button></div>` : ''}
-      ${netSheet() ? onlineBlock() : `<div class="startRow"><button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>${isStage() && skipCost(s, sheetStage, sheetTier) !== null ? `<button class="chunky skipBtn" data-act="skip" data-stage="${sheetStage}" data-tier="${sheetTier}" aria-label="Skip with tokens"><b>Skip</b><small>★ ${IC.gem}${skipCost(s, sheetStage, sheetTier)}</small></button>` : ''}</div>`}
+      ${netSheet() ? onlineBlock() : `<div class="startRow"><button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>${isStage() && skipCost(s, sheetStage, sheetTier) !== null ? `<button class="chunky skipBtn" data-act="skip" data-stage="${sheetStage}" data-tier="${sheetTier}" aria-label="Skip with diamonds"><b>Skip</b><small>★ ${IC.gem}${skipCost(s, sheetStage, sheetTier)}</small></button>` : ''}</div>`}
       ${tickEnergy(s, d.now()) < META.energy.cost ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}
       ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the ${MAPS[sheetMap].coop?.split === 'rows' ? 'top' : 'left'} lane, <span class="pp p2">P2</span> the ${MAPS[sheetMap].coop?.split === 'rows' ? 'bottom' : 'right'}. You build on your own side with your own Sugar and earn from your own lane. ${MAPS[sheetMap].coop?.split === 'rows' ? 'The lanes merge into one straight lane across the middle. It is the border: you cannot build on the other side of it.' : 'The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.'}</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));
@@ -726,8 +726,8 @@ export function createMenu(d: MenuDeps) {
     if (sk) {
       const tier = sk.dataset.tier as Tier, stage = +sk.dataset.stage!, cost = skipCost(s, stage, tier);
       if (cost === null) return;
-      if (s.special < cost) { flash(`Not enough Special Tokens: this star costs ${cost}.`); return; }
-      if (skipStage(s, stage, tier)) { d.save(); renderSheet(); render(); flash(`Stage ${stage}: ${'★'.repeat(stageStars(s, stage, tier)!)} with tokens.`); }
+      if (s.special < cost) { flash(`Not enough Diamonds: this star costs ${cost}.`); return; }
+      if (skipStage(s, stage, tier)) { d.save(); renderSheet(); render(); flash(`Stage ${stage}: ${'★'.repeat(stageStars(s, stage, tier)!)} with diamonds.`); }
       return;
     }
     const sm = t.closest<HTMLElement>('[data-smode]');
