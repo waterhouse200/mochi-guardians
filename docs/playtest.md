@@ -606,6 +606,13 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - The marketing site (`npm run site:build` → `dist-site`) is on Firebase Hosting at https://mochi-663da.web.app with clean URLs (`/privacy`, `/terms`, `/support`) and basic security headers. Checked all four pages return 200 and the privacy page shows the publisher and support email. This gives the stores a privacy-policy URL; a custom domain can be attached in the console later.
 - Shop → Account has a "Privacy and terms" row that opens the hosted privacy page in the phone's browser (both stores want the policy reachable from inside the app). The site addresses live in `SITE` in `src/data/cloud.ts`, so a custom domain is a one-line change.
 
+## 2026-12-12 — Ad rules and 3× speed (owner decision)
+- Ads only around a game, never on the menu. The first 2 runs each day are ad-free. From the 3rd run on, a full-screen ad plays before the run and another when the results screen opens. Online co-op skips the pre-game ad so both phones start together. Numbers in `ADS` (`freePlaysPerDay`, `preGame`, `postGame`).
+- Mochi Pro (paid, one purchase; "Coming soon" in the Shop until store purchases exist): no ads, 3× speed always. The flag `pro` is in the save and is only ever set by `grantPro`.
+- Speed: everyone has 1× and 2×. 3× is Pro, or a rewarded video unlocks it for the rest of the day (small sheet when tapping the speed button at 2×). Co-op is 1× or 2× for everyone, Pro included, so neither player is rushed.
+- Interstitials never block play: no fill, no network or no consent means the run just starts. Google's test interstitial ids are in until the real ones go in `.env.release.local` (now four ad units: rewarded and interstitial per platform).
+- Checked in the browser: the run counter ticks, the speed button cycles 1×→2×→1× without videos, the Shop shows the Pro row. Not yet checked on the phone: the interstitial before the 3rd run and after results, and the 3× video sheet.
+
 ## 2026-12-12 — Android ad consent check (done on the emulator)
 - **How it ran:** `aloudme_test`, headless (`-no-window -gpu swiftshader_indirect`), screen shrunk with `wm size 540x1200` / `wm density 210` while testing and reset afterwards. It only stays up when the Mac is otherwise quiet.
 - **Result:** Shop → Watch asks Google for the consent state first (`requestConsentInfo` → NOT_REQUIRED here, so no form), then a Google test video plays, "Reward granted" shows, and energy goes 60 → 70 with "4 left today". No tracking prompt on Android, as intended (that step is iPhone only). Long press on the tour no longer selects text.

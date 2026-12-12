@@ -14,9 +14,9 @@ import { draw, fitView, type View } from '../guardians/render';
 import { auraOf, branchOf, upCost, type Owner, targetsOf } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 import { TIER_NAME, type Tier } from '../data/rules';
-import { adsLeft, metaBonus, recordRun, spendEnergy, totalStars, touchDay, useAd } from '../meta/meta';
+import { adsForPlay, adsLeft, maxSpeed, metaBonus, recordRun, spendEnergy, startPlay, totalStars, touchDay, unlockFast, useAd } from '../meta/meta';
 import { SAVE_KEY, loadMeta, saveMeta, saveText } from '../meta/save';
-import { CLOUD, firebaseReady } from '../data/cloud';
+import { ADS, CLOUD, firebaseReady } from '../data/cloud';
 import { deleteCloud, moreProgress, newer, pullGcSave, pullSave, pushSave, type CloudSave } from '../net/cloud';
 import { IC, PERK_IC } from './icons';
 import type { Cmd } from '../net/commands';
@@ -25,7 +25,7 @@ import type { StartInfo } from '../net/lobby';
 import { Session } from '../net/session';
 import { paintPortraits, portraitHtml } from './portrait';
 import { createMenu, rewardHtml, waveChips } from './menu';
-import { adsAvailable, playRewarded } from '../net/ads';
+import { adsAvailable, playRewarded, showInterstitial } from '../net/ads';
 import { gameCenterAvailable, signInGameCenter } from '../net/account';
 import { runTour, showWelcome, type TourStep } from './tour';
 
@@ -186,7 +186,12 @@ export function startApp(): Game {
     toast(stage ? (info.me ? `Helping ${info.peer.name} with stage ${stage}. Build anywhere with your own Sugar.` : `${info.peer.name} is here to help. You both build anywhere with your own Sugar.`)
       : `You are Player ${info.me + 1}: the ${info.me ? 'blue' : 'pink'} side. Partner: ${info.peer.name}`);
   }
-  function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy', online?: { meta: MetaBonus; meta2: MetaBonus; noWait: boolean; help: boolean }) {
+  /** Today's run number for the run on screen; decides whether full-screen ads surround it (ADS). */
+  let runPlay = 0;
+  async function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy', online?: { meta: MetaBonus; meta2: MetaBonus; noWait: boolean; help: boolean }) {
+    runPlay = startPlay(meta, Date.now()); save();
+    // Online runs start in step with the other player, so no ad may hold one side up.
+    if (!online && ADS.preGame && adsForPlay(meta, runPlay)) await showInterstitial();
     if (!online) endNet();
     g.mode = mode;
     g.tier = tier;
@@ -442,6 +447,7 @@ export function startApp(): Game {
     $('perk').classList.remove('show'); $('banner').classList.remove('on'); $('toast').classList.remove('on');
     $('againBtn').hidden = $('game').classList.contains('online'); // an online run needs a new room
     $('end').classList.add('show');
+    if (ADS.postGame && adsForPlay(meta, runPlay)) void showInterstitial(); // the results wait underneath
   }
 
   function renderAll() { renderPreview(); renderPanel(); renderPerk(); renderEnd(); updateHud(); }
@@ -496,8 +502,27 @@ export function startApp(): Game {
   });
   $('speedBtn').addEventListener('click', () => {
     if (net) { toast('Online runs play at 1× for both players'); return; }
-    g.speed = g.speed === 1 ? 2 : g.speed === 2 ? 3 : 1;
+    const top = maxSpeed(meta, Date.now(), g.coop);
+    if (g.speed === ADS.freeSpeed && top < ADS.maxSpeed) {
+      if (g.coop) toast(`Co-op plays at 1× or ${ADS.freeSpeed}×`);
+      else if (adsAvailable()) { $('fast').classList.add('show'); return; } // offer a video for 3×
+    }
+    g.speed = g.speed >= top ? 1 : g.speed + 1;
     $('speedBtn').textContent = g.speed + '×';
+  });
+  // 3× speed: a rewarded video unlocks it for the rest of today (Mochi Pro has it always).
+  $('fastNoBtn').addEventListener('click', () => { $('fast').classList.remove('show'); g.speed = 1; $('speedBtn').textContent = '1×'; });
+  $('fastAdBtn').addEventListener('click', async () => {
+    const b = $('fastAdBtn') as HTMLButtonElement;
+    if (b.disabled) return;
+    b.disabled = true; b.textContent = 'Loading video…';
+    const ok = await playRewarded().catch((e) => { toast(String(e?.message ?? e)); return false; });
+    b.disabled = false; b.textContent = 'Watch a video';
+    if (!ok) return;
+    unlockFast(meta, Date.now()); save();
+    $('fast').classList.remove('show');
+    g.speed = ADS.maxSpeed; $('speedBtn').textContent = g.speed + '×';
+    toast('3× unlocked for today');
   });
   $('quitBtn').addEventListener('click', () => {
     if (g.wave === 0) { toMenu('home'); return; }
@@ -538,7 +563,7 @@ export function startApp(): Game {
       if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('on'); }
       if (quitArm > 0) quitArm -= dt;
-      const paused = $('help').classList.contains('show') || !!g.pendingPerks;
+      const paused = $('help').classList.contains('show') || $('fast').classList.contains('show') || !!g.pendingPerks;
       if (net) net.advance(real); // real time: a slow frame rate must not slow the run for the other player
       else if (!paused) for (let i = 0; i < g.speed; i++) g.update(dt);
       if (g.wave !== lastWave) { lastWave = g.wave; if (g.wave > 0 && g.phase === 'wave' && !g.over) showBanner(); }

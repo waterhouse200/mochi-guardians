@@ -834,3 +834,19 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 .modal .box .stageLine{background:linear-gradient(180deg,#fffdf6,#fff0cf);border:2px solid #e7c88e;box-shadow:0 4px 0 #dcb776}
 .modal .box .sumEl b{color:color-mix(in srgb,var(--c) 55%,#3a2606)}
 .modal .box .sumBox>small{color:#5a3d10;opacity:1}
+/* Chosen maze: a pink and blue light runs round its edge (gold vanished on the cream sheet). */
+@property --run{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes mapRun{to{--run:360deg}}
+.modal .box .mapBtn{position:relative;isolation:isolate}
+.modal .box .mapBtn.on{background:#fff;border-color:transparent;translate:0 -2px;box-shadow:0 5px 0 #e0a3bd,0 0 14px rgba(255,79,139,.45);color:#3a2606}
+.modal .box .mapBtn.on::before{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:3px;pointer-events:none;z-index:1;
+  background:conic-gradient(from var(--run),#ff4f8b 0deg 150deg,#ffd1e2 185deg,#fff 205deg,#3fb8ff 230deg,#7b5cff 280deg,#ff4f8b 330deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:mapRun 1.8s linear infinite}
+@media (prefers-reduced-motion:reduce){.modal .box .mapBtn.on::before{animation:none}}
+/* Chosen difficulty and team set on the cream sheet: filled, so the choice is easy to see. */
+.modal .box .seg button.on.on{background:linear-gradient(#ff8fb4,#ef5a8c);border-color:#fff;color:#fff;box-shadow:0 3px 0 #b8336a;text-shadow:0 1px 0 rgba(0,0,0,.2)}
+.modal .box .seg button.t-easy.on{background:linear-gradient(#8fe07a,#3fae4a);box-shadow:0 3px 0 #2a7a33}
+.modal .box .seg button.t-hard.on{background:linear-gradient(#ffc27a,#ee8a2c);box-shadow:0 3px 0 #a85a12}
+.modal .box .seg button.t-abyss.on{background:linear-gradient(#ff8f9c,#c9304f);box-shadow:0 3px 0 #86203a}
+.modal .box .mazeTip{background:#fff3d9;border:2px solid #e7c88e;color:#5a3d10}
+.modal .box .mazeTip b{color:#b86f0c}

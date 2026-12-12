@@ -47,7 +47,10 @@ export function loadMeta(store: Store): MetaState {
         : null,
       // Saves from before the tour existed see it once too.
       tourDone: data.tourDone === true,
-      ads: data.ads && typeof data.ads.day === 'string' ? { day: data.ads.day, energy: Number(data.ads.energy) || 0, double: Number(data.ads.double) || 0 } : { day: '', energy: 0, double: 0 },
+      ads: data.ads && typeof data.ads.day === 'string'
+        ? { day: data.ads.day, energy: Number(data.ads.energy) || 0, double: Number(data.ads.double) || 0, plays: Number(data.ads.plays) || 0, fast: data.ads.fast === true }
+        : { day: '', energy: 0, double: 0, plays: 0, fast: false },
+      pro: data.pro === true,
     };
     // Looks: older saves wear the newest evolution they have; never one that is not unlocked.
     for (const k of Object.keys(base.stars) as (keyof typeof base.stars)[]) { const v = data.skins?.[k]; const own = Array.isArray(data.looksOwned?.[k]) ? data.looksOwned![k]!.filter((n) => META.special.looks.some((l) => l.id === n)) : []; if (own.length) out.looksOwned[k] = own; out.skins[k] = typeof v === 'number' && Number.isInteger(v) && v >= 0 && (v <= out.stars[k] || own.includes(v)) ? v : out.stars[k]; }

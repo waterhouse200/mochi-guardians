@@ -185,6 +185,8 @@ export function createMenu(d: MenuDeps) {
         <div class="quest"><div class="grow"><span>Watch a video: +${E.video} energy</span><small class="muted">${adsAvailable() ? `${adsLeft(s, 'energy', d.now())} left today` : 'In the phone app only.'}</small></div>
           <button class="chunky ${adsAvailable() && adsLeft(s, 'energy', d.now()) ? 'primary' : ''}" data-act="adEnergy" ${adsAvailable() && adsLeft(s, 'energy', d.now()) ? '' : 'disabled'}>${IC.play} Watch</button></div>
       </div>
+      <div class="row between secHead"><b>Mochi Pro</b>${s.pro ? '<small class="muted">on</small>' : ''}</div>
+      <div class="panelCard"><div class="quest"><div class="grow"><span>${s.pro ? 'Mochi Pro is on' : 'No ads, 3× speed always'}</span><small class="muted">${s.pro ? 'No ads, and 3× speed in solo runs.' : 'One purchase. Without it, 3× costs one video a day. Co-op stays at 2× for both players.'}</small></div>${s.pro ? '' : '<button class="chunky" disabled>Coming soon</button>'}</div></div>
       <div class="row between secHead"><b>Token packs</b></div>
       <div class="packs">${S.packs.map((p) => `<div class="pack">${IC.gem}<b>${p.tokens}</b><small>tokens</small><button class="chunky" disabled>Coming soon</button></div>`).join('')}</div>
       <div class="row between secHead"><b>Special mochi</b></div>

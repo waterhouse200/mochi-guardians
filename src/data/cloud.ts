@@ -50,18 +50,44 @@ export const CLOUD = {
  * they always fill with a "Test Ad" and never pay. Ads only play in the phone app, not in a browser.
  */
 const TEST = {
-  ios: { app: 'ca-app-pub-3940256099942544~1458002511', rewarded: 'ca-app-pub-3940256099942544/1712485313' },
-  android: { app: 'ca-app-pub-3940256099942544~3347511713', rewarded: 'ca-app-pub-3940256099942544/5224354917' },
+  ios: { app: 'ca-app-pub-3940256099942544~1458002511', rewarded: 'ca-app-pub-3940256099942544/1712485313', interstitial: 'ca-app-pub-3940256099942544/4411468910' },
+  android: { app: 'ca-app-pub-3940256099942544~3347511713', rewarded: 'ca-app-pub-3940256099942544/5224354917', interstitial: 'ca-app-pub-3940256099942544/1033173712' },
 };
 
+const REAL = {
+  iosRewarded: env.VITE_ADMOB_IOS_REWARDED,
+  androidRewarded: env.VITE_ADMOB_ANDROID_REWARDED,
+  iosInterstitial: env.VITE_ADMOB_IOS_INTERSTITIAL,
+  androidInterstitial: env.VITE_ADMOB_ANDROID_INTERSTITIAL,
+};
+
+/**
+ * Ad rules (owner decision 2026-12-12). Ads come only around a game, never on the menu:
+ * - Mochi Pro players never see ads.
+ * - The first `freePlaysPerDay` runs each day are ad-free. From the next run on, a full-screen ad plays before the
+ *   run starts and another when it ends.
+ * - 3× speed is for Mochi Pro; everyone else can watch a video to unlock it for the rest of the day. Co-op is 1× or 2× only.
+ */
 export const ADS = {
   rewarded: {
-    ios: env.VITE_ADMOB_IOS_REWARDED || TEST.ios.rewarded,
-    android: env.VITE_ADMOB_ANDROID_REWARDED || TEST.android.rewarded,
+    ios: REAL.iosRewarded || TEST.ios.rewarded,
+    android: REAL.androidRewarded || TEST.android.rewarded,
   },
-  /** True while the test ids are in use. */
-  testing: !(env.VITE_ADMOB_IOS_REWARDED && env.VITE_ADMOB_ANDROID_REWARDED),
+  interstitial: {
+    ios: REAL.iosInterstitial || TEST.ios.interstitial,
+    android: REAL.androidInterstitial || TEST.android.interstitial,
+  },
+  /** True while any test id is in use. */
+  testing: !Object.values(REAL).every(Boolean),
   /** Videos a day for +energy (META.energy.video each) and for doubling a stage's Star Candy. First-pass values. */
   energyPerDay: 5,
   doublePerDay: 3,
+  /** Runs a day before full-screen ads start. */
+  freePlaysPerDay: 2,
+  /** Full-screen ad before a run (from the first paid-by-ad run on) and after each run ends. */
+  preGame: true,
+  postGame: true,
+  /** Fastest speed without Mochi Pro or today's video unlock, and the cap in co-op. */
+  freeSpeed: 2,
+  maxSpeed: 3,
 };

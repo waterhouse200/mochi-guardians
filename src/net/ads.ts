@@ -50,6 +50,33 @@ export async function adPrivacyChoices(): Promise<boolean> {
   return true;
 }
 
+/**
+ * Show one full-screen ad (before or after a run) and wait until it is closed. Never throws: when no ad can load,
+ * or the player has not agreed to ads, the game simply goes on.
+ */
+export async function showInterstitial(): Promise<void> {
+  if (!adsAvailable()) return;
+  try {
+    const { AdMob, InterstitialAdPluginEvents } = await admob();
+    const adId = Capacitor.getPlatform() === 'ios' ? ADS.interstitial.ios : ADS.interstitial.android;
+    await AdMob.prepareInterstitial({ adId, isTesting: ADS.testing });
+    let done = () => {};
+    const closed = new Promise<void>((ok) => { done = ok; });
+    const subs = await Promise.all([
+      AdMob.addListener(InterstitialAdPluginEvents.Dismissed, () => done()),
+      AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, () => done()),
+    ]);
+    try {
+      await AdMob.showInterstitial();
+      await closed;
+    } finally {
+      await Promise.all(subs.map((h) => h.remove()));
+    }
+  } catch {
+    // no fill, no network, or no consent: play without the ad
+  }
+}
+
 /** Play one rewarded video. Resolves true only if the player watched it to the reward. */
 export async function playRewarded(): Promise<boolean> {
   if (!adsAvailable()) return false;

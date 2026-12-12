@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ADS } from '../src/data/cloud';
-import { adsLeft, newMeta, useAd } from '../src/meta/meta';
+import { adsForPlay, adsLeft, grantPro, maxSpeed, newMeta, startPlay, unlockFast, useAd } from '../src/meta/meta';
 import { loadMeta, saveMeta, saveText } from '../src/meta/save';
 import { moreProgress, newer } from '../src/net/cloud';
 import { consentStep } from '../src/net/ads';
@@ -17,11 +17,53 @@ describe('rewarded videos', () => {
     expect(adsLeft(s, 'double', T)).toBe(ADS.doublePerDay);
     expect(adsLeft(s, 'energy', T + DAY)).toBe(ADS.energyPerDay);
     expect(useAd(s, 'double', T + DAY)).toBe(true);
-    expect(s.ads).toEqual({ day: s.ads.day, energy: 0, double: 1 });
+    expect(s.ads).toEqual({ day: s.ads.day, energy: 0, double: 1, plays: 0, fast: false });
   });
   it('use Google test ads until real ids are set', () => {
     expect(ADS.testing).toBe(true);
     expect(ADS.rewarded.ios).toMatch(/^ca-app-pub-3940256099942544\//);
+    expect(ADS.interstitial.android).toMatch(/^ca-app-pub-3940256099942544\//);
+  });
+});
+
+describe('full-screen ads around a run', () => {
+  it('start after the free runs of the day and reset the next day', () => {
+    const s = newMeta();
+    const plays = [1, 2, 3, 4].map(() => startPlay(s, T));
+    expect(plays).toEqual([1, 2, 3, 4]);
+    expect(plays.map((p) => adsForPlay(s, p))).toEqual([false, false, true, true]);
+    expect(startPlay(s, T + DAY)).toBe(1);
+  });
+  it('never show for Mochi Pro', () => {
+    const s = newMeta();
+    grantPro(s);
+    expect(adsForPlay(s, startPlay(s, T))).toBe(false);
+    expect(adsForPlay(s, 99)).toBe(false);
+  });
+  it('survive a save round trip', () => {
+    const s = newMeta();
+    startPlay(s, T); startPlay(s, T); startPlay(s, T); unlockFast(s, T);
+    const back = loadMeta({ getItem: () => saveText(s), setItem: () => {} });
+    expect(back.ads.plays).toBe(3);
+    expect(back.ads.fast).toBe(true);
+    expect(back.pro).toBe(false);
+  });
+});
+
+describe('3× speed', () => {
+  it('is 2× for everyone by default, 3× for Pro, and 2× in co-op no matter what', () => {
+    const s = newMeta();
+    expect(maxSpeed(s, T, false)).toBe(2);
+    grantPro(s);
+    expect(maxSpeed(s, T, false)).toBe(3);
+    expect(maxSpeed(s, T, true)).toBe(2);
+  });
+  it('is unlocked by a video for the rest of the day only', () => {
+    const s = newMeta();
+    unlockFast(s, T);
+    expect(maxSpeed(s, T, false)).toBe(3);
+    expect(maxSpeed(s, T, true)).toBe(2);
+    expect(maxSpeed(s, T + DAY, false)).toBe(2);
   });
 });
 

@@ -92,8 +92,10 @@ export interface MetaState {
   account: Account | null;
   /** The first-launch tour has been shown (finished or skipped). */
   tourDone: boolean;
-  /** Rewarded videos watched today, per placement. */
-  ads: { day: string; energy: number; double: number };
+  /** Rewarded videos watched today per placement, runs started today, and whether 3× is unlocked for today. */
+  ads: { day: string; energy: number; double: number; plays: number; fast: boolean };
+  /** Mochi Pro (paid): no ads, 3× speed always. Set only after the store confirms the purchase. */
+  pro: boolean;
 }
 
 const perChar = (v: number) => Object.fromEntries(ALL_MOCHI.map((k) => [k, v])) as Record<TowerId, number>;
@@ -103,7 +105,7 @@ export function newMeta(): MetaState {
     v: 1, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), skins: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
-    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], teams: [], team: 0, last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy', account: null, tourDone: false, ads: { day: '', energy: 0, double: 0 },
+    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], teams: [], team: 0, last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy', account: null, tourDone: false, ads: { day: '', energy: 0, double: 0, plays: 0, fast: false }, pro: false,
   };
   initTeams(s);
   return s;
@@ -162,13 +164,45 @@ export function adsLeft(s: MetaState, kind: AdKind, now: number): number {
   return Math.max(0, (kind === 'energy' ? ADS.energyPerDay : ADS.doublePerDay) - used);
 }
 
+/** Today's ad record, started fresh on the first call of a new day. */
+function adsToday(s: MetaState, now: number) {
+  const today = dayKey(now);
+  if (s.ads.day !== today) s.ads = { day: today, energy: 0, double: 0, plays: 0, fast: false };
+  return s.ads;
+}
+
 /** Count one finished video. Returns false when today's limit is already reached. */
 export function useAd(s: MetaState, kind: AdKind, now: number): boolean {
   if (!adsLeft(s, kind, now)) return false;
-  const today = dayKey(now);
-  if (s.ads.day !== today) s.ads = { day: today, energy: 0, double: 0 };
-  s.ads[kind]++;
+  adsToday(s, now)[kind]++;
   return true;
+}
+
+/** Count a run that is starting; returns its number for today (1 = first run of the day). */
+export function startPlay(s: MetaState, now: number): number {
+  return ++adsToday(s, now).plays;
+}
+
+/** Whether full-screen ads surround today's run number `play` (see ADS). Mochi Pro and the first free runs skip them. */
+export function adsForPlay(s: MetaState, play: number): boolean {
+  return !s.pro && play > ADS.freePlaysPerDay;
+}
+
+/** The fastest speed this player may use right now: 3× for Pro or after today's video, never in co-op. */
+export function maxSpeed(s: MetaState, now: number, coop: boolean): number {
+  if (coop) return ADS.freeSpeed;
+  const fast = s.pro || (s.ads.day === dayKey(now) && s.ads.fast);
+  return fast ? ADS.maxSpeed : ADS.freeSpeed;
+}
+
+/** A finished video unlocks 3× for the rest of today. */
+export function unlockFast(s: MetaState, now: number): void {
+  adsToday(s, now).fast = true;
+}
+
+/** Turn on Mochi Pro. Call this only after the store has confirmed a real purchase. */
+export function grantPro(s: MetaState): void {
+  s.pro = true;
 }
 
 /** Switch to another saved line-up. */
