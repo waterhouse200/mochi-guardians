@@ -3,6 +3,8 @@ import Capacitor
 
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // Keep the screen on while the game is open: a run can go many waves without a tap, and co-op drops if the phone sleeps.
+        application.isIdleTimerDisabled = true
         return true
     }
 

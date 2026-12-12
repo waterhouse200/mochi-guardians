@@ -11,7 +11,7 @@ import { TOWERS, type TowerId } from '../data/towers';
 import { STAGES } from '../data/stages';
 import { Game, type MetaBonus, type Mode } from '../guardians/game';
 import { draw, fitView, type View } from '../guardians/render';
-import { auraOf, branchOf, upCost, type Owner, targetsOf } from '../guardians/towers';
+import { auraOf, branchOf, upCost, type BranchKey, type Owner, targetsOf } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 import { TIER_NAME, type Tier } from '../data/rules';
 import { adsLeft, maxSpeed, metaBonus, postGameAd, preGameAd, recordRun, spendEnergy, startPlay, totalStars, touchDay, useAd, type Reward } from '../meta/meta';
@@ -320,9 +320,17 @@ export function startApp(): Game {
       if (t.lvl !== 1 && t.lvl < RULES.maxLvl) body += `<button class="btn2" data-a="up" ${P_} data-cost="${cost}">Level ${t.lvl + 2}<small>${IC.sugar}${cost}</small></button>`;
       else if (t.lvl === 1) {
         // Room for three paths: the stat line gives way to the choices.
-        body = body.replace('<div class="row">', '<div class="row split">').replace(/<div class="chips">.*<\/small><\/div>$/, '<small>Pick a speciality</small></div>');
+        // Room for three paths: keep today's numbers on one line, and show on each path what it would become.
+        body = body.replace('<div class="row">', '<div class="row split">').replace(/<small>[^]*<\/small><\/div>$/, '<small class="pick">Now · pick a speciality</small></div>');
+        const after = (k: BranchKey) => {
+          const n = g.statsOf({ ...t, lvl: 2, branch: k });
+          if (b.gen) return `Sugar +${n.genAmt}`;
+          if (n.mist) return '30% slow, no shots';
+          const up = (v: number, w: number) => (w > v + 0.05 ? 'up' : w < v - 0.05 ? 'down' : '');
+          return `<i class="${up(st.dmg, n.dmg)}">Dmg ${n.dmg.toFixed(0)}</i> · <i class="${up(st.rate, n.rate)}">${n.rate.toFixed(1)}/s</i>`;
+        };
         body += b.branches.map((B, i) =>
-          `<button class="btn2" data-a="branch" data-b="${'abc'[i]}" ${P_} data-cost="${cost}" style="min-width:0;flex:1"><b style="font-size:12px">${B.name}</b><small class="price">${IC.sugar}${cost}</small><small class="muted">${B.desc}</small></button>`).join('');
+          `<button class="btn2" data-a="branch" data-b="${'abc'[i]}" ${P_} data-cost="${cost}" style="min-width:0;flex:1"><b style="font-size:12px">${B.name}</b><small class="price">${IC.sugar}${cost}</small><small class="bStat">${after(('abc'[i]) as BranchKey)}</small><small class="muted">${B.desc}</small></button>`).join('');
       } else body += `<button class="btn2" disabled>MAX</button>`;
       body += `<button class="btn2" data-a="sell">Sell<small>${IC.sugar}${t.spent}</small></button></div>`;
     } else if (s && s.clear) {

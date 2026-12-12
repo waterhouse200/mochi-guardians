@@ -133,9 +133,10 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   },
   gourd: {
     id: 'gourd', name: 'Grandpa Gourd', el: 'wood', air: false, hp: 800, sp: 0.7, rw: 120, size: 0.5,
-    boss: true, jars: 5, tdesc: 'Boss: grows 2 Leaf Buns every 8 s and roots a guardian for 5 s',
+    boss: true, jars: 5, tdesc: 'Boss: grows 2 Leaf Buns every 12 s and roots a guardian for 5 s',
     abilities: [
-      { kind: 'spawn', id: 'leafbun', count: 2, every: 8 },
+      // Owner playtest 2026-12-12: was every 8 s; 50% slower so the buns don't pile up.
+      { kind: 'spawn', id: 'leafbun', count: 2, every: 12 },
       { kind: 'disable', every: 8, radius: 2.5, dur: 5, word: 'rooted!' },
     ],
   },

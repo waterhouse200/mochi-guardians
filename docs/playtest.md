@@ -641,3 +641,9 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 ## 2026-12-12 — Maze choice and team editing (owner playtest)
 - 200-Wave Challenge: the chosen maze was not visible on the cream sheet (gold border on cream). It now has a pink and blue light running round its edge. The chosen difficulty and team set are filled in, and the "lane doubles back" tip uses dark text.
 - The owner found adding and removing mochi hard: it meant opening a mochi and scrolling to a button at the bottom. Now each line-up slot has a × to take it out, an empty slot jumps to the list, every mochi in the list has + (add) or − (take out), and the add/remove button sits at the top of a mochi's card. When the team is full the + buttons turn grey.
+
+## 2026-12-12 — Screen stays on, Lv2 panel numbers, Gourd spawns, balance sheet (owner playtest)
+- The phone locked itself during long solo runs; in co-op that would drop the game. The screen now stays on while the game is open (iOS auto-lock off, Android keep-screen-on).
+- At Lv2 the panel hid the guardian's damage and speed while showing the three specialities. Today's numbers now stay, and each speciality shows its damage and speed after the upgrade (green up, red down).
+- Grandpa Gourd grew Leaf Buns too fast: every 8 s → every 12 s (50% slower).
+- Added `docs/balance.md` (made by `scripts/balance-table.ts`): every guardian's numbers and prices at each level, and Sugar vs enemy HP per wave and per stage. Owner found the 200-wave Easy too hard solo; the sheet shows why (see the summary there). No balance numbers changed yet.

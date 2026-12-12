@@ -873,3 +873,11 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 .tileTeam.out{background:#e5486e!important;box-shadow:0 2px 0 #9c2443!important}
 .tileTeam.full{background:#c9b27a!important;box-shadow:none!important;opacity:.75}
 #tabBody:not([data-tab="home"]) .tile.inTeam{border-color:#3fae4a;box-shadow:0 4px 0 #3a9a44}
+/* Level 2 → speciality: today's numbers stay visible, each path shows what it becomes. */
+#panel .row.split .info .chips{flex:none}
+#panel .row.split .info small.pick{opacity:.8}
+#panel .row.split .btn2{height:88px}
+#panel .row.split .btn2 small.bStat{flex:none;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#panel .row.split .btn2 small.bStat i{font-style:normal}
+#panel .row.split .btn2 small.bStat i.up{color:#3fae4a}
+#panel .row.split .btn2 small.bStat i.down{color:#e5486e}
