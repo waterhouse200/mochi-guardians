@@ -604,6 +604,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 ## 2026-12-12 — Website and database rules live on Firebase
 - `firestore.rules` deployed to the real project "mochi" for the first time from the command line (compiled and released). `.firebaserc` sets the project as the default, so later deploys are `npx firebase deploy --only firestore:rules,hosting`.
 - The marketing site (`npm run site:build` → `dist-site`) is on Firebase Hosting at https://mochi-663da.web.app with clean URLs (`/privacy`, `/terms`, `/support`) and basic security headers. Checked all four pages return 200 and the privacy page shows the publisher and support email. This gives the stores a privacy-policy URL; a custom domain can be attached in the console later.
+- Shop → Account has a "Privacy and terms" row that opens the hosted privacy page in the phone's browser (both stores want the policy reachable from inside the app). The site addresses live in `SITE` in `src/data/cloud.ts`, so a custom domain is a one-line change.
 
 ## 2026-12-12 — Android ad consent check (done on the emulator)
 - **How it ran:** `aloudme_test`, headless (`-no-window -gpu swiftshader_indirect`), screen shrunk with `wm size 540x1200` / `wm density 210` while testing and reset afterwards. It only stays up when the Mac is otherwise quiet.

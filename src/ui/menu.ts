@@ -1,6 +1,6 @@
 // Menu: Mochi · Upgrades · Home · Chart · Rewards, plus the pre-run sheet and the reward pop-up.
 import { adPrivacyChoices, adsAvailable, playRewarded } from '../net/ads';
-import { firebaseReady } from '../data/cloud';
+import { firebaseReady, SITE } from '../data/cloud';
 import type { Rng } from '../core/rng';
 import { EL_COLOR, GLYPH, TIER_RESIST } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
@@ -203,6 +203,7 @@ export function createMenu(d: MenuDeps) {
           ${s.account?.kind !== 'gamecenter' && d.canGameCenter ? '<button class="chunky" data-act="gc">Game Center</button>' : ''}</div>
         <div class="quest"><div class="grow"><span>How to play</span><small class="muted">The tour from your first launch.</small></div><button class="chunky" data-act="tour">Show again</button></div>
         ${adsAvailable() ? '<div class="quest"><div class="grow"><span>Ad privacy choices</span><small class="muted">Change what video ads may use.</small></div><button class="chunky" data-act="adPrivacy">Open</button></div>' : ''}
+        <div class="quest"><div class="grow"><span>Privacy and terms</span><small class="muted">What the game stores and the rules for playing.</small></div><a class="chunky" href="${SITE.privacy}" target="_blank" rel="noopener">Read</a></div>
         <div class="quest"><div class="grow"><span>Delete my data</span><small class="muted">${delArm ? 'This erases all your progress on this phone and online. It cannot be undone.' : 'Erase your progress on this phone and online.'}</small></div><button class="chunky ${delArm ? 'danger' : ''}" data-act="delData">${delArm ? 'Yes, delete everything' : 'Delete'}</button></div>
       </div>
       <p class="foot">Buying opens with the app store version of the game. Tokens can also pay for a mochi's next level, its fragments, and special looks (Sakura, Stargazer, Snow Day): pick the mochi on the Mochi page. Tokens save time; power is still capped at 5★ and level 10 for everyone.</p>`;

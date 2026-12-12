@@ -26,6 +26,13 @@ export const EMULATOR = {
   androidHost: '10.0.2.2',
 };
 
+/** Public pages on Firebase Hosting (deployed with `npx firebase deploy --only hosting` from `dist-site`). */
+export const SITE = {
+  privacy: 'https://mochi-663da.web.app/privacy',
+  terms: 'https://mochi-663da.web.app/terms',
+  support: 'https://mochi-663da.web.app/support',
+};
+
 export const CLOUD = {
   /** Firestore collection with one document per player, keyed by Firebase user id. */
   players: 'players',
