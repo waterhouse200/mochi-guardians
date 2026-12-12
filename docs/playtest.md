@@ -622,6 +622,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Skip a stage with tokens: 5 for ★, then 12 for ★★, then 20 for ★★★ on the same stage (`META.skip`). Clearing it this way opens the next stage like a real clear. Button sits under Start on the stage sheet.
 - Token packs stay "Coming soon": the owner wants to watch the gem economy before selling gems.
 - Checked in the browser: skip buys one star at a time, stage 16 opens, the results buttons lay out green/gold, the Pro plans show, the day-7 claim turns ads off for the day. Ads themselves only play on the phone.
+- Owner, from the phone: the fragment icon should read as a puzzle piece (it was a crystal), and the reward tiles on the results screen were tall squares that sat oddly above the wide buttons. The icon is now a jigsaw piece everywhere fragments show; the tiles lost about a fifth of their height (smaller icon and portrait, tighter padding, wider minimum) so they read as landscape cards.
 
 ## 2026-12-12 — 3× per run; upgrades never cheaper than the guardian (owner decisions)
 - The 3× video now unlocks 3× for that one run, not the whole day. Nothing about it is saved any more; each run starts at 1× with 3× locked again (Pro excepted).
