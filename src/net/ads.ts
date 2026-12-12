@@ -18,6 +18,8 @@ export function consentStep(i: ConsentInfo): 'form' | 'ads' | 'blocked' {
 
 export const NO_CONSENT = 'Videos stay off until you make an ad privacy choice. You can still play everything.';
 
+export const NO_VIDEO = 'Videos are not available right now. Please try again later.';
+
 let ready: Promise<typeof import('@capacitor-community/admob')> | null = null;
 /**
  * Before the first video, in this order: Google's consent screen where the law asks for one, then the iPhone
@@ -25,7 +27,8 @@ let ready: Promise<typeof import('@capacitor-community/admob')> | null = null;
  */
 function admob() {
   ready ??= import('@capacitor-community/admob').then(async (m) => {
-    let info: ConsentInfo = await m.AdMob.requestConsentInfo();
+    // Google's check can fail (no network, or no consent message set up for the app yet): say so plainly, show no ad.
+    let info: ConsentInfo = await m.AdMob.requestConsentInfo().catch(() => { throw new Error(NO_VIDEO); });
     if (consentStep(info) === 'form') info = await m.AdMob.showConsentForm();
     if (consentStep(info) !== 'ads') throw new Error(NO_CONSENT);
     if (Capacitor.getPlatform() === 'ios' && (await m.AdMob.trackingAuthorizationStatus()).status === 'notDetermined')
