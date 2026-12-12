@@ -1,19 +1,28 @@
-// Mochi Guardians room server (development). Keeps a list of open rooms, pairs two players, then only passes
+// Mochi Guardians room server. Keeps a list of open rooms, pairs two players, then only passes
 // their messages to each other: the game itself runs on the two phones. No accounts yet: a player's name, stars
 // and upgrades are whatever their phone reports.
 import { WebSocketServer } from 'ws';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { allBoards, record } from './ranking.mjs';
+import { loadBoard, saveBoard as storeBoard } from './store.mjs';
 
 /** Co-op maps that have rankings (src/data/maps.ts COOP_MAPS). */
 const COOP_MAPS = ['lanes', 'twin'];
-const RANK_FILE = new URL('./ranking.json', import.meta.url);
-let board = {};
-try { board = JSON.parse(readFileSync(RANK_FILE, 'utf8')); } catch { /* first start */ }
-const saveBoard = () => { try { writeFileSync(RANK_FILE, JSON.stringify(board)); } catch (e) { console.error('ranking not saved', e); } };
+let board = await loadBoard();
+const saveBoard = () => storeBoard(board).catch((e) => console.error('ranking not saved', e));
 
 const PORT = +(process.env.PORT ?? 8787);
-const wss = new WebSocketServer({ port: PORT });
+// Plain HTTP answers "ok" (for the host's health checks); phones upgrade to a WebSocket on the same port.
+const http = createServer((_, res) => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('ok'); });
+const wss = new WebSocketServer({ server: http });
+http.listen(PORT);
+// Phones that vanish without closing (lost signal, app killed) are dropped after one missed ping.
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.alive === false) { ws.terminate(); continue; }
+    ws.alive = false; ws.ping();
+  }
+}, 30000);
 let nextId = 1;
 /** id -> { id, host, cfg, minStars } */
 const rooms = new Map();
@@ -55,6 +64,8 @@ function newCode() {
 const fits = (room, me, wantStars) => !room.code && room.host !== me && me.me.stars >= room.minStars && room.host.me.stars >= wantStars;
 
 wss.on('connection', (ws) => {
+  ws.alive = true;
+  ws.on('pong', () => { ws.alive = true; });
   ws.on('message', (raw) => {
     let m;
     try { m = JSON.parse(String(raw)); } catch { return; }
@@ -113,4 +124,4 @@ wss.on('connection', (ws) => {
   });
   ws.on('close', () => { closeRoom(ws); unpair(ws); });
 });
-console.log(`Mochi Guardians room server on ws://localhost:${PORT}`);
+console.log(`Mochi Guardians room server on port ${PORT}`);
