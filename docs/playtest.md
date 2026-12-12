@@ -600,3 +600,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 ## 2026-12-12 — Test builds stay off the real database
 - Every build read the real Firebase keys from `.env.local`, so each fresh test install (simulator, browser, other sessions) added an empty guest save to the live `players` list. The keys now live in `.env.release.local` and are read only by `npm run build:release` / `ios:sync:release` / `android:sync:release`. Everyday builds run offline with a local save; cloud save testing uses the emulator (`--mode emu`). Checked: a normal build has no project id in it, a release build does; the iOS and Android projects were re-copied with the offline build.
 - Deleted the two test saves and two empty saves left by test installs. The `players` list is empty. The matching anonymous accounts are still in Authentication.
+
+## 2026-12-12 — Website and database rules live on Firebase
+- `firestore.rules` deployed to the real project "mochi" for the first time from the command line (compiled and released). `.firebaserc` sets the project as the default, so later deploys are `npx firebase deploy --only firestore:rules,hosting`.
+- The marketing site (`npm run site:build` → `dist-site`) is on Firebase Hosting at https://mochi-663da.web.app with clean URLs (`/privacy`, `/terms`, `/support`) and basic security headers. Checked all four pages return 200 and the privacy page shows the publisher and support email. This gives the stores a privacy-policy URL; a custom domain can be attached in the console later.
