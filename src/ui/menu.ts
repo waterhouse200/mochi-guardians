@@ -32,7 +32,7 @@ export interface MenuDeps {
   rng: Rng;
   now: () => number;
   save: () => void;
-  onPlay: (mode: Mode, map: MapId, coop: boolean, stage: number, tier: Tier) => void;
+  onPlay: (mode: Mode, map: MapId, coop: boolean, stage: number, tier: Tier, double: boolean) => void;
   /** Two players were paired online: start that run. */
   onOnline: (start: StartInfo) => void;
   /** Show the first-launch tour again. */
@@ -76,8 +76,9 @@ export function createMenu(d: MenuDeps) {
   /** Co-op rankings view: 'all' is the overall ranking, otherwise a map at rankTier. */
   let rankOpen = false, rankMap: MapId | 'all' = 'all', rankTier: Tier = 'easy';
   /** Stage sheet: ask for a helper online instead of playing alone. */
-  let sheetHelp = false;
-  const netSheet = () => (sheetCoop && sheetOnline) || (isStage() && sheetHelp);
+  /** Double Sugar start picked on a stage sheet. */
+  let sheetDouble = false;
+  const netSheet = () => sheetCoop && sheetOnline;
 
 
   // ---------- pieces ----------
@@ -442,9 +443,11 @@ export function createMenu(d: MenuDeps) {
       ${rows || `<small class="muted">No runs on ${MAPS[sheetMap].name} here yet. This one sets your first record.</small>`}</div>`;
   }
   const isStage = () => sheetMode === 'solo' && !sheetCoop;
+  /** Energy for the Start button: a Double Sugar start costs more. */
+  const startCost = () => (isStage() && sheetDouble ? META.energy.doubleCost : META.energy.cost);
   function openSheet(mode: Mode, coop: boolean, stage = sheetStage) {
     if (coop) mode = 'solo'; // co-op is the 10-wave level only, no Challenge
-    sheetMode = mode; sheetCoop = coop; sheetStage = stage; sheetHelp = false;
+    sheetMode = mode; sheetCoop = coop; sheetStage = stage; sheetDouble = false;
     if (coop) sheetOnline = true; // co-op is online only: quick match or a private room
     if (coop && sheetOnline) openLobby(); else closeLobby();
     sheetTier = coop ? coopTier : mode === 'challenge' ? chalTier : stageOpen(s, stage, s.tier) ? s.tier : 'easy';
@@ -495,11 +498,6 @@ export function createMenu(d: MenuDeps) {
     if (L.state === 'offline') return me + `<p class="foot eLow">Cannot reach the room server.</p><button class="chunky wide" data-act="retry">Try again</button>`;
     if (L.waiting !== null && L.code) return me + `<div class="waitBox codeBox"><small class="muted">Your room code</small><div class="roomCode">${L.code.split('').map((c) => `<i>${c}</i>`).join('')}</div><small class="muted">Send it to a friend. They tap Co-op, then Join with code.</small><div class="row two"><button class="primary" data-act="shareCode">Share code</button><button class="chunky" data-act="cancelRoom">Cancel</button></div><p class="waitLine"><i class="spin"></i>Waiting for your friend…</p><small class="muted">No energy used until your friend joins.</small></div>`;
     if (L.waiting !== null) return me + `<div class="waitBox"><i class="spin"></i><b>Waiting for a partner…</b><small class="muted">No energy used until someone joins · ${cfgText(roomCfg())}${starMin ? ` · partners need ${starMin}★ or more` : ''}</small><button class="chunky" data-act="cancelRoom">Cancel</button></div>`;
-    if (isStage()) return me + `
-      <p class="earnLine">A helper joins you on this stage. You both build anywhere, each with your own Sugar. You get the clear and the treasure box; your helper gets Star Candy and fragments. Asking for help costs ${META.energy.helpCost} energy.</p>
-      <div class="row between lineHead"><small class="muted">Helpers must have at least</small></div>
-      <div class="seg starSeg">${NET.starFilters.map((n) => `<button class="${n === starMin ? 'on' : ''}" data-starmin="${n}">${n ? n + '★' : 'Anyone'}</button>`).join('')}</div>
-      <button class="primary xl" data-act="createRoom">Ask for a helper <span class="eCost">${IC.bolt}${META.energy.helpCost}</span></button>`;
     if (rankOpen) return me + rankingsBox(L);
     return me + `
       <button class="chunky wide rankOpen" data-act="rankOpen">${IC.trophy} Rankings</button>
@@ -560,9 +558,9 @@ export function createMenu(d: MenuDeps) {
       ${sheetMode === 'challenge' && !(sheetCoop && sheetOnline) ? ranking() : ''}
       ${sheetCoop && !sheetOnline ? `<p class="earnLine">${IC.candy} Co-op runs earn Star Candy and fragments just like playing alone${sheetMode === 'challenge' ? ', and go on the ranking' : ''}.</p>` : ''}
       ${sheetMode === 'challenge' ? '' : `<details class="allWaves"><summary>${sheetCoop ? 'First 10 waves' : 'All 10 waves'}</summary><div class="waveList">${waveRows(waves)}</div></details>`}
-      ${isStage() ? `<div class="seg where"><button class="${sheetHelp ? '' : 'on'}" data-help="0">Play alone</button><button class="${sheetHelp ? 'on' : ''}" data-help="1">Help needed</button></div>` : ''}
-      ${netSheet() ? onlineBlock() : `<div class="startRow"><button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>${isStage() && skipCost(s, sheetStage, sheetTier) !== null ? `<button class="chunky skipBtn" data-act="skip" data-stage="${sheetStage}" data-tier="${sheetTier}" aria-label="Skip with diamonds"><b>Skip</b><small>★ ${IC.gem}${skipCost(s, sheetStage, sheetTier)}</small></button>` : ''}</div>`}
-      ${tickEnergy(s, d.now()) < META.energy.cost ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}
+      ${isStage() ? `<div class="seg where"><button class="${sheetDouble ? '' : 'on'}" data-double="0">Normal</button><button class="${sheetDouble ? 'on' : ''}" data-double="1">Double Sugar ×${META.energy.doubleMul}</button></div>` : ''}
+      ${netSheet() ? onlineBlock() : `<div class="startRow"><button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${startCost()}</span></button>${isStage() && skipCost(s, sheetStage, sheetTier) !== null ? `<button class="chunky skipBtn" data-act="skip" data-stage="${sheetStage}" data-tier="${sheetTier}" aria-label="Skip with diamonds"><b>Skip</b><small>★ ${IC.gem}${skipCost(s, sheetStage, sheetTier)}</small></button>` : ''}</div>`}
+      ${tickEnergy(s, d.now()) < startCost() ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}
       ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the ${MAPS[sheetMap].coop?.split === 'rows' ? 'top' : 'left'} lane, <span class="pp p2">P2</span> the ${MAPS[sheetMap].coop?.split === 'rows' ? 'bottom' : 'right'}. You build on your own side with your own Sugar and earn from your own lane. ${MAPS[sheetMap].coop?.split === 'rows' ? 'The lanes merge into one straight lane across the middle. It is the border: you cannot build on the other side of it.' : 'The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.'}</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));
     paintPortraits($('sheetBox'), clock);
@@ -656,8 +654,8 @@ export function createMenu(d: MenuDeps) {
     if (wh) { sheetOnline = wh.dataset.where === 'online'; if (sheetOnline) openLobby(); else closeLobby(); renderSheet(); return; }
     const ts = t.closest<HTMLElement>('[data-teamset]');
     if (ts) { if (lobby?.waiting) { flash('Cancel the room before changing your team.'); return; } useTeam(s, +ts.dataset.teamset!); d.save(); renderSheet(); return; }
-    const hp = t.closest<HTMLElement>('[data-help]');
-    if (hp) { sheetHelp = hp.dataset.help === '1'; if (sheetHelp) openLobby(); else closeLobby(); renderSheet(); return; }
+    const db = t.closest<HTMLElement>('[data-double]');
+    if (db) { sheetDouble = db.dataset.double === '1'; renderSheet(); return; }
     const sm0 = t.closest<HTMLElement>('[data-starmin]');
     if (sm0) { starMin = +sm0.dataset.starmin!; renderSheet(); return; }
     if (t.closest('[data-act="shareCode"]') && lobby?.code) {
@@ -670,7 +668,7 @@ export function createMenu(d: MenuDeps) {
     if (oa && lobby) {
       if (oa.disabled) return;
       if (!s.loadout.length) { flash('Pick a team first.'); return; }
-      if (tickEnergy(s, d.now()) < (isStage() ? META.energy.helpCost : META.energy.cost)) { paintEnergy(); flash(`Not enough energy. ${energyNote()}`); return; }
+      if (tickEnergy(s, d.now()) < META.energy.cost) { paintEnergy(); flash(`Not enough energy. ${energyNote()}`); return; }
       if (oa.dataset.act === 'joinCode') {
         const code = (document.getElementById('codeIn') as HTMLInputElement | null)?.value.trim().toUpperCase() ?? '';
         if (code.length !== 4) { flash('Type the 4-letter code.'); return; }
@@ -712,8 +710,8 @@ export function createMenu(d: MenuDeps) {
     const sm = t.closest<HTMLElement>('[data-smode]');
     if (sm) { sheetMode = sm.dataset.smode as Mode; lobby?.cancel(); renderSheet(); return; }
     if (t.closest('[data-act="start"]') && s.loadout.length) {
-      if (!spendEnergy(s, d.now())) { paintEnergy(); flash(`Not enough energy. ${energyNote()}`); return; }
-      d.save(); $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1, isStage() || (sheetMode === 'challenge' && !sheetCoop) ? sheetTier : 'easy');
+      if (!spendEnergy(s, d.now(), startCost())) { paintEnergy(); flash(`Not enough energy. ${energyNote()}`); return; }
+      d.save(); $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1, isStage() || (sheetMode === 'challenge' && !sheetCoop) ? sheetTier : 'easy', isStage() && sheetDouble);
     }
   });
   // The keyboard must never cover the code field: shrink the sheet to the visible area and keep the field in view.

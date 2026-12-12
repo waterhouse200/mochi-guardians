@@ -17,7 +17,7 @@ export const META = {
    */
   /** Out of jars: bring back `lives` jars for gemsPerLife × lives Special gems, or once per run for a video. */
   revive: { lives: 5, gemsPerLife: 1, videosPerRun: 1 },
-  energy: { max: 30, regenMin: 15, cost: 5, /** Asking for a helper on your own stage. The helper pays the normal cost. */ helpCost: 10, start: 60, video: 10, /** Special Tokens for `tokenGain` energy. First-pass price. */ tokenCost: 20, tokenGain: 10 },
+  energy: { max: 30, regenMin: 15, cost: 5, /** Asking for a helper on your own stage. The helper pays the normal cost. */ helpCost: 10, /** Start a stage with Double Sugar: total energy for that start, and the Sugar multiplier. First-pass values. */ doubleCost: 10, doubleMul: 2, start: 60, video: 10, /** Special Tokens for `tokenGain` energy. First-pass price. */ tokenCost: 20, tokenGain: 10 },
   /** Saved line-ups a player can switch between. */
   teamSets: 3,
   /**

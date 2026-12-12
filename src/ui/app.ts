@@ -120,7 +120,7 @@ export function startApp(): Game {
   }
   function endNet() { const n = net; net = null; n?.close(); $('game').classList.remove('online'); }
 
-  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun, onOnline: startOnline, onTour: () => { meta.tourDone = false; startTutorial(); }, onDeleteData: deleteData, onGameCenter: () => gameCenter().then((err) => { if (err) toast(err, 5); return !err; }), canGameCenter: gameCenterAvailable() });
+  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: (mode, map, coop, stage, tier, double) => startRun(mode, map, coop, stage, tier, undefined, double), onOnline: startOnline, onTour: () => { meta.tourDone = false; startTutorial(); }, onDeleteData: deleteData, onGameCenter: () => gameCenter().then((err) => { if (err) toast(err, 5); return !err; }), canGameCenter: gameCenterAvailable() });
   if (firebaseReady) void syncFromCloud();
 
   // ---------- first launch: welcome (guest or Game Center), then the tour ----------
@@ -263,7 +263,7 @@ export function startApp(): Game {
   /** What the run on the results screen paid, and whether its ×2 bonus video was watched. */
   let endReward: Reward = { candy: 0, frags: {} }, bonusWatched = false;
   let freeRun = false;
-  async function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy', online?: { meta: MetaBonus; meta2: MetaBonus; noWait: boolean; help: boolean }) {
+  async function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy', online?: { meta: MetaBonus; meta2: MetaBonus; noWait: boolean; help: boolean }, double = false) {
     // The guided Level 1 is free: no energy, no ad, and it does not count toward today's free plays.
     const free = freeRun; freeRun = false;
     if (!free) { runPlay = startPlay(meta, Date.now()); save(); }
@@ -275,6 +275,7 @@ export function startApp(): Game {
     g.stage = stage;
     g.coop = coop;
     g.help = !!online?.help;
+    g.startMul = double && mode === 'solo' && !coop ? META.energy.doubleMul : 1;
     g.loadout = [...meta.loadout];
     $('game').classList.toggle('coop', coop); $('gold2Stat').hidden = !coop;
     g.meta = online ? online.meta : metaBonus(meta);

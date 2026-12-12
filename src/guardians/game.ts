@@ -129,6 +129,8 @@ export class Game {
 
   /** Sugar. In co-op this is player 1's purse and `gold2` is player 2's. */
   gold = 0;
+  /** Start Sugar multiplier for this run (Double Sugar start). Solo stages only. */
+  startMul = 1;
   gold2 = 0;
   /** Guardians offered in the build bar for this run. */
   loadout: TowerId[] = LOADOUT;
@@ -192,7 +194,7 @@ export class Game {
     this.mapKey = mapKey;
     this.map = loadMap(MAPS[mapKey]);
     this.gold = this.map.def.gold; this.gold2 = 0; this.oddTo = 0;
-    if (this.mode === 'solo' && !this.coop) this.gold = stageStartSugar(this.map.def.gold, this.stage);
+    if (this.mode === 'solo' && !this.coop) this.gold = Math.round(stageStartSugar(this.map.def.gold, this.stage) * this.startMul);
     if (this.coop) this.gold = this.gold2 = Math.round((this.help ? stageStartSugar(this.map.def.gold, this.stage) : this.map.def.gold) * RULES.coop.startShare);
     this.jars = RULES.jars;
     this.wave = 0; this.phase = 'build'; this.countdown = -1;
