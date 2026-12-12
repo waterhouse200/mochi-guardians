@@ -17,7 +17,7 @@ export function stageStartSugar(mapGold: number, stage: number): number {
 
 /** Kill Sugar multiplier on a journey stage. */
 export function stageKillMul(stage: number): number {
-  return 1 + S.killPerStage * (stage - 1);
+  return S.killSugar * (1 + S.killPerStage * (stage - 1));
 }
 
 function count(budget: number, id: EnemyId, min: number): number {
@@ -35,7 +35,7 @@ export function stageWave(n: number, w: number): WaveDef {
     return themed.length && rng.next() >= S.offTheme ? themed : all;
   };
   const pick = (ids: EnemyId[]) => ids[rng.int(ids.length)];
-  const budget = Math.min(S.budget.max, S.budget.base + S.budget.perWave * w + S.budget.perStage * n);
+  const budget = S.creeps * Math.min(S.budget.max, S.budget.base + S.budget.perWave * w + S.budget.perStage * n);
 
   if (w === S.bossAt) {
     const boss = theme.boss;

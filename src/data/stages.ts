@@ -59,6 +59,10 @@ export const STAGES = {
   killPerStage: 0.012,
   /** Wave size in the Challenge's weight units: base + perWave·wave + perStage·stage, capped. */
   budget: { base: 7, perWave: 1.8, perStage: 0.03, max: 30 },
+  /** Every wave's size (and its cap) is multiplied by this. 1 = first-pass size. */
+  creeps: 1,
+  /** Every kill's Sugar is multiplied by this on top of `killPerStage`. 1 = first-pass Sugar. */
+  killSugar: 1,
   /** Enemy types unlock as in the Challenge, at "wave" = stage × this + wave. */
   unlockPerStage: 2,
   /** How often a wave ignores the world's favoured elements. */

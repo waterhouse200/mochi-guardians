@@ -10,13 +10,17 @@ import { Game } from '../src/guardians/game';
 import { upCost, type BranchKey } from '../src/guardians/towers';
 
 if (process.argv[2] === 'old') Object.assign(STAGES as unknown as Record<string, unknown>, { start: { step: 6, every: 1 }, killPerStage: 0 });
+// Try other knobs without editing data: CREEPS=2 KILL=0.4 (wave size and kill Sugar multipliers).
+if (process.env.CREEPS || process.env.KILL) Object.assign(STAGES as unknown as Record<string, unknown>, { creeps: Number(process.env.CREEPS ?? 1), killSugar: Number(process.env.KILL ?? 1) });
+// Mochi levels: POWER=0.25 gives every mochi +25% damage (about rank 5, 3 stars); 0.51 is rank 10, 5 stars.
+const POWER = Number(process.env.POWER ?? 0), POWER_RANK = Math.round(POWER / 0.051);
 const STAGE_LIST = (process.env.STAGES ?? '1,10,20,30,40,50,60,70,80,90,100').split(',').map(Number);
 const TEAM: [TowerId, BranchKey][] = [['kuri', 'a'], ['ichi', 'a'], ['sobe', 'a'], ['mimi', 'a'], ['macchi', 'a'], ['pip', 'b']];
 const LV5FIRST = process.env.POLICY === 'lv5first';
 const cover = (g: Game, x: number, y: number, r: number) => { let n = 0; for (const l of g.map.lanes) for (const [cx, cy] of l.cells) if (Math.hypot(cx - x, cy - y) <= r) n++; return n; };
 
 function run(st: number, cap: number) {
-  const m = stageInfo(st).map, g = new Game(m, 5, { mode: 'solo', hero: 'momo' });
+  const m = stageInfo(st).map, g = new Game(m, 5, { mode: 'solo', hero: 'momo', meta: POWER ? { rank: 0, heroRank: POWER_RANK, char: Object.fromEntries(Object.keys(TOWERS).map((k) => [k, POWER])) as Record<TowerId, number> } : undefined });
   g.tier = 'easy'; g.stage = st; g.reset(m);
   const start = g.gold;
   let spent = 0, gathered = g.gold, k = 0;
