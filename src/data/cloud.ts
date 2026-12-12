@@ -95,4 +95,6 @@ export const ADS = {
   maxSpeed: 3,
   /** Owner test builds (anything not built with --mode release): 3× is always open in solo, no video or Pro needed. */
   testerSpeed: env.MODE !== 'release',
+  /** Owner test builds: every Easy stage (1–100) is open for solo play. */
+  testerStages: env.MODE !== 'release',
 };

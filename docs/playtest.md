@@ -662,3 +662,4 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Owner wants to control Sugar so stages stay tense, not too easy. Start Sugar is now the map's Sugar + 50 for every 10 stages (was +6 a stage). Kill Sugar on a stage is × (1 + 0.012 × (stage − 1)), the same growth as enemy HP (was flat). Knobs: `STAGES.start` and `STAGES.killPerStage`.
 - Audit (`scripts/audit-stages.ts`, `docs/stage-audit.md`, bot, Easy, no mochi levels): clears 9 of 11 sampled stages (was 7); stages 30 and 90 on Canyon still fail for a bot that never clears rocks. Headroom 1.6–2.6 (Sugar gathered ÷ least Sugar that clears).
 - Added damage-per-Sugar and Sugar-per-kill tables to `docs/stage-audit.md` (`scripts/sugar-report.ts`). No numbers changed.
+- Owner test builds open every Easy stage (1–100) for solo play. Energy price on Start: bolt 2× and number 1.5× the original size.

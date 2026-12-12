@@ -1,6 +1,6 @@
 // Menu: Mochi · Upgrades · Home · Chart · Rewards, plus the pre-run sheet and the reward pop-up.
 import { adPrivacyChoices, adsAvailable, playRewarded } from '../net/ads';
-import { firebaseReady, SITE } from '../data/cloud';
+import { ADS, firebaseReady, SITE } from '../data/cloud';
 import type { Rng } from '../core/rng';
 import { EL_COLOR, GLYPH, TIER_RESIST } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
@@ -96,15 +96,17 @@ export function createMenu(d: MenuDeps) {
     return `<button class="railBtn" data-tab="${id}">${icon}<span>${label}</span>${dot ? '<i class="ndot on"></i>' : ''}</button>`;
   }
 
+  /** Owner test builds open every Easy stage; otherwise the normal unlock rules. */
+  const stageOpen = (m: MetaState, n: number, tier: Tier) => (tier === 'easy' && ADS.testerStages) || tierOpen(m, n, tier);
   /** The stage to play next (the last one once everything is cleared). */
   const curStage = (tier: Tier = s.tier) => {
     if (tier === 'easy') return Math.min(STAGES.count, s.stages.length + 1);
-    for (let n = 1; n <= STAGES.count; n++) if (tierOpen(s, n, tier) && stageStars(s, n, tier) === undefined) return n;
-    for (let n = STAGES.count; n >= 1; n--) if (tierOpen(s, n, tier)) return n;
+    for (let n = 1; n <= STAGES.count; n++) if (stageOpen(s, n, tier) && stageStars(s, n, tier) === undefined) return n;
+    for (let n = STAGES.count; n >= 1; n--) if (stageOpen(s, n, tier)) return n;
     return 1;
   };
   /** A difficulty can be picked once at least one stage is open on it. */
-  const tierAny = (tier: Tier) => tier === 'easy' || tierOpen(s, 1, tier);
+  const tierAny = (tier: Tier) => tier === 'easy' || stageOpen(s, 1, tier);
   const tierSeg = (attr: string, on: Tier) => `<div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === on ? 'on' : ''}" ${attr}="${t}" ${tierAny(t) ? '' : 'disabled'}>${tierAny(t) ? '' : IC.lock}${TIER_NAME[t]}</button>`).join('')}</div>`;
   /** What beats each element. */
   const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
@@ -112,7 +114,7 @@ export function createMenu(d: MenuDeps) {
 
   /** One step on the journey: a cleared stage shows its stars, the current one glows, later ones are locked. */
   function step(n: number): string {
-    const cur = curStage(), stars = stageStars(s, n, s.tier), open = tierOpen(s, n, s.tier);
+    const cur = curStage(), stars = stageStars(s, n, s.tier), open = stageOpen(s, n, s.tier);
     const cls = stars !== undefined ? 'done' : open ? 'cur' : 'lock';
     return `<button class="step ${cls}${n === cur ? ' here' : ''}" data-act="stage" data-n="${n}" ${open ? '' : 'disabled'}>
       <b>${open ? n : IC.lock}</b>${stars !== undefined ? `<small class="st">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></small>` : n % STAGES.perWorld === 0 ? '<small class="bossTag">Boss</small>' : ''}</button>`;
@@ -160,7 +162,7 @@ export function createMenu(d: MenuDeps) {
     return tierSeg('data-tier', s.tier) + THEMES.map((th, w) => {
       const first = w * STAGES.perWorld + 1;
       let got = 0, open = false;
-      for (let n = first; n < first + STAGES.perWorld; n++) { got += stageStars(s, n, s.tier) ?? 0; open ||= tierOpen(s, n, s.tier); }
+      for (let n = first; n < first + STAGES.perWorld; n++) { got += stageStars(s, n, s.tier) ?? 0; open ||= stageOpen(s, n, s.tier); }
       return `<section class="world ${open ? '' : 'shut'}" id="world-${w}" style="--s1:${th.sky[0]};--s2:${th.sky[1]};--g:${th.grass[0]};--p:${th.path[1]}">
         <div class="row between"><b>World ${w + 1} · ${th.name}</b><small>★ ${got}/${STAGES.perWorld * 3}</small></div>
         <small>Spoiled here: ${elGlyphs(th.els)} · Boss: ${ENEMIES[th.boss].name}</small>
@@ -444,7 +446,7 @@ export function createMenu(d: MenuDeps) {
   function openSheet(mode: Mode, coop: boolean, stage = sheetStage) {
     sheetMode = mode; sheetCoop = coop; sheetStage = stage; sheetHelp = false;
     if (coop && sheetOnline) openLobby(); else closeLobby();
-    sheetTier = mode === 'challenge' ? (coop ? 'easy' : chalTier) : tierOpen(s, stage, s.tier) ? s.tier : 'easy';
+    sheetTier = mode === 'challenge' ? (coop ? 'easy' : chalTier) : stageOpen(s, stage, s.tier) ? s.tier : 'easy';
     const list = coop ? COOP_MAPS : CHALLENGE_MAPS;
     if (isStage()) sheetMap = stageInfo(stage).map;
     else if (!list.includes(sheetMap)) sheetMap = list[0];
@@ -684,7 +686,7 @@ export function createMenu(d: MenuDeps) {
     }
     const st = t.closest<HTMLButtonElement>('[data-stier]');
     if (st && sheetMode === 'challenge') { sheetTier = chalTier = st.dataset.stier as Tier; renderSheet(); return; }
-    if (st) { if (!st.disabled && tierOpen(s, sheetStage, st.dataset.stier as Tier)) { sheetTier = st.dataset.stier as Tier; lobby?.cancel(); renderSheet(); } else flash(`Clear this stage on ${st.dataset.stier === 'hard' ? 'Easy' : 'Hard'} first.`); return; }
+    if (st) { if (!st.disabled && stageOpen(s, sheetStage, st.dataset.stier as Tier)) { sheetTier = st.dataset.stier as Tier; lobby?.cancel(); renderSheet(); } else flash(`Clear this stage on ${st.dataset.stier === 'hard' ? 'Easy' : 'Hard'} first.`); return; }
     if (t.closest('[data-act="editTeam"]')) { closeLobby(); $('sheet').classList.remove('show'); tab = 'mochi'; $('tabBody').scrollTop = 0; render(); return; }
     const sk = t.closest<HTMLButtonElement>('[data-act="skip"]');
     if (sk) {

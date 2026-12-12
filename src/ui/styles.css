@@ -887,5 +887,5 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 /* Energy price on Start and the co-op buttons: the bolt twice as big. */
 .eCost .ic{width:28px;height:28px}
 .eCost{font-size:1em;padding:1px 10px 1px 4px}
-.eCost{background:rgba(90,54,0,.28);font-size:1.1em}
+.eCost{background:rgba(90,54,0,.28);font-size:1.2em}
 .eCost .ic{color:#fff;filter:drop-shadow(0 1px 0 rgba(90,54,0,.5))}
