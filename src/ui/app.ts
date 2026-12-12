@@ -235,7 +235,14 @@ export function startApp(): Game {
     startRun(info.cfg.mode, info.cfg.map, true, stage || 1, stage ? info.cfg.tier : 'easy', { meta: info.me === 0 ? mine : theirs, meta2: info.me === 0 ? theirs : mine, noWait: info.cfg.noWait, help: !!stage });
     net = new Session(g, info.link, info.me);
     $('game').classList.add('online');
-    net.onPeerLeft = () => { toast(`${info.peer.name} left. The run ends here and you keep your rewards.`); g.quit(); };
+    net.onPeerLeft = () => {
+      // Partner gone before wave 1 was cleared: give back the energy this game took.
+      if (g.cleared === 0) {
+        addEnergy(meta, stage && info.me === 0 ? META.energy.helpCost : META.energy.cost, Date.now()); save();
+        toast(`${info.peer.name} left. Your energy is back.`);
+      } else toast(`${info.peer.name} left. The run ends here and you keep your rewards.`);
+      g.quit();
+    };
     net.onDesync = () => { toast('The two phones fell out of step. The run ends here and you keep your rewards.'); g.quit(); };
     renderAll();
     toast(stage ? (info.me ? `Helping ${info.peer.name} with stage ${stage}. Build anywhere with your own Sugar.` : `${info.peer.name} is here to help. You both build anywhere with your own Sugar.`)

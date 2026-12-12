@@ -510,8 +510,8 @@ export function createMenu(d: MenuDeps) {
     const me = `<div class="meCard">${rankTag(mine)}<b>${esc(s.name)}</b><span class="st">★ ${mine}</span><button class="linkBtn" data-act="rename">New name</button></div>`;
     if (!L || L.state === 'connecting') return me + '<p class="muted center">Connecting…</p>';
     if (L.state === 'offline') return me + `<p class="foot eLow">Cannot reach the room server.</p><button class="chunky wide" data-act="retry">Try again</button>`;
-    if (L.waiting !== null && L.code) return me + `<div class="waitBox codeBox"><small class="muted">Your room code</small><div class="roomCode">${L.code.split('').map((c) => `<i>${c}</i>`).join('')}</div><small class="muted">Send it to a friend. They tap Co-op, then Join with code.</small><div class="row two"><button class="primary" data-act="shareCode">Share code</button><button class="chunky" data-act="cancelRoom">Cancel</button></div><p class="waitLine"><i class="spin"></i>Waiting for your friend…</p></div>`;
-    if (L.waiting !== null) return me + `<div class="waitBox"><i class="spin"></i><b>Waiting for a partner…</b><small class="muted">${cfgText(roomCfg())}${starMin ? ` · partners need ${starMin}★ or more` : ''}</small><button class="chunky" data-act="cancelRoom">Cancel</button></div>`;
+    if (L.waiting !== null && L.code) return me + `<div class="waitBox codeBox"><small class="muted">Your room code</small><div class="roomCode">${L.code.split('').map((c) => `<i>${c}</i>`).join('')}</div><small class="muted">Send it to a friend. They tap Co-op, then Join with code.</small><div class="row two"><button class="primary" data-act="shareCode">Share code</button><button class="chunky" data-act="cancelRoom">Cancel</button></div><p class="waitLine"><i class="spin"></i>Waiting for your friend…</p><small class="muted">No energy used until your friend joins.</small></div>`;
+    if (L.waiting !== null) return me + `<div class="waitBox"><i class="spin"></i><b>Waiting for a partner…</b><small class="muted">No energy used until someone joins · ${cfgText(roomCfg())}${starMin ? ` · partners need ${starMin}★ or more` : ''}</small><button class="chunky" data-act="cancelRoom">Cancel</button></div>`;
     if (isStage()) return me + `
       <p class="earnLine">A helper joins you on this stage. You both build anywhere, each with your own Sugar. You get the clear and the treasure box; your helper gets Star Candy and fragments. Asking for help costs ${META.energy.helpCost} energy.</p>
       <div class="row between lineHead"><small class="muted">Helpers must have at least</small></div>
@@ -519,9 +519,10 @@ export function createMenu(d: MenuDeps) {
       <button class="primary xl" data-act="createRoom">Ask for a helper <span class="eCost">${IC.bolt}${META.energy.helpCost}</span></button>`;
     return me + `
       <div class="coopWays">
-        <button class="primary xl" data-act="quick">${IC.bolt}<span class="grow"><b>Quick match</b><small>Play with anyone online</small></span><span class="eCost">${IC.bolt}${META.energy.cost}</span></button>
-        <button class="chunky xl" data-act="privateRoom"><span class="grow"><b>Private room</b><small>Get a code, invite a friend</small></span><span class="eCost">${IC.bolt}${META.energy.cost}</span></button>
+        <button class="primary xl" data-act="quick">${IC.bolt}<span class="grow"><b>Quick match</b><small>Play with anyone online</small></span></button>
+        <button class="chunky xl" data-act="privateRoom"><span class="grow"><b>Private room</b><small>Get a code, invite a friend</small></span></button>
       </div>
+      <p class="eNote">Uses ${IC.bolt}${META.energy.cost} when the game starts · cancel is free</p>
       <div class="joinCode"><input id="codeIn" value="${codeDraft}" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="CODE" aria-label="Room code"><button class="chunky" data-act="joinCode">Join with code</button></div>
       <div class="row between lineHead"><small class="muted">Quick match with players who have at least</small></div>
       <div class="seg starSeg">${NET.starFilters.map((n) => `<button class="${n === starMin ? 'on' : ''}" data-starmin="${n}">${n ? n + '★' : 'Anyone'}</button>`).join('')}</div>
