@@ -5,7 +5,9 @@ import { TOWERS } from '../src/data/towers';
 import { loadMap } from '../src/guardians/map';
 import { newMeta } from '../src/meta/meta';
 import { loadMeta, saveMeta } from '../src/meta/save';
-import { lessonPad, needsLesson } from '../src/ui/lesson';
+import { readFileSync } from 'node:fs';
+import { Game } from '../src/guardians/game';
+import { lessonPad, lessonSteps, needsLesson } from '../src/ui/lesson';
 
 describe('first lesson', () => {
   it('points at a pad that can be built on and reaches the lane', () => {
@@ -33,5 +35,19 @@ describe('first lesson', () => {
     saveMeta(ls, m);
     expect(loadMeta(ls).lessonDone).toBe(true);
     expect(needsLesson(loadMeta(ls), 0)).toBe(false);
+  });
+  it('names every control it points at, and each one is on the game screen', () => {
+    const g = new Game(stageInfo(1).map, 1, { mode: 'solo' });
+    const steps = lessonSteps({ g, tileRect: () => new DOMRectReadOnly(), first: 'pip' } as never);
+    const html = readFileSync('index.html', 'utf8');
+    for (const st of steps) {
+      expect(st.title, st.text).toBeTruthy();
+      // Look-here steps point at fixed parts of the game screen (the panel's buttons are drawn while playing).
+      const id = !st.tap && !st.until && !st.free ? st.sel?.match(/^#([\w-]+)$/)?.[1] : undefined;
+      if (id) expect(html, id).toContain(`id="${id}"`);
+    }
+    // Look-here steps (no tap, wait or free play) cover the HUD buttons the player has not pressed yet.
+    const looks = steps.filter((s) => !s.tap && !s.until && !s.free).map((s) => s.sel).filter(Boolean);
+    expect(looks).toEqual(expect.arrayContaining(['#speedBtn', '#waitBtn', '#helpBtn', '#quitBtn']));
   });
 });

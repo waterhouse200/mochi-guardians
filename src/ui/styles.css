@@ -813,3 +813,10 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 #tour.free .tBlock{display:none}
 #tour.free .tRing{box-shadow:none}
 #tour.free .tTip{opacity:.96}
+
+#tour .tTitle{margin:0 0 2px!important;font-size:13px!important;color:#c0623a;font-weight:800}
+#tour .tHand{position:fixed;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));animation:tBob .9s ease-in-out infinite;transition:left .25s ease,top .25s ease}
+#tour.look .tRing{pointer-events:auto;cursor:pointer}
+#tour.free .tHand,#tour.wait .tHand{display:none}
+@keyframes tBob{0%,100%{transform:translate(0,0)}50%{transform:translate(-5px,-7px)}}
+@media (prefers-reduced-motion:reduce){#tour .tHand,#tour .tRing{animation:none}}
