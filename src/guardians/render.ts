@@ -4,7 +4,7 @@ import { drawMochi } from '../core/drawMochi';
 import { COLS, ROWS } from '../data/maps';
 import { RULES } from '../data/rules';
 import { TOWERS } from '../data/towers';
-import type { EnemyInst, Game } from './game';
+import type { EnemyInst, Game, Rain } from './game';
 import { auraOf, stats, type TowerInst } from './towers';
 
 type Ctx = CanvasRenderingContext2D;
@@ -335,6 +335,7 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
     ctx.fillStyle = '#ffd27a'; ctx.strokeStyle = '#8a6a1a';
     ctx.beginPath(); ctx.arc(x * cell, y * cell, cell * 0.09, 0, TAU); ctx.fill(); ctx.stroke();
   }
+  for (const r of g.rains) drawRain(ctx, r, cell);
   for (const f of g.floats) {
     const a = Math.max(0, f.t / f.life);
     ctx.globalAlpha = a;
@@ -366,6 +367,56 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
       ctx.strokeText(f.text!, f.x * cell, yy); ctx.fillText(f.text!, f.x * cell, yy);
     }
     ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+
+/** Stable pseudo-random 0..1 for drop k of a rain, so every frame (and both co-op phones) agree. */
+function hash(k: number, seed: number): number {
+  const v = Math.sin(k * 12.9898 + seed * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+/** Meteor shower: a soft round glow on the area, fireballs with tails falling in, and a burst where each lands. */
+function drawRain(ctx: Ctx, r: Rain, cell: number): void {
+  const age = r.life - r.t, cx = r.x * cell, cy = r.y * cell, R = r.half * cell * 1.15, seed = r.x * 7 + r.y * 13;
+  const FALL = 0.38, BURST = 0.45;
+  ctx.save();
+  // Warm round glow under the shower; fades in fast and out at the end.
+  const glow = Math.min(1, age / 0.2) * Math.min(1, Math.max(0, r.t + BURST) / 0.5);
+  const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+  gr.addColorStop(0, `rgba(255,170,60,${0.42 * glow})`); gr.addColorStop(0.7, `rgba(255,110,40,${0.24 * glow})`); gr.addColorStop(1, 'rgba(255,90,30,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+  for (let k = 0; k < r.drops; k++) {
+    const land = (k / r.drops) * r.life, dt = age - land;
+    if (dt < -FALL || dt > BURST) continue;
+    // Landing spot inside the circle.
+    const ang = hash(k, seed) * TAU, rad = Math.sqrt(hash(k + 50, seed)) * r.half * 0.85;
+    const tx = cx + Math.cos(ang) * rad * cell, ty = cy + Math.sin(ang) * rad * cell;
+    if (dt < 0) {
+      // Falling: comes in from the upper right with a glowing tail.
+      const f = -dt / FALL, x = tx + cell * 1.1 * f, y = ty - cell * 2.6 * f, s = cell * (0.24 + 0.08 * hash(k + 9, seed));
+      const tail = ctx.createLinearGradient(x, y, x + cell * 0.55, y - cell * 1.3);
+      tail.addColorStop(0, 'rgba(255,200,90,0.9)'); tail.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.strokeStyle = tail; ctx.lineCap = 'round'; ctx.lineWidth = s * 1.5;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + cell * 0.55, y - cell * 1.3); ctx.stroke();
+      const ball = ctx.createRadialGradient(x - s * 0.3, y - s * 0.3, 0, x, y, s);
+      ball.addColorStop(0, '#fff6c8'); ball.addColorStop(0.45, '#ffb347'); ball.addColorStop(1, '#e0452b');
+      ctx.fillStyle = ball; ctx.beginPath(); ctx.arc(x, y, s, 0, TAU); ctx.fill();
+    } else {
+      // Burst: a flash, a widening ring and a few embers.
+      const b = dt / BURST, a = 1 - b;
+      const fl = ctx.createRadialGradient(tx, ty, 0, tx, ty, cell * 0.8);
+      fl.addColorStop(0, `rgba(255,240,180,${0.9 * a})`); fl.addColorStop(0.5, `rgba(255,140,50,${0.55 * a})`); fl.addColorStop(1, 'rgba(255,90,30,0)');
+      ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(tx, ty, cell * (0.4 + 0.45 * b), 0, TAU); ctx.fill();
+      ctx.strokeStyle = `rgba(255,214,120,${0.8 * a})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(tx, ty, cell * (0.2 + 0.6 * b), 0, TAU); ctx.stroke();
+      ctx.fillStyle = `rgba(255,190,80,${a})`;
+      for (let e = 0; e < 5; e++) {
+        const ea = hash(k * 7 + e, seed) * TAU, ed = cell * 0.55 * b * (0.6 + 0.4 * hash(k * 7 + e + 3, seed));
+        ctx.beginPath(); ctx.arc(tx + Math.cos(ea) * ed, ty + Math.sin(ea) * ed - cell * 0.2 * b, cell * 0.06 * a + 0.8, 0, TAU); ctx.fill();
+      }
+    }
   }
   ctx.restore();
 }

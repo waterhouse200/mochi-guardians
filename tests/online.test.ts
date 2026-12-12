@@ -50,6 +50,8 @@ describe('online co-op', () => {
     }
     // Let the guest play out what is still in flight.
     for (let i = 0; i < 400; i++) { pump(); guest.advance(0.05); host.advance(0); }
+    // The host may still be playing its last sealed frame: let it catch up to the guest's clock before comparing.
+    for (let i = 0; i < 2000 && g0.clock < g1.clock - 1e-9; i++) host.advance(0.002);
     expect(desync).toBe(false);
     expect(g0.wave).toBeGreaterThan(3);
     expect(g0.towers.length).toBeGreaterThan(2);

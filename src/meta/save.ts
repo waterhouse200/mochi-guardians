@@ -47,6 +47,7 @@ export function loadMeta(store: Store): MetaState {
         : null,
       // Saves from before the tour existed see it once too.
       tourDone: data.tourDone === true,
+      coachDone: data.coachDone === true,
       ads: data.ads && typeof data.ads.day === 'string'
         ? { day: data.ads.day, energy: Number(data.ads.energy) || 0, double: Number(data.ads.double) || 0, plays: Number(data.ads.plays) || 0 }
         : { day: '', energy: 0, double: 0, plays: 0 },

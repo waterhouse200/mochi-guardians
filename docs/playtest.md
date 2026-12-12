@@ -686,3 +686,4 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 ## 2026-12-12 — guided Stage 1
 - New players get a free guided Stage 1 (no energy, no ad) right after the welcome card: glowing ring + one short line per step: build on a pad → pick a mochi → start wave → level up → pick a Lv3 path → clear a tree (first clear free) → hero Meteor (game pauses until used) → How to play sheet. Wave timer holds while a step waits. Then the menu tour. Owner: "level 1 is guided build ... show them that some trees and stones can be removed", and How to play should be part of the intro.
 - Settings › How to play › Show again replays the guided stage.
+- Meteor now rains for 3 s: 12 fire drops share the same total damage (first lands at once), drawn as round fireballs with tails over a soft round glow, each with a burst and embers. Owner: no visible meteor, wanted a 3-second rain that is not square. The tutorial's done flag now saves.

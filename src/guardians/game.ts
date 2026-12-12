@@ -57,6 +57,8 @@ export interface HeroInst { id: HeroId; x: number; y: number; cd: number; abilit
 /** `t` is missing on the hero's shots. */
 export interface Proj { x: number; y: number; tgt: EnemyInst; sp: number; t?: TowerInst; done?: boolean }
 export interface Float { x: number; y: number; text?: string; color: string; t: number; life: number; big?: boolean; crit?: boolean; ring?: boolean; r?: number; box?: number }
+/** A Meteor shower: fire drops on a square for a few seconds. `n` counts drops landed. */
+export interface Rain { x: number; y: number; half: number; t: number; life: number; n: number; drops: number; dmg: number; el: Element; burn: number }
 export interface Coin { x: number; y: number; vx: number; vy: number; t: number; life: number }
 export interface Smoke { x: number; y: number; t: number; life: number; r: number }
 export type Sel = { tower: TowerInst } | { x: number; y: number; clear?: boolean } | null;
@@ -148,6 +150,7 @@ export class Game {
   towers: TowerInst[] = [];
   proj: Proj[] = [];
   floats: Float[] = [];
+  rains: Rain[] = [];
   coins: Coin[] = [];
   smoke: Smoke[] = [];
   queue: QueueItem[] = [];
@@ -188,7 +191,7 @@ export class Game {
     if (this.coop) this.gold = this.gold2 = Math.round((this.help ? stageStartSugar(this.map.def.gold, this.stage) : this.map.def.gold) * RULES.coop.startShare);
     this.jars = RULES.jars;
     this.wave = 0; this.phase = 'build'; this.countdown = -1;
-    this.enemies = []; this.towers = []; this.proj = []; this.floats = []; this.coins = []; this.smoke = []; this.queue = [];
+    this.enemies = []; this.towers = []; this.proj = []; this.floats = []; this.rains = []; this.coins = []; this.smoke = []; this.queue = [];
     this.spawned = {};
     this.spawnT = 0; this.hpMul = 1; this.gap = 0.8; this.sel = null; this.speed = 1;
     this.over = false; this.won = false; this.stars = 0; this.bubbleCd = 0; this.heavy = 0;
@@ -709,6 +712,12 @@ export class Game {
     }
     this.proj = this.proj.filter((p) => !p.done);
 
+    for (const r of this.rains) {
+      r.t -= dt;
+      // Drop k (0-based) lands at k/drops of the rain time.
+      while (r.n < r.drops && r.life - r.t >= (r.n / r.drops) * r.life) this.rainDrop(r);
+    }
+    this.rains = this.rains.filter((r) => r.t > -0.5 || r.n < r.drops); // kept a moment so the last burst finishes
     for (const f of this.floats) f.t -= dt;
     this.floats = this.floats.filter((f) => f.t > 0);
     for (const c of this.coins) c.t -= dt;
@@ -769,14 +778,21 @@ export class Game {
     if (!h || !this.heroReady) return false;
     const A = HEROES[h.id].ability, cx = Math.floor(px) + 0.5, cy = Math.floor(py) + 0.5, half = A.size / 2;
     h.ability = A.cd; h.squash = 1; this.aiming = false;
-    const dmg = this.heroDmg(A.el, A.dmg);
-    for (const e of [...this.enemies])
-      if (!e.dead && !e.cute && Math.abs(e.x - cx) <= half && Math.abs(e.y - cy) <= half) this.hit(e, dmg, A.el, { splash: true, burn: A.burn });
-    this.floats.push({ x: cx, y: cy, box: A.size, t: 0.5, life: 0.5, color: '#ff8a3c' });
+    // The damage is shared by the drops; the first lands at once, the rest over the rain time.
+    const r: Rain = { x: cx, y: cy, half, t: A.rain, life: A.rain, n: 0, drops: A.drops, dmg: this.heroDmg(A.el, A.dmg) / A.drops, el: A.el, burn: A.burn };
+    this.rains.push(r);
+    this.rainDrop(r);
     this.addFloat(cx, cy - 0.3, A.name + '!', '#ffd27a', 1, true);
-    this.shake = Math.max(this.shake, 0.4);
+    this.shake = Math.max(this.shake, 0.25);
     this.onChange();
     return true;
+  }
+
+  private rainDrop(r: Rain): void {
+    r.n++;
+    for (const e of [...this.enemies])
+      if (!e.dead && !e.cute && Math.abs(e.x - r.x) <= r.half && Math.abs(e.y - r.y) <= r.half) this.hit(e, r.dmg, r.el, { splash: true, burn: r.burn });
+    this.shake = Math.max(this.shake, 0.12);
   }
 
   private hit(e: EnemyInst, dmg: number, src: TowerInst | Element, o: HitOpts): void {

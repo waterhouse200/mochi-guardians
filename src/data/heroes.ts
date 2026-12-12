@@ -21,6 +21,9 @@ export interface Hero {
     dmg: number;
     /** Side of the square in tiles (3 = 3×3). */
     size: number;
+    /** Seconds the fire rains on the area, and how many drops share the damage (the first lands at once). */
+    rain: number;
+    drops: number;
     /** Cooldown in seconds; runs only while a wave is on. */
     cd: number;
     burn: number;
@@ -31,6 +34,6 @@ export interface Hero {
 export const HEROES: Record<HeroId, Hero> = {
   momo: {
     id: 'momo', name: 'Chef Momo', mochi: 'peach', el: 'neutral', dmg: 6, rate: 1, crit: 0.2, proj: 14, color: '#ffc4a3',
-    ability: { name: 'Meteor', el: 'fire', dmg: 160, size: 3, cd: 45, burn: 0.3, desc: 'Fire on a 3×3 area, Air and Land, every 45 s' },
+    ability: { name: 'Meteor', el: 'fire', dmg: 160, size: 3, rain: 3, drops: 12, cd: 45, burn: 0.3, desc: 'Fire rains on a 3×3 area for 3 s, Air and Land, every 45 s' },
   },
 };
