@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ADS } from '../src/data/cloud';
-import { adsForPlay, adsLeft, grantPro, maxSpeed, newMeta, startPlay, unlockFast, useAd } from '../src/meta/meta';
+import { adsForPlay, adsLeft, grantPro, maxSpeed, newMeta, startPlay, useAd } from '../src/meta/meta';
 import { loadMeta, saveMeta, saveText } from '../src/meta/save';
 import { moreProgress, newer } from '../src/net/cloud';
 import { consentStep } from '../src/net/ads';
@@ -17,7 +17,7 @@ describe('rewarded videos', () => {
     expect(adsLeft(s, 'double', T)).toBe(ADS.doublePerDay);
     expect(adsLeft(s, 'energy', T + DAY)).toBe(ADS.energyPerDay);
     expect(useAd(s, 'double', T + DAY)).toBe(true);
-    expect(s.ads).toEqual({ day: s.ads.day, energy: 0, double: 1, plays: 0, fast: false });
+    expect(s.ads).toEqual({ day: s.ads.day, energy: 0, double: 1, plays: 0 });
   });
   it('use Google test ads until real ids are set', () => {
     expect(ADS.testing).toBe(true);
@@ -42,10 +42,9 @@ describe('full-screen ads around a run', () => {
   });
   it('survive a save round trip', () => {
     const s = newMeta();
-    startPlay(s, T); startPlay(s, T); startPlay(s, T); unlockFast(s, T);
+    startPlay(s, T); startPlay(s, T); startPlay(s, T);
     const back = loadMeta({ getItem: () => saveText(s), setItem: () => {} });
     expect(back.ads.plays).toBe(3);
-    expect(back.ads.fast).toBe(true);
     expect(back.pro).toBe(false);
   });
 });
@@ -53,17 +52,16 @@ describe('full-screen ads around a run', () => {
 describe('3× speed', () => {
   it('is 2× for everyone by default, 3× for Pro, and 2× in co-op no matter what', () => {
     const s = newMeta();
-    expect(maxSpeed(s, T, false)).toBe(2);
+    expect(maxSpeed(s, false)).toBe(2);
     grantPro(s);
-    expect(maxSpeed(s, T, false)).toBe(3);
-    expect(maxSpeed(s, T, true)).toBe(2);
+    expect(maxSpeed(s, false)).toBe(3);
+    expect(maxSpeed(s, true)).toBe(2);
   });
-  it('is unlocked by a video for the rest of the day only', () => {
+  it('is unlocked by a video for one run, never in co-op', () => {
     const s = newMeta();
-    unlockFast(s, T);
-    expect(maxSpeed(s, T, false)).toBe(3);
-    expect(maxSpeed(s, T, true)).toBe(2);
-    expect(maxSpeed(s, T + DAY, false)).toBe(2);
+    expect(maxSpeed(s, false, true)).toBe(3);
+    expect(maxSpeed(s, true, true)).toBe(2);
+    expect(maxSpeed(s, false, false)).toBe(2); // the next run starts locked again
   });
 });
 

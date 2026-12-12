@@ -21,7 +21,8 @@ export const RULES = {
   /** Bounty / special units are inserted at this fraction of the shuffled wave. */
   specialInsertAt: 0.4,
 
-  lv2: { dmgMul: 1.6, rateMul: 1.1, rangeAdd: 0.2, costMul: 0.8, genAdd: 1 },
+  // Owner decision 2026-12-12: an upgrade never costs less than the guardian itself (was 0.8).
+  lv2: { dmgMul: 1.6, rateMul: 1.1, rangeAdd: 0.2, costMul: 1.0, genAdd: 1 },
   lv3: { costMul: 1.4 },
   /** Two more levels after the Lv3 split. auraAdd is added to aura buffs, genAdd to Sugar per tick. */
   lv4: { costMul: 2.2, dmgMul: 1.3, rangeAdd: 0.2, auraAdd: 0.05, genAdd: 1 },

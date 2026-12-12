@@ -611,7 +611,11 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Mochi Pro (paid, one purchase; "Coming soon" in the Shop until store purchases exist): no ads, 3× speed always. The flag `pro` is in the save and is only ever set by `grantPro`.
 - Speed: everyone has 1× and 2×. 3× is Pro, or a rewarded video unlocks it for the rest of the day (small sheet when tapping the speed button at 2×). Co-op is 1× or 2× for everyone, Pro included, so neither player is rushed.
 - Interstitials never block play: no fill, no network or no consent means the run just starts. Google's test interstitial ids are in until the real ones go in `.env.release.local` (now four ad units: rewarded and interstitial per platform).
-- Checked in the browser: the run counter ticks, the speed button cycles 1×→2×→1× without videos, the Shop shows the Pro row. Not yet checked on the phone: the interstitial before the 3rd run and after results, and the 3× video sheet.
+- Checked in the browser: the run counter ticks, the speed button cycles 1×→2×→1× without videos, the Shop shows the Pro row. Owner checked on the iPhone: the ad showed on the third game.
+
+## 2026-12-12 — 3× per run; upgrades never cheaper than the guardian (owner decisions)
+- The 3× video now unlocks 3× for that one run, not the whole day. Nothing about it is saved any more; each run starts at 1× with 3× locked again (Pro excepted).
+- Level 2 cost 0.8× the build price, so a 95-Sugar mochi upgraded for 76. Owner: an upgrade should cost at least as much as the mochi. `RULES.lv2.costMul` 0.8 → 1.0; Lv3–Lv5 (1.4 / 2.2 / 4.0) were already above it. BRIEF §5 updated. Sell still refunds everything spent, so a full-level Ichi now sells for 864 instead of 846.
 
 ## 2026-12-12 — Android ad consent check (done on the emulator)
 - **How it ran:** `aloudme_test`, headless (`-no-window -gpu swiftshader_indirect`), screen shrunk with `wm size 540x1200` / `wm density 210` while testing and reset afterwards. It only stays up when the Mac is otherwise quiet.

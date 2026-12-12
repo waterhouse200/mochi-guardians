@@ -48,8 +48,8 @@ export function loadMeta(store: Store): MetaState {
       // Saves from before the tour existed see it once too.
       tourDone: data.tourDone === true,
       ads: data.ads && typeof data.ads.day === 'string'
-        ? { day: data.ads.day, energy: Number(data.ads.energy) || 0, double: Number(data.ads.double) || 0, plays: Number(data.ads.plays) || 0, fast: data.ads.fast === true }
-        : { day: '', energy: 0, double: 0, plays: 0, fast: false },
+        ? { day: data.ads.day, energy: Number(data.ads.energy) || 0, double: Number(data.ads.double) || 0, plays: Number(data.ads.plays) || 0 }
+        : { day: '', energy: 0, double: 0, plays: 0 },
       pro: data.pro === true,
     };
     // Looks: older saves wear the newest evolution they have; never one that is not unlocked.

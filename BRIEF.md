@@ -32,7 +32,7 @@ Colours: Earth #c48a4a, Water #4aa3df, Fire #ef6b4a, Wood #6fc26b, Neutral #d9d2
 Pre-level: map preview, enemy roster (elements, ground/air split, boss), pick 6 guardians + 1 hero. Build phase before each wave with exact wave preview; waves auto-start after 20 s; no bonus for sending early. Sell = 100% refund inside the level. Level ends on the last kill (no sell window). 10 waves; wave 7 special (air raid / lane rush / mini-boss at 40% HP paying +150 Sugar); wave 10 boss + 2 escort waves. Stars by jars left: 20 = 3, 11–19 = 2, 1–10 = 1. 20 jars; leak costs 1, boss 5.
 
 ### 3.2 Guardians (12 at launch; prototype has the first 7)
-Lv2 = ×1.6 dmg, ×1.1 rate, +0.2 range, cost 0.8× build. Lv3 = branch, cost 1.4× build.
+Lv2 = ×1.6 dmg, ×1.1 rate, +0.2 range, cost 1.0× build (owner decision 2026-12-12: an upgrade is never cheaper than the guardian; was 0.8×). Lv3 = branch, cost 1.4× build.
 
 | Guardian | Mochi | Element | Targets | Cost | Base | Role | Lv3 A | Lv3 B |
 |---|---|---|---|---|---|---|---|---|

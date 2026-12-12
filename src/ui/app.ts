@@ -14,7 +14,7 @@ import { draw, fitView, type View } from '../guardians/render';
 import { auraOf, branchOf, upCost, type Owner, targetsOf } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 import { TIER_NAME, type Tier } from '../data/rules';
-import { adsForPlay, adsLeft, maxSpeed, metaBonus, recordRun, spendEnergy, startPlay, totalStars, touchDay, unlockFast, useAd } from '../meta/meta';
+import { adsForPlay, adsLeft, maxSpeed, metaBonus, recordRun, spendEnergy, startPlay, totalStars, touchDay, useAd } from '../meta/meta';
 import { SAVE_KEY, loadMeta, saveMeta, saveText } from '../meta/save';
 import { ADS, CLOUD, firebaseReady } from '../data/cloud';
 import { deleteCloud, moreProgress, newer, pullGcSave, pullSave, pushSave, type CloudSave } from '../net/cloud';
@@ -188,6 +188,8 @@ export function startApp(): Game {
   }
   /** Today's run number for the run on screen; decides whether full-screen ads surround it (ADS). */
   let runPlay = 0;
+  /** 3× unlocked by a video for the run on screen only. */
+  let fastRun = false;
   async function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy', online?: { meta: MetaBonus; meta2: MetaBonus; noWait: boolean; help: boolean }) {
     runPlay = startPlay(meta, Date.now()); save();
     // Online runs start in step with the other player, so no ad may hold one side up.
@@ -203,7 +205,7 @@ export function startApp(): Game {
     g.meta = online ? online.meta : metaBonus(meta);
     g.meta2 = online ? online.meta2 : null;
     g.reset(map);
-    g.speed = 1; $('speedBtn').textContent = '1×';
+    g.speed = 1; $('speedBtn').textContent = '1×'; fastRun = false;
     g.noWait = online ? online.noWait : noWait; paintWait();
     recorded = false; playing = true; quitArm = 0; forgeTip = false;
     hud.gold = hud.gold2 = hud.jars = hud.wave = -1;
@@ -502,7 +504,7 @@ export function startApp(): Game {
   });
   $('speedBtn').addEventListener('click', () => {
     if (net) { toast('Online runs play at 1× for both players'); return; }
-    const top = maxSpeed(meta, Date.now(), g.coop);
+    const top = maxSpeed(meta, g.coop, fastRun);
     if (g.speed === ADS.freeSpeed && top < ADS.maxSpeed) {
       if (g.coop) toast(`Co-op plays at 1× or ${ADS.freeSpeed}×`);
       else if (adsAvailable()) { $('fast').classList.add('show'); return; } // offer a video for 3×
@@ -510,7 +512,7 @@ export function startApp(): Game {
     g.speed = g.speed >= top ? 1 : g.speed + 1;
     $('speedBtn').textContent = g.speed + '×';
   });
-  // 3× speed: a rewarded video unlocks it for the rest of today (Mochi Pro has it always).
+  // 3× speed: a rewarded video unlocks it for this run (Mochi Pro has it always).
   $('fastNoBtn').addEventListener('click', () => { $('fast').classList.remove('show'); g.speed = 1; $('speedBtn').textContent = '1×'; });
   $('fastAdBtn').addEventListener('click', async () => {
     const b = $('fastAdBtn') as HTMLButtonElement;
@@ -519,10 +521,10 @@ export function startApp(): Game {
     const ok = await playRewarded().catch((e) => { toast(String(e?.message ?? e)); return false; });
     b.disabled = false; b.textContent = 'Watch a video';
     if (!ok) return;
-    unlockFast(meta, Date.now()); save();
+    fastRun = true;
     $('fast').classList.remove('show');
     g.speed = ADS.maxSpeed; $('speedBtn').textContent = g.speed + '×';
-    toast('3× unlocked for today');
+    toast('3× unlocked for this run');
   });
   $('quitBtn').addEventListener('click', () => {
     if (g.wave === 0) { toMenu('home'); return; }

@@ -133,16 +133,16 @@ describe('economy rules', () => {
       g.upgrade(t2);
       g.chooseBranch(t2, 'b');
       expect(t2.lvl).toBe(2);
-      expect(t2.spent).toBe(TOWERS[type].cost + Math.round(TOWERS[type].cost * 0.8) + Math.round(TOWERS[type].cost * 1.4));
+      expect(t2.spent).toBe(TOWERS[type].cost + Math.round(TOWERS[type].cost * 1.0) + Math.round(TOWERS[type].cost * 1.4));
       expect(g.gold).toBe(1000 - t2.spent);
       g.sell(t2);
       expect(g.gold).toBe(1000);
       expect(g.towers.length).toBe(0);
     }
   });
-  it('upgrade costs are 0.8× and 1.4× build', () => {
+  it('upgrade costs are 1.0× and 1.4× build: never cheaper than the guardian', () => {
     const t = mk('ichi', 0, 0);
-    expect(upCost(t)).toBe(72);
+    expect(upCost(t)).toBe(90);
     t.lvl = 1;
     expect(upCost(t)).toBe(126);
   });
