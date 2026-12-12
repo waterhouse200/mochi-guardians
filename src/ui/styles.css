@@ -914,29 +914,15 @@ body{padding-top:0;padding-bottom:0}
 .modal .box{max-height:100%}
 /* Start sheet on one screen: chips and rows instead of sentences. */
 #sheet .sheetHead .bestStars{margin-left:auto;color:var(--gold);font-size:18px;letter-spacing:1px}
-#sheet .stageTop{display:flex;gap:10px;align-items:flex-start}
-#sheet .stageTop canvas.mini{border-radius:8px;flex:none;margin-top:2px}
+#sheet .stageTop{display:flex;gap:10px;align-items:center}
+#sheet .stageTop canvas.mini{border-radius:8px;flex:none}
 #sheet .stageTop .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 #sheet .stageTop .seg{margin:0}
-#sheet .comeBox{margin:0}
-#sheet .comeChips{display:flex;flex-wrap:wrap;gap:6px}
-#sheet .elChip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px 3px 4px;border-radius:999px;background:var(--card2);border:1.5px solid color-mix(in srgb,var(--c,#b88) 45%,transparent);font-size:13px;font-weight:800}
-#sheet .elChip>i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c);color:#fff;font-style:normal;font-size:11px}
-#sheet .elChip em{display:inline-flex;align-items:center;gap:2px;font-style:normal}
-#sheet .elChip em .ic{width:14px;height:14px}
-#sheet .elChip em.air{color:#2f5f9e}#sheet .elChip em.land{color:#7a5022}
-#sheet .elChip.boss{--c:#c0392b;padding-left:3px;font-weight:700}
-#sheet .elChip.boss .tag{margin:0}
 #sheet .teamRow{display:flex;gap:6px;align-items:stretch;margin-top:10px}
 #sheet .teamRow .seg.sets{flex:1;margin:0}
 #sheet .editTeam{flex:none;display:inline-flex;align-items:center;gap:4px;padding:0 12px;font-weight:800;font-size:14px}
 #sheet .editTeam .ic{width:16px;height:16px}
 #sheet .lineFaces{margin:6px 0 2px}
-#sheet .heroChip{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px;padding:6px 10px;border-radius:14px;background:var(--card2);font-size:13px}
-#sheet .heroChip b{color:var(--gold);text-transform:uppercase;font-size:11px;letter-spacing:.06em}
-#sheet .heroChip span{font-weight:800}
-#sheet .heroChip em{display:inline-flex;align-items:center;gap:2px;font-style:normal;padding:1px 7px;border-radius:999px;background:rgba(0,0,0,.06);font-weight:700}
-#sheet .heroChip em .ic{width:13px;height:13px}
 #sheet .allWaves{margin:4px 0 6px}
 #sheet .allWaves summary{font-size:13px}
 #sheet .startRow{display:flex;gap:8px;align-items:stretch;margin-top:6px}
