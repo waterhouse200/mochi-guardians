@@ -140,7 +140,7 @@ export const TOWERS: Record<TowerId, Tower> = {
   },
   goma: {
     id: 'goma', name: 'Goma', sub: 'Sky Ballista', mochi: 'black sesame', el: 'neutral', tg: 'air',
-    cost: 110, dmg: 60, rate: 0.8, range: 3.4, proj: 12, color: '#4a4652',
+    cost: 110, dmg: 66, rate: 0.8, range: 3.9, proj: 12, color: '#4a4652',
     desc: 'Air only, very hard hits, long range.',
     branches: [
       { name: 'Sniper', desc: '+1 range, +60% dmg, -30% speed', mod: { rangeAdd: 1, dmgMul: 1.6, rateMul: 0.7 } },
@@ -185,7 +185,7 @@ export const TOWERS: Record<TowerId, Tower> = {
   },
   sobe: {
     id: 'sobe', name: 'Sobe', sub: 'Phoenix Roost', mochi: 'isobe-yaki', el: 'fire', tg: 'air',
-    cost: 120, dmg: 28, rate: 1.0, range: 3.0, proj: 10, multi: 3, multiRad: 1.6, burn: 0.3, color: '#f0803c',
+    cost: 120, dmg: 31, rate: 1.0, range: 3.45, proj: 10, multi: 3, multiRad: 1.6, burn: 0.3, color: '#f0803c',
     desc: 'Air only. Fire jumps to 2 more fliers and burns.',
     branches: [
       { name: 'Ember Chain', desc: 'jumps to 4 more fliers', mod: { multi: 5 } },
@@ -194,7 +194,7 @@ export const TOWERS: Record<TowerId, Tower> = {
   },
   yuki: {
     id: 'yuki', name: 'Yuki', sub: 'Tide Totem', mochi: 'yukimi', el: 'water', tg: 'air',
-    cost: 100, dmg: 14, rate: 0.8, range: 2.2, pulse: true, slow: 1.5, color: '#cfe9ff',
+    cost: 100, dmg: 15.4, rate: 0.8, range: 2.55, pulse: true, slow: 1.5, color: '#cfe9ff',
     desc: 'Air only. Pulse that hits and slows every flier in range.',
     branches: [
       { name: 'Freeze', desc: 'pulse also freezes for 0.5 s', mod: { stun: 0.5 } },

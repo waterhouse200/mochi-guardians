@@ -53,6 +53,8 @@ export interface Enemy {
   /** Body colour for cute units (Spoiled use the element palette). */
   color?: string;
   noLeak?: boolean;
+  /** The wait after this enemy enters before the next one, × the wave's normal gap. 1.5 = 50% slower. */
+  gapMul?: number;
   /** Sugar paid if it reaches the exit. */
   homeGold?: number;
   /** Fast unit a Bodyguard protects. */
@@ -98,7 +100,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   },
   bat: { id: 'bat', name: 'Charcoal Bat', el: 'fire', air: true, hp: 35, sp: 2.4, rw: 8, size: 0.24 },
   ghost: {
-    id: 'ghost', name: 'Flour Ghost', el: 'neutral', air: true, hp: 30, sp: 2.2, rw: 8, size: 0.24,
+    id: 'ghost', name: 'Flour Ghost', el: 'neutral', air: true, hp: 24, sp: 2.2, rw: 8, size: 0.24, gapMul: 1.5,
     trait: { kind: 'evasive' }, tdesc: 'Evasive: dodges 20% of single shots',
   },
   bunny: {

@@ -101,7 +101,7 @@ describe('new guardians', () => {
     run(a.g, 5, () => { const e = a.g.enemies[0]; if (e) { if (e.slow > 0) slowed = true; if (e.stun > 0) stunned = true; } });
     expect(slowed).toBe(true);
     expect(stunned).toBe(false);
-    const b = arena(['ghost'], [[3, 2, 'yuki', 'a']]);
+    const b = arena(['ray'], [[3, 2, 'yuki', 'a']]);
     let froze = false;
     run(b.g, 5, () => { if (b.g.enemies[0]?.stun > 0) froze = true; });
     expect(froze).toBe(true);
