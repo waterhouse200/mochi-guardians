@@ -31,7 +31,7 @@ CO-OP TOWER DEFENCE
 Team up with a friend online. Each player holds a lane, and the two lanes meet in the middle. Play endless co-op until the jars run out, and climb the co-op rankings.
 
 COLLECT AND GROW
-Collect 14 mochi guardians named after real mochi flavours, plus hero Chef Momo and her Meteor. Level them up, unlock skills and try special looks.
+Collect 14 mochi guardians named after real mochi flavours, plus hero Chef Momo and the Meteor. Level them up, unlock skills and try special looks.
 
 Made for quick, relaxing sessions on your phone. Free to play with optional ads and purchases.
 ```
