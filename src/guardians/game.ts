@@ -569,7 +569,7 @@ export class Game {
     if (this.phase === 'wave') {
       if (this.queue.length) {
         this.spawnT -= dt;
-        if (this.spawnT <= 0) { const q = this.queue.shift()!; this.spawn(q); this.spawnT = this.gap * (ENEMIES[q.type].gapMul ?? 1); }
+        if (this.spawnT <= 0) { const q = this.queue.shift()!; this.spawn(q); while (this.queue[0]?.pair) this.spawn(this.queue.shift()!); this.spawnT = this.gap * (ENEMIES[q.type].gapMul ?? 1); }
       } else if (!this.enemies.length) {
         // Level ends on the last kill; otherwise the next build phase starts.
         this.phase = 'build';

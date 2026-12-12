@@ -19,7 +19,7 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, adFreeReady, adFreeToday, claimAdFree, skipCost, skipStage, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, adsLeft, useAd, addEnergy, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, totalStars,
+  fragNeed, milestoneReady, specialChest, adFreeReady, adFreeToday, claimAdFree, skipCost, skipStage, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, adsLeft, useAd, addEnergy, specialRank, stageStars, tierOpen, openChest, power, questReady, weeklyReady, claimWeekly, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, totalStars,
 } from '../meta/meta';
 import { IC } from './icons';
 import { NET, rankOf } from '../data/net';
@@ -69,7 +69,7 @@ export function rewardHtml(r: Reward): string {
 export function createMenu(d: MenuDeps) {
   const s = d.state;
   let tab: Tab = 'home';
-  let sheetMode: Mode = 'challenge', sheetMap: MapId = 'maze', sheetCoop = false, sheetStage = 1, sheetTier: Tier = 'easy', chalTier: Tier = 'easy', chartMap: MapId = 'maze';
+  let sheetMode: Mode = 'challenge', sheetMap: MapId = 'maze', sheetCoop = false, sheetStage = 1, sheetTier: Tier = 'easy', chalTier: Tier = 'easy', coopTier: Tier = 'easy', chartMap: MapId = 'maze';
   let clock = 0, raf = 0, last = 0, visible = false, lastSecond = -1;
   // Online co-op: the lobby connection lives only while the Online tab of the co-op sheet is open.
   let delArm = false;
@@ -152,7 +152,7 @@ export function createMenu(d: MenuDeps) {
         </div>
         <div class="modes">
           <button data-act="play" data-mode="challenge"><b>200-Wave Challenge</b><small>Best wave ${s.bestWave}</small></button>
-          <button data-act="play" data-mode="challenge" data-coop="1"><b>Co-op</b><small><span class="pp p1">P1</span>+<span class="pp p2">P2</span></small></button>
+          <button data-act="play" data-mode="solo" data-coop="1"><b>Co-op</b><small><span class="pp p1">P1</span>+<span class="pp p2">P2</span></small></button>
         </div>
       </div>`;
   }
@@ -372,6 +372,14 @@ export function createMenu(d: MenuDeps) {
             <button class="chunky ${ready ? 'primary' : ''}" data-act="quest" data-id="${q.id}" ${ready ? '' : 'disabled'}>${claimed ? IC.check : prize(q.candy, q.frags)}</button></div>`;
         }).join('')}
       </div>
+      <div class="row between secHead"><b>This week</b><small class="muted">Resets Monday</small></div>
+      <div class="panelCard">
+        ${META.weekly.map((q) => {
+          const p = Math.min(q.target, s.weekly[q.id]), claimed = s.weekly.claimed.includes(q.id), ready = weeklyReady(s, q.id);
+          return `<div class="quest ${claimed ? 'claimed' : ''}"><div class="grow"><span>${q.name}</span><div class="bar"><i style="width:${(p / q.target) * 100}%"></i></div><small class="muted">${p}/${q.target}</small></div>
+            <button class="chunky ${ready ? 'primary' : ''}" data-act="week" data-id="${q.id}" ${ready ? '' : 'disabled'}>${claimed ? IC.check : prize(q.candy, q.frags)}</button></div>`;
+        }).join('')}
+      </div>
       <div class="row between secHead"><b>Challenge milestones</b><small class="muted">Best: wave ${s.bestWave}</small></div>
       <div class="track">
         ${META.milestones.map((m) => {
@@ -444,10 +452,11 @@ export function createMenu(d: MenuDeps) {
   }
   const isStage = () => sheetMode === 'solo' && !sheetCoop;
   function openSheet(mode: Mode, coop: boolean, stage = sheetStage) {
+    if (coop) mode = 'solo'; // co-op is the 10-wave level only, no Challenge
     sheetMode = mode; sheetCoop = coop; sheetStage = stage; sheetHelp = false;
     if (coop) sheetOnline = true; // co-op is online only: quick match or a private room
     if (coop && sheetOnline) openLobby(); else closeLobby();
-    sheetTier = mode === 'challenge' ? (coop ? 'easy' : chalTier) : stageOpen(s, stage, s.tier) ? s.tier : 'easy';
+    sheetTier = coop ? coopTier : mode === 'challenge' ? chalTier : stageOpen(s, stage, s.tier) ? s.tier : 'easy';
     const list = coop ? COOP_MAPS : CHALLENGE_MAPS;
     if (isStage()) sheetMap = stageInfo(stage).map;
     else if (!list.includes(sheetMap)) sheetMap = list[0];
@@ -485,7 +494,7 @@ export function createMenu(d: MenuDeps) {
   const rankTag = (stars: number) => { const k = rankOf(stars); return `<span class="rk rk-${k.name.toLowerCase()}">${k.name}</span>`; };
   /** Saved line-ups: tap one to use it. Shown on the Mochi page and above every Start button. */
   const teamSets = () => `<div class="seg sets">${s.teams.map((_, i) => `<button class="${i === s.team ? 'on' : ''}" data-teamset="${i}">Set ${i + 1}</button>`).join('')}</div>`;
-  const roomCfg = (): RoomCfg => isStage() ? { mode: 'solo', map: sheetMap, tier: sheetTier, noWait: false, stage: sheetStage } : { mode: sheetMode, map: sheetMap, tier: 'easy', noWait: false };
+  const roomCfg = (): RoomCfg => isStage() ? { mode: 'solo', map: sheetMap, tier: sheetTier, noWait: false, stage: sheetStage } : { mode: sheetMode, map: sheetMap, tier: sheetCoop ? sheetTier : 'easy', noWait: false };
   const cfgText = (c: RoomCfg) => c.stage ? `Needs help: Stage ${c.stage} · ${stageInfo(c.stage).theme.name}${c.tier === 'easy' ? '' : ' · ' + TIER_NAME[c.tier]}` : `${c.mode === 'challenge' ? '200-Wave Challenge' : 'Level 1'} · ${MAPS[c.map]?.name ?? '?'}`;
   function closeLobby() { const l = lobby; lobby = null; l?.close(); }
   function openLobby() {
@@ -535,8 +544,8 @@ export function createMenu(d: MenuDeps) {
     const count = sheetMode === 'challenge' ? 6 : RULES.wavesPerLevel;
     const waves = Array.from({ length: count }, (_, i) => wavePreview(sheetMode === 'challenge' ? challengeWave(i + 1) : isStage() ? stageWave(sheetStage, i + 1) : soloWave(i + 1), i + 1, lanes));
     $('sheetBox').innerHTML = `
-      <div class="row sheetHead"><button class="backBtn" data-close aria-label="Back">${IC.back}</button><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3>${isStage() && stageStars(s, sheetStage, sheetTier) !== undefined ? `<span class="bestStars">${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</span>` : ''}</div>
-      ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
+      <div class="row sheetHead"><button class="backBtn" data-close aria-label="Back">${IC.back}</button><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetCoop ? 'Twin lanes' : sheetMode === 'challenge' ? '200-Wave Challenge' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3>${isStage() && stageStars(s, sheetStage, sheetTier) !== undefined ? `<span class="bestStars">${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</span>` : ''}</div>
+      ${sheetCoop ? `<div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div><p class="coopNote">10 waves · a full wave on each side${sheetTier === 'easy' ? '' : ` · +${pct(RULES.tierHp[sheetTier] - 1)} HP`} · rewards ×${META.coop.candyMul * META.stageBox.tierMul[sheetTier]}</p>` : ''}
       ${isStage() ? `<div class="stageTop"><canvas class="mini" data-mini="${sheetMap}" style="width:44px;height:64px"></canvas><div class="grow">${tierSeg('data-stier', sheetTier)}${waveSummary(waves)}</div></div>` : `<small class="muted">Pick a map</small>
       <div class="maps">${(sheetCoop ? COOP_MAPS : CHALLENGE_MAPS).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : sheetMode === 'challenge' ? `${doubleCover(loadMap(MAPS[k]), 2).length} two-pass spots` : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
       ${sheetMode === 'challenge' && !sheetCoop ? `<p class="mazeTip"><b>↩ Lane doubles back:</b> build between bends to hit twice.</p>
@@ -645,6 +654,7 @@ export function createMenu(d: MenuDeps) {
     else if (act === 'rank') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (buyRank(s, id)) { d.save(); render(); $('tabBody').scrollTop = y; flash(`${TOWERS[id].name} is level ${s.ranks[id]}!`); } }
     else if (act === 'cal') got('Login gift', claimCalendar(s, now, d.rng));
     else if (act === 'adFree') { if (claimAdFree(s, now)) { d.save(); render(); flash('No ads for the rest of today.'); } }
+    else if (act === 'week') got('Weekly quest complete', claimWeekly(s, b.dataset.id as 'coop' | 'solo', d.rng));
     else if (act === 'quest') got('Quest complete', claimQuest(s, b.dataset.id as 'waves' | 'kills' | 'reach', d.rng));
     else if (act === 'mile') got('Milestone reached', claimMilestone(s, +b.dataset.id!, d.rng));
     else if (act === 'claimAll') { const r = claimAll(s, now, d.rng); if (r.candy || Object.keys(r.frags).length) got('All claimed', r); }
@@ -692,6 +702,7 @@ export function createMenu(d: MenuDeps) {
       return;
     }
     const st = t.closest<HTMLButtonElement>('[data-stier]');
+    if (st && sheetCoop) { sheetTier = coopTier = st.dataset.stier as Tier; lobby?.cancel(); renderSheet(); return; }
     if (st && sheetMode === 'challenge') { sheetTier = chalTier = st.dataset.stier as Tier; renderSheet(); return; }
     if (st) { if (!st.disabled && stageOpen(s, sheetStage, st.dataset.stier as Tier)) { sheetTier = st.dataset.stier as Tier; lobby?.cancel(); renderSheet(); } else flash(`Clear this stage on ${st.dataset.stier === 'hard' ? 'Easy' : 'Hard'} first.`); return; }
     if (t.closest('[data-act="editTeam"]')) { closeLobby(); $('sheet').classList.remove('show'); tab = 'mochi'; $('tabBody').scrollTop = 0; render(); return; }

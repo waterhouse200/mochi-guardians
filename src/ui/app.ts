@@ -232,7 +232,7 @@ export function startApp(): Game {
     // Same seed and same settings on both phones; each player's guardians use that player's own upgrades.
     g.rng = makeRng(info.seed);
     const stage = info.cfg.stage ?? 0;
-    startRun(info.cfg.mode, info.cfg.map, true, stage || 1, stage ? info.cfg.tier : 'easy', { meta: info.me === 0 ? mine : theirs, meta2: info.me === 0 ? theirs : mine, noWait: info.cfg.noWait, help: !!stage });
+    startRun(info.cfg.mode, info.cfg.map, true, stage || 1, info.cfg.tier ?? 'easy', { meta: info.me === 0 ? mine : theirs, meta2: info.me === 0 ? theirs : mine, noWait: info.cfg.noWait, help: !!stage });
     net = new Session(g, info.link, info.me);
     $('game').classList.add('online');
     net.onPeerLeft = () => {

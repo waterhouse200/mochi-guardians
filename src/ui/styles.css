@@ -1030,3 +1030,4 @@ body{padding-top:0;padding-bottom:0}
 #sheet .waitLine .spin{width:16px;height:16px}
 #sheet .eNote{display:flex;align-items:center;justify-content:center;gap:4px;margin:-2px 0 8px;font-size:12px;font-weight:700;color:#8a6a45}
 #sheet .eNote svg{width:14px;height:14px}
+#sheet .coopNote{margin:4px 0 2px;font-size:12.5px;font-weight:700;color:#8a6a45;text-align:center}

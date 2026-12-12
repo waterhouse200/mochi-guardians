@@ -34,6 +34,7 @@ export function loadMeta(store: Store): MetaState {
       ranks: Object.fromEntries(Object.keys(base.ranks).map((k) => [k, Math.max(0, Math.min(10, Math.floor(Math.max(Number(data.ranks?.[k as keyof typeof base.ranks]) || 0, Number((data as { rank?: number }).rank) || 0))))])) as typeof base.ranks,
       cal: { ...base.cal, ...data.cal },
       quests: { ...base.quests, ...data.quests },
+      weekly: { ...base.weekly, ...data.weekly },
       streak: { ...base.streak, ...data.streak },
       loadout: mine(data.loadout),
       special: typeof data.special === 'number' && data.special > 0 ? Math.floor(data.special) : 0,

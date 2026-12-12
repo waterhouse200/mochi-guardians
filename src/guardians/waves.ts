@@ -7,6 +7,8 @@ import { WAVES, type WaveDef } from '../data/waves';
 export interface QueueItem {
   type: EnemyId;
   lane: number;
+  /** Co-op: spawns together with the item before it (the same enemy on the other side). */
+  pair?: boolean;
 }
 
 export interface WavePreview {
@@ -66,6 +68,8 @@ export function buildQueue(def: WaveDef, n: number, laneCount: number, rng: Rng,
   list.unshift(...bosses);
   const heavy = heavyLane(n, laneCount);
   const { cycle, heavy: heavyShare } = RULES.laneSplit;
+  // Co-op: the whole wave goes down each side, so each player faces a full wave.
+  if (even && laneCount > 1 && RULES.coop.fullWavePerLane) return list.flatMap((type) => [{ type, lane: 0 }, { type, lane: 1, pair: true }]);
   return list.map((type, i) => {
     let lane = 0;
     if (laneCount > 1) lane = (even ? i % 2 === 0 : i % cycle < heavyShare) ? heavy : 1 - heavy;

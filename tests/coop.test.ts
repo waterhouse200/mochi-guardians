@@ -75,7 +75,7 @@ describe('co-op rules', () => {
     g.sell(t);
     expect([g.gold, g.gold2]).toEqual([9999, t.spent]);
   });
-  it('each lane gets half the wave and pays its own player; the wave bonus is split', () => {
+  it('each lane gets the full wave (in pairs) and pays its own player; the wave bonus is split', () => {
     const g = coop();
     g.gold = g.gold2 = 5000;
     for (const [x, y] of [[3, 2], [3, 3], [5, 2], [5, 3], [1, 2], [3, 5]]) {
@@ -88,8 +88,8 @@ describe('co-op rules', () => {
     for (const q of g.queue) perLane[q.lane]++;
     let guard = 0;
     while (g.phase === 'wave' && guard++ < 20000) g.update(DT);
-    expect(g.kills).toBe(8);
-    expect(perLane).toEqual([4, 4]); // co-op splits a wave evenly between the two lanes
+    expect(g.kills).toBe(16);
+    expect(perLane).toEqual([8, 8]); // co-op sends the whole wave down each lane
     const bonus = 23;
     expect(g.gold - a).toBe(perLane[0] * 5 + Math.ceil(bonus / 2));
     expect(g.gold2 - b).toBe(perLane[1] * 5 + Math.floor(bonus / 2));

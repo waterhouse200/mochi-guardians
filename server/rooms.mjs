@@ -75,7 +75,9 @@ wss.on('connection', (ws) => {
     } else if (m.t === 'quick') {
       if (ws.peer) return;
       const want = Math.max(0, m.minStars | 0);
-      const r = [...rooms.values()].find((x) => fits(x, ws, want));
+      // Co-op quick match pairs players who picked the same difficulty; a stage helper request takes anyone.
+      const tier = m.cfg?.tier ?? 'easy';
+      const r = [...rooms.values()].find((x) => fits(x, ws, want) && (x.cfg?.stage || (x.cfg?.tier ?? 'easy') === tier));
       if (r) { closeRoom(ws); pair(r, ws); return; }
       // Nobody waiting who fits: open a room with the same filter and wait.
       closeRoom(ws);

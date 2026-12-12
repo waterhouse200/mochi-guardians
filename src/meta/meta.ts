@@ -59,6 +59,8 @@ export interface MetaState {
   chestAt: number;
   cal: { claimed: number; lastDay: string };
   quests: { day: string; waves: number; kills: number; reach: number; claimed: string[] };
+  /** Weekly quests; `week` is the Monday's day key. */
+  weekly: { week: string; coop: number; solo: number; claimed: string[] };
   /** Best Solo stars per map. */
   solo: Partial<Record<MapId, number>>;
   bestWave: number;
@@ -122,10 +124,17 @@ export function newMeta(): MetaState {
     v: 1, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), skins: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
+    weekly: { week: '', coop: 0, solo: 0, claimed: [] },
     solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], teams: [], team: 0, last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy', account: null, tourDone: false, ads: { day: '', energy: 0, double: 0, plays: 0 }, pro: false, proPlan: null, proSkinGiven: false, lookVouchers: 0, adFree: { day: '', streak: 0 },
   };
   initTeams(s);
   return s;
+}
+
+/** Day key of the Monday that starts this week. */
+export function weekKey(now: number): string {
+  const d = new Date(now);
+  return dayKey(now - ((d.getDay() + 6) % 7) * 86400000);
 }
 
 export function dayKey(now: number): string {
@@ -327,6 +336,8 @@ export function cleanLoadout(list: unknown): TowerId[] {
 export function touchDay(s: MetaState, now: number): void {
   const today = dayKey(now);
   if (s.quests.day !== today) s.quests = { day: today, waves: 0, kills: 0, reach: 0, claimed: [] };
+  const week = weekKey(now);
+  if (s.weekly.week !== week) s.weekly = { week, coop: 0, solo: 0, claimed: [] };
   if (s.streak.lastDay !== today) {
     const yesterday = dayKey(now - 86400000);
     s.streak = { count: s.streak.lastDay === yesterday ? s.streak.count + 1 : 1, lastDay: today };
@@ -539,6 +550,20 @@ export function claimQuest(s: MetaState, id: 'waves' | 'kills' | 'reach', rng: R
   return give(s, r);
 }
 
+export function weeklyReady(s: MetaState, id: 'coop' | 'solo'): boolean {
+  const q = META.weekly.find((x) => x.id === id)!;
+  return s.weekly[id] >= q.target && !s.weekly.claimed.includes(id);
+}
+
+export function claimWeekly(s: MetaState, id: 'coop' | 'solo', rng: Rng): Reward | null {
+  if (!weeklyReady(s, id)) return null;
+  const q = META.weekly.find((x) => x.id === id)!;
+  const r: Reward = { candy: q.candy, frags: {} };
+  if (q.frags) addFrags(r, q.frags, LOADOUT, rng);
+  s.weekly.claimed.push(id);
+  return give(s, r);
+}
+
 export function milestoneReady(s: MetaState, wave: number): boolean {
   return s.bestWave >= wave && !s.milestones.includes(wave);
 }
@@ -557,6 +582,7 @@ export function claimableCount(s: MetaState, now: number): number {
   let n = calendarReady(s, now) ? 1 : 0;
   if (adFreeReady(s, now)) n++;
   for (const q of META.quests) if (questReady(s, q.id)) n++;
+  for (const q of META.weekly) if (weeklyReady(s, q.id)) n++;
   for (const m of META.milestones) if (milestoneReady(s, m.wave)) n++;
   return n;
 }
@@ -567,6 +593,7 @@ export function claimAll(s: MetaState, now: number, rng: Rng): Reward {
   add(claimCalendar(s, now, rng));
   claimAdFree(s, now);
   for (const q of META.quests) add(claimQuest(s, q.id, rng));
+  for (const q of META.weekly) add(claimWeekly(s, q.id, rng));
   for (const m of META.milestones) add(claimMilestone(s, m.wave, rng));
   return total;
 }
@@ -598,6 +625,8 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
 
   s.quests.waves += run.wave;
   s.quests.kills += run.kills;
+  if (run.won && run.coop && !run.helper) s.weekly.coop++;
+  else if (run.won && run.stage && !run.coop) s.weekly.solo++;
 
   if (run.mode === 'solo') {
     if (run.won && run.stage && run.helper) {
@@ -628,6 +657,13 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
           newBest = !firstClear;
         }
       }
+    } else if (run.won && run.coop) {
+      // Co-op pays more than solo, on every win, and more again on Hard and Hell.
+      const mul = META.stageBox.tierMul[run.tier ?? 'easy'];
+      reward.candy += Math.round((META.solo.base + META.solo.perStar * run.stars) * mul * META.coop.candyMul);
+      addFrags(reward, Math.round(META.coop.frags * mul), run.used, rng);
+      const prev = s.solo[run.map];
+      if (prev === undefined || run.stars > prev) { s.solo[run.map] = run.stars; newBest = prev !== undefined; firstClear = prev === undefined; }
     } else if (run.won) {
       const prev = s.solo[run.map];
       firstClear = prev === undefined;

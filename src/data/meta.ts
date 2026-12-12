@@ -73,6 +73,11 @@ export const META = {
     { id: 'kills', name: 'Defeat 150 Spoiled', target: 150, candy: 20 },
     { id: 'reach', name: 'Reach wave 15 in the Challenge', target: 15, candy: 30, frags: 3 },
   ] as { id: 'waves' | 'kills' | 'reach'; name: string; target: number; candy: number; frags?: number }[],
+  /** Weekly quests, reset each Monday. */
+  weekly: [
+    { id: 'coop', name: 'Win 1 co-op game', target: 1, candy: 80, frags: 5 },
+    { id: 'solo', name: 'Clear 1 stage', target: 1, candy: 50 },
+  ] as { id: 'coop' | 'solo'; name: string; target: number; candy: number; frags?: number }[],
   /** One-time Challenge milestones. */
   milestones: [
     { wave: 10, candy: 30 },
@@ -91,6 +96,8 @@ export const META = {
   ],
   /** Solo: first clear of a map pays base + perStar × stars; replays pay 25%. */
   solo: { base: 40, perStar: 10, replay: 0.25 },
+  /** Co-op level won: Star Candy = (solo base + perStar × stars) × tier × candyMul, every win (no replay cut); fragments × tier to the team. */
+  coop: { candyMul: 1.5, frags: 3 },
   /** Challenge: per 5 waves cleared. Fragments go to guardians used in the run. */
   challenge: { candyPer5: 15, fragsPer5: 1 },
   /** Challenge runs kept for each ranking. There is one ranking per maze, per difficulty, solo and co-op apart. */

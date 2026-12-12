@@ -53,7 +53,8 @@ export const RULES = {
   /** Guardians picked per level (BRIEF §3.1). */
   loadoutSize: 6,
   /** Co-op: each player starts with this share of the map's Sugar. */
-  coop: { startShare: 0.6 },
+  /** Co-op: `fullWavePerLane` sends the whole wave down each side (double the enemies, one wave per player). */
+  coop: { startShare: 0.6, fullWavePerLane: true },
   /**
    * Sugar Forge (owner's ladder, 2026-12-11). `bonus[n-1]` is the total damage bonus at level n. Each level costs
    * `growth` times the one before, rounded down to `roundTo`; the first price is per mode. In co-op each player
