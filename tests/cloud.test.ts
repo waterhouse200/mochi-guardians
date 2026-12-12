@@ -18,7 +18,7 @@ describe('rewarded videos', () => {
     expect(adsLeft(s, 'double', T)).toBe(ADS.doublePerDay);
     expect(adsLeft(s, 'energy', T + DAY)).toBe(ADS.energyPerDay);
     expect(useAd(s, 'double', T + DAY)).toBe(true);
-    expect(s.ads).toEqual({ day: s.ads.day, energy: 0, double: 1, plays: 0 });
+    expect(s.ads).toEqual({ day: s.ads.day, energy: 0, double: 1, sugar: 0, plays: 0 });
   });
   it('use Google test ads until real ids are set', () => {
     expect(ADS.testing).toBe(true);

@@ -99,7 +99,7 @@ export interface MetaState {
   /** The guided Level 1 has been played (finished or skipped). Older saves: undefined. */
   coachDone?: boolean;
   /** Rewarded videos watched today per placement, and runs started today. */
-  ads: { day: string; energy: number; double: number; plays: number };
+  ads: { day: string; energy: number; double: number; sugar: number; plays: number };
   /** Mochi Pro (paid): no ads, 3× speed always. Set only after the store confirms the purchase. */
   pro: boolean;
   /**
@@ -125,7 +125,7 @@ export function newMeta(): MetaState {
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
     weekly: { week: '', coop: 0, solo: 0, claimed: [] },
-    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], teams: [], team: 0, last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy', account: null, tourDone: false, ads: { day: '', energy: 0, double: 0, plays: 0 }, pro: false, proPlan: null, proSkinGiven: false, lookVouchers: 0, adFree: { day: '', streak: 0 },
+    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], teams: [], team: 0, last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy', account: null, tourDone: false, ads: { day: '', energy: 0, double: 0, sugar: 0, plays: 0 }, pro: false, proPlan: null, proSkinGiven: false, lookVouchers: 0, adFree: { day: '', streak: 0 },
   };
   initTeams(s);
   return s;
@@ -182,18 +182,18 @@ export interface Account {
   gcId?: string;
 }
 
-export type AdKind = 'energy' | 'double';
+export type AdKind = 'energy' | 'double' | 'sugar';
 
 /** Rewarded videos left today for a placement. */
 export function adsLeft(s: MetaState, kind: AdKind, now: number): number {
   const today = dayKey(now), used = s.ads.day === today ? s.ads[kind] : 0;
-  return Math.max(0, (kind === 'energy' ? ADS.energyPerDay : ADS.doublePerDay) - used);
+  return Math.max(0, (kind === 'energy' ? ADS.energyPerDay : kind === 'sugar' ? ADS.sugarPerDay : ADS.doublePerDay) - used);
 }
 
 /** Today's ad record, started fresh on the first call of a new day. */
 function adsToday(s: MetaState, now: number) {
   const today = dayKey(now);
-  if (s.ads.day !== today) s.ads = { day: today, energy: 0, double: 0, plays: 0 };
+  if (s.ads.day !== today) s.ads = { day: today, energy: 0, double: 0, sugar: 0, plays: 0 };
   return s.ads;
 }
 

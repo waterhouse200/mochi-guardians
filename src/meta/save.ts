@@ -50,8 +50,8 @@ export function loadMeta(store: Store): MetaState {
       tourDone: data.tourDone === true,
       ...(data.coachDone === true ? { coachDone: true } : {}),
       ads: data.ads && typeof data.ads.day === 'string'
-        ? { day: data.ads.day, energy: Number(data.ads.energy) || 0, double: Number(data.ads.double) || 0, plays: Number(data.ads.plays) || 0 }
-        : { day: '', energy: 0, double: 0, plays: 0 },
+        ? { day: data.ads.day, energy: Number(data.ads.energy) || 0, double: Number(data.ads.double) || 0, sugar: Number(data.ads.sugar) || 0, plays: Number(data.ads.plays) || 0 }
+        : { day: '', energy: 0, double: 0, sugar: 0, plays: 0 },
       pro: data.pro === true,
       proPlan: data.proPlan && typeof data.proPlan.until === 'number' ? { until: data.proPlan.until, nextGems: Number(data.proPlan.nextGems) || data.proPlan.until, monthly: Number(data.proPlan.monthly) || 0 } : null,
       proSkinGiven: data.proSkinGiven === true,

@@ -83,6 +83,8 @@ export const ADS = {
   /** Videos a day for +energy (META.energy.video each) and for doubling a stage's Star Candy. First-pass values. */
   energyPerDay: 5,
   doublePerDay: 3,
+  /** Double Sugar starts paid by a video each day; after that they cost energy (META.energy.doubleCost). */
+  sugarPerDay: 1,
   /** Runs a day before full-screen ads start. */
   freePlaysPerDay: 2,
   /** Full-screen ad before a run, on every `preGameEvery`-th run once the free runs are used up (2 = every other run). */
