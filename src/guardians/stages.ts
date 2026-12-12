@@ -10,6 +10,16 @@ export function stageHp(stage: number): number {
   return 1 + S.hpPerStage * (stage - 1);
 }
 
+/** Start Sugar on a journey stage (before the co-op share). */
+export function stageStartSugar(mapGold: number, stage: number): number {
+  return mapGold + S.start.step * Math.floor((stage - 1) / S.start.every);
+}
+
+/** Kill Sugar multiplier on a journey stage. */
+export function stageKillMul(stage: number): number {
+  return 1 + S.killPerStage * (stage - 1);
+}
+
 function count(budget: number, id: EnemyId, min: number): number {
   return Math.max(min, Math.round(budget / ((C.weight[id] ?? 1) * (ENEMIES[id].runner ? S.runnerCost : 1))));
 }

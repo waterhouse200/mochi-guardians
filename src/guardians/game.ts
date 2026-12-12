@@ -13,7 +13,7 @@ import { loadMap, type LoadedMap } from './map';
 import { applyAuras, branchOf, canTarget, stats, upCost, type BranchKey, type Stats, type TowerInst, type Owner } from './towers';
 import type { WaveDef } from '../data/waves';
 import { challengeHp, challengeWave, forgeCost, rollPerks } from './challenge';
-import { stageHp, stageWave } from './stages';
+import { stageHp, stageKillMul, stageStartSugar, stageWave } from './stages';
 import { STAGES, THEMES, stageInfo, type Theme } from '../data/stages';
 import { buildQueue, heavyLane, soloWave, type QueueItem } from './waves';
 
@@ -184,8 +184,8 @@ export class Game {
     this.mapKey = mapKey;
     this.map = loadMap(MAPS[mapKey]);
     this.gold = this.map.def.gold; this.gold2 = 0; this.oddTo = 0;
-    if (this.mode === 'solo' && !this.coop) this.gold += Math.round(STAGES.sugarPerStage * (this.stage - 1));
-    if (this.coop) this.gold = this.gold2 = Math.round((this.map.def.gold + (this.help ? STAGES.sugarPerStage * (this.stage - 1) : 0)) * RULES.coop.startShare);
+    if (this.mode === 'solo' && !this.coop) this.gold = stageStartSugar(this.map.def.gold, this.stage);
+    if (this.coop) this.gold = this.gold2 = Math.round((this.help ? stageStartSugar(this.map.def.gold, this.stage) : this.map.def.gold) * RULES.coop.startShare);
     this.jars = RULES.jars;
     this.wave = 0; this.phase = 'build'; this.countdown = -1;
     this.enemies = []; this.towers = []; this.proj = []; this.floats = []; this.coins = []; this.smoke = []; this.queue = [];
@@ -463,7 +463,7 @@ export class Game {
   private spawn(q: QueueItem): void {
     const b = ENEMIES[q.type];
     const hp = Math.round(b.hp * this.hpMul);
-    const rw = Math.round(b.rw * Math.pow(RULES.rewardPerLevel, this.level - 1));
+    const rw = Math.round(b.rw * Math.pow(RULES.rewardPerLevel, this.level - 1) * (this.mode === 'solo' ? stageKillMul(this.stage) : 1));
     const wps = this.map.lanes[q.lane].wp;
     this.spawned[q.type] = (this.spawned[q.type] || 0) + 1;
     this.enemies.push({

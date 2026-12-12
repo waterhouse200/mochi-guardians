@@ -50,8 +50,13 @@ export const STAGES = {
   seed: 20261211,
   /** Enemy HP grows by this much per stage on top of the per-wave growth. First-pass value. */
   hpPerStage: 0.012,
-  /** Extra starting Sugar per stage, so later stages open with more than one guardian. */
-  sugarPerStage: 6,
+  /**
+   * Owner's Sugar knobs (2026-12-12). Start Sugar = the map's Sugar + `start.step` for every `start.every` stages
+   * (stage 1–10 +0, 11–20 +50, …). Kill Sugar is multiplied by 1 + `killPerStage`·(stage − 1), so it grows with the
+   * enemies' HP (`hpPerStage`). Check a change with `npx vite-node scripts/audit-stages.ts`.
+   */
+  start: { step: 50, every: 10 },
+  killPerStage: 0.012,
   /** Wave size in the Challenge's weight units: base + perWave·wave + perStage·stage, capped. */
   budget: { base: 7, perWave: 1.8, perStage: 0.03, max: 30 },
   /** Enemy types unlock as in the Challenge, at "wave" = stage × this + wave. */

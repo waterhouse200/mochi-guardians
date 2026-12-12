@@ -59,7 +59,7 @@ for (let st = from; st <= to; st++) {
   const full = play(f, () => {});
 
   // Most Sugar the stage can give: start + every kill + every wave bonus.
-  let maxSugar = 220 + STAGES.sugarPerStage * (st - 1), hp = 0;
+  let maxSugar = 220 + 50 * Math.floor((st - 1) / 10), hp = 0;
   const g0 = fresh(st); maxSugar = g0.gold;
   for (let w = 1; w <= 10; w++) {
     for (const [id, c] of stageWave(st, w)) { maxSugar += ENEMIES[id].rw * c; hp += ENEMIES[id].hp * Math.pow(RULES.hpPerWave, w - 1) * stageHp(st) * c; }

@@ -90,12 +90,12 @@ for (let n = 1; n <= 200; n++) {
 p('');
 p('## Journey stages (solo, Easy): Sugar vs enemy HP');
 p('');
-p(`Start Sugar is the map's Sugar (220 used here) + ${STAGES.sugarPerStage} per stage. Enemy HP grows ${RULES.hpPerWave}× per wave inside a stage and +${STAGES.hpPerStage * 100}% per stage. Kill Sugar is the same on every stage. Your mochi's own level and stars add at most +${Math.round(META.rank.max * META.rank.dmg * 100)}% and +${Math.round(META.star.bonus[META.star.bonus.length - 1] * 100)}% damage.`);
+p(`Start Sugar is the map's Sugar (220 used here) + ${STAGES.start.step} every ${STAGES.start.every} stages. Enemy HP grows ${RULES.hpPerWave}× per wave inside a stage and +${STAGES.hpPerStage * 100}% per stage. Kill Sugar is the same on every stage. Your mochi's own level and stars add at most +${Math.round(META.rank.max * META.rank.dmg * 100)}% and +${Math.round(META.star.bonus[META.star.bonus.length - 1] * 100)}% damage.`);
 p('');
 p('| Stage | Stage HP × | Start Sugar | Sugar from 10 waves | All 10 waves\' HP | HP per Sugar | Wave 10 HP |');
 p('|---|---|---|---|---|---|---|');
 for (const st of [1, 2, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100]) {
-  const start = 220 + STAGES.sugarPerStage * (st - 1);
+  const start = 220 + 50 * Math.floor((st - 1) / 10);
   let hp = 0, sugar = 0, w10 = 0;
   for (let w = 1; w <= 10; w++) {
     const mul = Math.pow(RULES.hpPerWave, w - 1) * STAGES.tierHp.easy * stageHp(st);
