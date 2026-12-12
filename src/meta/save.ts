@@ -47,6 +47,8 @@ export function loadMeta(store: Store): MetaState {
         : null,
       // Saves from before the tour existed see it once too.
       tourDone: data.tourDone === true,
+      // Saves from before the first lesson existed skip it once they have any progress (see app.ts).
+      lessonDone: data.lessonDone === true,
       ads: data.ads && typeof data.ads.day === 'string' ? { day: data.ads.day, energy: Number(data.ads.energy) || 0, double: Number(data.ads.double) || 0 } : { day: '', energy: 0, double: 0 },
     };
     // Looks: older saves wear the newest evolution they have; never one that is not unlocked.

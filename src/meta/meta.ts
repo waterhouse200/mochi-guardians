@@ -92,6 +92,8 @@ export interface MetaState {
   account: Account | null;
   /** The first-launch tour has been shown (finished or skipped). */
   tourDone: boolean;
+  /** The guided first game (stage 1 with step-by-step tips) has been played or skipped. */
+  lessonDone: boolean;
   /** Rewarded videos watched today, per placement. */
   ads: { day: string; energy: number; double: number };
 }
@@ -103,7 +105,7 @@ export function newMeta(): MetaState {
     v: 1, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), skins: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
-    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], teams: [], team: 0, last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy', account: null, tourDone: false, ads: { day: '', energy: 0, double: 0 },
+    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], teams: [], team: 0, last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy', account: null, tourDone: false, lessonDone: false, ads: { day: '', energy: 0, double: 0 },
   };
   initTeams(s);
   return s;

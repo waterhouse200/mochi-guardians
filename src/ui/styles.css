@@ -807,3 +807,9 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 .adBtn .ic,.quest .chunky .ic{width:14px;height:14px;vertical-align:-2px}
 
 #tour [hidden]{display:none!important}
+/* ---------- welcome card rises out of the loading screen; free tour steps leave the board playable ---------- */
+#welcome .wCard{animation:wRise .55s cubic-bezier(.3,1.5,.6,1) both}
+@keyframes wRise{from{opacity:0;transform:translateY(40px) scale(.92)}}
+#tour.free .tBlock{display:none}
+#tour.free .tRing{box-shadow:none}
+#tour.free .tTip{opacity:.96}

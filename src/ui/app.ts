@@ -16,6 +16,14 @@ import { wavePreview } from '../guardians/waves';
 import { TIER_NAME, type Tier } from '../data/rules';
 import { adsLeft, metaBonus, recordRun, spendEnergy, totalStars, touchDay, useAd } from '../meta/meta';
 import { SAVE_KEY, loadMeta, saveMeta, saveText } from '../meta/save';
+
+/** The phone's storage, or a stand-in kept in memory where a browser blocks it (a private window, a sandboxed preview), so the game still opens. */
+const disk: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = (() => {
+  try { const s = window.localStorage; s.getItem(SAVE_KEY); return s; } catch {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+  }
+})();
 import { CLOUD, firebaseReady } from '../data/cloud';
 import { deleteCloud, moreProgress, newer, pullGcSave, pullSave, pushSave, type CloudSave } from '../net/cloud';
 import { IC, PERK_IC } from './icons';
@@ -28,6 +36,9 @@ import { createMenu, rewardHtml, waveChips } from './menu';
 import { adsAvailable, playRewarded } from '../net/ads';
 import { gameCenterAvailable, signInGameCenter } from '../net/account';
 import { runTour, showWelcome, type TourStep } from './tour';
+import { endSplash, splashStep, within } from './splash';
+import { lessonSteps, needsLesson } from './lesson';
+import { stageInfo } from '../data/stages';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -35,10 +46,11 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 export function startApp(): Game {
   const cv = $<HTMLCanvasElement>('c');
   const ctx = cv.getContext('2d')!;
-  const meta = loadMeta(localStorage);
+  splashStep(1);
+  const meta = loadMeta(disk);
   // Cloud save (Firebase): the phone's copy is written first; the cloud copy follows a few seconds after the last change.
   const SAVED_AT = 'mochi-guardians-saved-at';
-  const savedAt = () => { try { return Number(localStorage.getItem(SAVED_AT)) || 0; } catch { return 0; } };
+  const savedAt = () => { try { return Number(disk.getItem(SAVED_AT)) || 0; } catch { return 0; } };
   /** When this phone's save was last written, read before launch touches it: a fresh install is 0, so the cloud copy wins. */
   const savedAtLaunch = savedAt();
   let pushT = 0;
@@ -51,8 +63,8 @@ export function startApp(): Game {
       .catch((e) => console.warn('Cloud save failed', e));
   }
   const save = () => {
-    saveMeta(localStorage, meta);
-    try { localStorage.setItem(SAVED_AT, String(Date.now())); } catch { /* private mode */ }
+    saveMeta(disk, meta);
+    try { disk.setItem(SAVED_AT, String(Date.now())); } catch { /* private mode */ }
     if (firebaseReady) { clearTimeout(pushT); pushT = window.setTimeout(pushNow, CLOUD.pushDelayMs); }
   };
   /** On launch: if the cloud has a newer save (another phone, or a reinstall), use it. */
@@ -69,12 +81,13 @@ export function startApp(): Game {
   }
   /** Replace this phone's progress with a save from the cloud. Who is signed in stays as it is on this phone. */
   function adopt(c: CloudSave) {
-    const account = meta.account, tourDone = meta.tourDone;
+    const account = meta.account, tourDone = meta.tourDone, lessonDone = meta.lessonDone;
     Object.assign(meta, loadMeta({ getItem: () => c.save, setItem: () => {} }));
     if (account) meta.account = account;
     meta.tourDone = meta.tourDone || tourDone;
-    saveMeta(localStorage, meta);
-    try { localStorage.setItem(SAVED_AT, String(c.at)); } catch { /* private mode */ }
+    meta.lessonDone = meta.lessonDone || lessonDone;
+    saveMeta(disk, meta);
+    try { disk.setItem(SAVED_AT, String(c.at)); } catch { /* private mode */ }
     if (!playing) menu.show();
     toast('Your save was loaded from the cloud.');
   }
@@ -82,7 +95,7 @@ export function startApp(): Game {
   async function deleteData(): Promise<boolean> {
     clearTimeout(pushT);
     try { await deleteCloud(meta.account?.gcId); } catch (e) { console.warn('Delete failed', e); return false; }
-    try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVED_AT); } catch { /* private mode */ }
+    try { disk.removeItem(SAVE_KEY); disk.removeItem(SAVED_AT); } catch { /* private mode */ }
     location.reload();
     return true;
   }
@@ -107,7 +120,7 @@ export function startApp(): Game {
   function endNet() { const n = net; net = null; n?.close(); $('game').classList.remove('online'); }
 
   const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun, onOnline: startOnline, onTour: () => tour(), onDeleteData: deleteData, onGameCenter: () => gameCenter().then((err) => { if (err) toast(err, 5); return !err; }), canGameCenter: gameCenterAvailable() });
-  if (firebaseReady) void syncFromCloud();
+  const cloudReady: Promise<void> = firebaseReady ? syncFromCloud() : Promise.resolve();
 
   // ---------- first launch: welcome (guest or Game Center), then the tour ----------
   /** Null when signed in; otherwise a short reason to show the player. */
@@ -146,12 +159,44 @@ export function startApp(): Game {
     runTour(TOUR, () => { meta.tourDone = true; save(); window.setTimeout(() => menu.show('home'), 900); });
   }
   async function firstLaunch() {
+    // The loading screen stays up while the cloud copy is read (at most a few seconds), so a returning player on a
+    // new phone lands on their own save, not an empty one.
+    if (firebaseReady) splashStep(2);
+    await within(cloudReady, CLOUD_WAIT_MS);
+    await endSplash();
     if (!meta.account) {
       const how = await showWelcome(gameCenterAvailable(), gameCenter);
       if (how === 'guest') meta.account = { kind: 'guest' };
       save();
     }
+    // A brand-new player learns by playing stage 1 with tips; the home-screen tour follows when they come back.
+    if (needsLesson(meta, totalStars(meta))) { startLesson(); return; }
     if (!meta.tourDone) tour();
+  }
+  const CLOUD_WAIT_MS = 3000;
+
+  // ---------- first game: stage 1 with a step-by-step spotlight ----------
+  let lessonStop: (() => void) | null = null, lessonPause = false;
+  /** Screen rectangle of a board tile, for pointing at one pad on the canvas. */
+  function tileRect(x: number, y: number): DOMRect {
+    const r = cv.getBoundingClientRect();
+    return new DOMRect(r.left + view.ox + x * view.cell, r.top + view.oy + y * view.cell, view.cell, view.cell);
+  }
+  function endLesson() {
+    lessonPause = false;
+    if (!meta.lessonDone) { meta.lessonDone = true; save(); }
+    const stop = lessonStop; lessonStop = null; stop?.();
+  }
+  function startLesson() {
+    // The first game is free: no energy.
+    startRun('solo', stageInfo(1).map, false, 1, 'easy');
+    const first: TowerId = meta.loadout.includes('pip') ? 'pip' : meta.loadout[0];
+    lessonPause = true;
+    window.setTimeout(() => {
+      if (!playing || g.over) { endLesson(); return; }
+      lessonStop = runTour(lessonSteps({ g, tileRect, first }), () => { lessonStop = null; endLesson(); },
+        (st) => { lessonPause = !!st && !st.free; });
+    }, 900);
   }
   void firstLaunch();
 
@@ -217,6 +262,8 @@ export function startApp(): Game {
     $('end').classList.remove('show'); $('perk').classList.remove('show');
     touchDay(meta, Date.now());
     menu.show(tab);
+    if (lessonStop || lessonPause) endLesson();
+    if (meta.lessonDone && !meta.tourDone && meta.account) window.setTimeout(tour, 500);
   }
 
   // ---------- HUD ----------
@@ -262,7 +309,7 @@ export function startApp(): Game {
   // ---------- bottom panel ----------
   const NOWAIT_KEY = 'mochi-guardians-nowait';
   let noWait = false;
-  try { noWait = localStorage.getItem(NOWAIT_KEY) === '1'; } catch { /* private mode */ }
+  try { noWait = disk.getItem(NOWAIT_KEY) === '1'; } catch { /* private mode */ }
   function paintWait() {
     const b = $('waitBtn');
     b.textContent = noWait ? 'No wait' : 'Wait';
@@ -487,7 +534,7 @@ export function startApp(): Game {
   $('waitBtn').addEventListener('click', () => {
     if (net) { toast('Online runs use the normal 20 s build time'); return; }
     noWait = !noWait;
-    try { localStorage.setItem(NOWAIT_KEY, noWait ? '1' : '0'); } catch { /* private mode */ }
+    try { disk.setItem(NOWAIT_KEY, noWait ? '1' : '0'); } catch { /* private mode */ }
     g.noWait = noWait;
     // Between waves the change applies to the countdown already running.
     if (g.phase === 'build' && g.countdown > 0) g.countdown = noWait ? RULES.noWaitStart : RULES.autoStart;
@@ -538,9 +585,10 @@ export function startApp(): Game {
       if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('on'); }
       if (quitArm > 0) quitArm -= dt;
-      const paused = $('help').classList.contains('show') || !!g.pendingPerks;
+      const paused = $('help').classList.contains('show') || !!g.pendingPerks || lessonPause;
       if (net) net.advance(real); // real time: a slow frame rate must not slow the run for the other player
       else if (!paused) for (let i = 0; i < g.speed; i++) g.update(dt);
+      if (g.over && lessonStop) endLesson();
       if (g.wave !== lastWave) { lastWave = g.wave; if (g.wave > 0 && g.phase === 'wave' && !g.over) showBanner(); }
       updateHud(); refreshWaveBtn();
       // Screen shake on boss arrival and lost jars.
