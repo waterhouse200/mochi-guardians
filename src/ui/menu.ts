@@ -32,7 +32,7 @@ export interface MenuDeps {
   rng: Rng;
   now: () => number;
   save: () => void;
-  onPlay: (mode: Mode, map: MapId, coop: boolean, stage: number, tier: Tier, double: boolean) => void;
+  onPlay: (mode: Mode, map: MapId, coop: boolean, stage: number, tier: Tier, double: boolean, watched: boolean) => void;
   /** Two players were paired online: start that run. */
   onOnline: (start: StartInfo) => void;
   /** Show the first-launch tour again. */
@@ -444,9 +444,9 @@ export function createMenu(d: MenuDeps) {
   }
   const isStage = () => sheetMode === 'solo' && !sheetCoop;
   /** Energy for the Start button: a Double Sugar start costs more. */
-  /** The first Double Sugar start of the day is paid with a video; later ones cost energy. */
-  const doubleByVideo = () => isStage() && sheetDouble && adsAvailable() && adsLeft(s, 'sugar', d.now()) > 0;
-  const startCost = () => (isStage() && sheetDouble && !doubleByVideo() ? META.energy.doubleCost : META.energy.cost);
+  /** Double Sugar can be paid two ways: more energy, or (while today's video is left) a video plus the normal energy. */
+  const doubleVideo = () => isStage() && sheetDouble && adsAvailable() && adsLeft(s, 'sugar', d.now()) > 0;
+  const startCost = () => (isStage() && sheetDouble ? META.energy.doubleCost : META.energy.cost);
   function openSheet(mode: Mode, coop: boolean, stage = sheetStage) {
     if (coop) mode = 'solo'; // co-op is the 10-wave level only, no Challenge
     sheetMode = mode; sheetCoop = coop; sheetStage = stage; sheetDouble = false;
@@ -561,9 +561,8 @@ export function createMenu(d: MenuDeps) {
       ${sheetCoop && !sheetOnline ? `<p class="earnLine">${IC.candy} Co-op runs earn Star Candy and fragments just like playing alone${sheetMode === 'challenge' ? ', and go on the ranking' : ''}.</p>` : ''}
       ${sheetMode === 'challenge' ? '' : `<details class="allWaves"><summary>${sheetCoop ? 'First 10 waves' : 'All 10 waves'}</summary><div class="waveList">${waveRows(waves)}</div></details>`}
       ${isStage() ? `<div class="seg where"><button class="${sheetDouble ? '' : 'on'}" data-double="0">Normal</button><button class="${sheetDouble ? 'on' : ''}" data-double="1">Double Sugar ×${META.energy.doubleMul}</button></div>` : ''}
-      ${netSheet() ? onlineBlock() : `<div class="startRow"><button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start ${doubleByVideo() ? `<span class="eCost vid">${IC.play}</span>` : ''}<span class="eCost">${IC.bolt}${startCost()}</span></button>${isStage() && skipCost(s, sheetStage, sheetTier) !== null ? `<button class="chunky skipBtn" data-act="skip" data-stage="${sheetStage}" data-tier="${sheetTier}" aria-label="Skip with diamonds"><b>Skip</b><small>★ ${IC.gem}${skipCost(s, sheetStage, sheetTier)}</small></button>` : ''}</div>`}
-      ${isStage() && sheetDouble && adsAvailable() ? `<p class="eNote">First one each day: watch a video. After that, ${IC.bolt}${META.energy.doubleCost}.</p>` : ''}
-      ${tickEnergy(s, d.now()) < startCost() ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}
+      ${netSheet() ? onlineBlock() : `<div class="startRow"><button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${startCost()}</span></button>${doubleVideo() ? `<button class="chunky skipBtn vidBtn" data-act="startVideo" ${s.loadout.length ? '' : 'disabled'} aria-label="Watch a video and start for ${META.energy.cost} energy"><b>${IC.play} Video</b><small>${IC.bolt}${META.energy.cost}</small></button>` : isStage() && !sheetDouble && skipCost(s, sheetStage, sheetTier) !== null ? `<button class="chunky skipBtn" data-act="skip" data-stage="${sheetStage}" data-tier="${sheetTier}" aria-label="Skip with diamonds"><b>Skip</b><small>★ ${IC.gem}${skipCost(s, sheetStage, sheetTier)}</small></button>` : ''}</div>`}
+      ${tickEnergy(s, d.now()) < (doubleVideo() ? META.energy.cost : startCost()) ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}
       ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the ${MAPS[sheetMap].coop?.split === 'rows' ? 'top' : 'left'} lane, <span class="pp p2">P2</span> the ${MAPS[sheetMap].coop?.split === 'rows' ? 'bottom' : 'right'}. You build on your own side with your own Sugar and earn from your own lane. ${MAPS[sheetMap].coop?.split === 'rows' ? 'The lanes merge into one straight lane across the middle. It is the border: you cannot build on the other side of it.' : 'The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.'}</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));
     paintPortraits($('sheetBox'), clock);
@@ -651,9 +650,9 @@ export function createMenu(d: MenuDeps) {
     else if (act === 'claimAll') { const r = claimAll(s, now, d.rng); if (r.candy || Object.keys(r.frags).length) got('All claimed', r); }
   });
   /** Close the sheet and start the run it describes. Energy is already paid. */
-  const go = (double: boolean) => {
+  const go = (double: boolean, watched = false) => {
     d.save(); $('sheet').classList.remove('show');
-    d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1, isStage() || (sheetMode === 'challenge' && !sheetCoop) ? sheetTier : 'easy', double);
+    d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1, isStage() || (sheetMode === 'challenge' && !sheetCoop) ? sheetTier : 'easy', double, watched);
   };
   $('sheet').addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement;
@@ -717,19 +716,20 @@ export function createMenu(d: MenuDeps) {
     }
     const sm = t.closest<HTMLElement>('[data-smode]');
     if (sm) { sheetMode = sm.dataset.smode as Mode; lobby?.cancel(); renderSheet(); return; }
+    const vidBtn = t.closest<HTMLButtonElement>('[data-act="startVideo"]');
+    if (vidBtn && s.loadout.length && !vidBtn.disabled && doubleVideo()) {
+      // Double Sugar by video: the video pays for the doubling, the start costs the normal energy.
+      if (tickEnergy(s, d.now()) < META.energy.cost) { paintEnergy(); flash(`Not enough energy. ${energyNote()}`); return; }
+      vidBtn.disabled = true;
+      playRewarded().then((ok) => {
+        if (!ok || !useAd(s, 'sugar', d.now())) { flash('Watch the whole video to get Double Sugar.'); renderSheet(); return; }
+        if (!spendEnergy(s, d.now(), META.energy.cost)) { d.save(); renderSheet(); return; }
+        go(true, true);
+      }).catch((e) => { flash(String(e?.message ?? e)); renderSheet(); });
+      return;
+    }
     const startBtn = t.closest<HTMLButtonElement>('[data-act="start"]');
     if (startBtn && s.loadout.length && !startBtn.disabled) {
-      if (tickEnergy(s, d.now()) < startCost()) { paintEnergy(); flash(`Not enough energy. ${energyNote()}`); return; }
-      if (doubleByVideo()) {
-        // Today's first Double Sugar: the video pays for the doubling, the start costs the normal energy.
-        startBtn.disabled = true;
-        playRewarded().then((ok) => {
-          if (!ok || !useAd(s, 'sugar', d.now())) { flash('Watch the whole video to get Double Sugar.'); renderSheet(); return; }
-          if (!spendEnergy(s, d.now(), META.energy.cost)) { d.save(); renderSheet(); return; }
-          go(true);
-        }).catch((e) => { flash(String(e?.message ?? e)); renderSheet(); });
-        return;
-      }
       if (!spendEnergy(s, d.now(), startCost())) { paintEnergy(); flash(`Not enough energy. ${energyNote()}`); return; }
       go(isStage() && sheetDouble);
     }

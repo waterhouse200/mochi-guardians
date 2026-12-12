@@ -120,7 +120,7 @@ export function startApp(): Game {
   }
   function endNet() { const n = net; net = null; n?.close(); $('game').classList.remove('online'); }
 
-  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: (mode, map, coop, stage, tier, double) => startRun(mode, map, coop, stage, tier, undefined, double), onOnline: startOnline, onTour: () => { meta.tourDone = false; startTutorial(); }, onDeleteData: deleteData, onGameCenter: () => gameCenter().then((err) => { if (err) toast(err, 5); return !err; }), canGameCenter: gameCenterAvailable() });
+  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: (mode, map, coop, stage, tier, double, watched) => startRun(mode, map, coop, stage, tier, undefined, double, watched), onOnline: startOnline, onTour: () => { meta.tourDone = false; startTutorial(); }, onDeleteData: deleteData, onGameCenter: () => gameCenter().then((err) => { if (err) toast(err, 5); return !err; }), canGameCenter: gameCenterAvailable() });
   if (firebaseReady) void syncFromCloud();
 
   // ---------- first launch: welcome (guest or Game Center), then the tour ----------
@@ -263,12 +263,13 @@ export function startApp(): Game {
   /** What the run on the results screen paid, and whether its ×2 bonus video was watched. */
   let endReward: Reward = { candy: 0, frags: {} }, bonusWatched = false;
   let freeRun = false;
-  async function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy', online?: { meta: MetaBonus; meta2: MetaBonus; noWait: boolean; help: boolean }, double = false) {
+  async function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy', online?: { meta: MetaBonus; meta2: MetaBonus; noWait: boolean; help: boolean }, double = false, watched = false) {
     // The guided Level 1 is free: no energy, no ad, and it does not count toward today's free plays.
     const free = freeRun; freeRun = false;
     if (!free) { runPlay = startPlay(meta, Date.now()); save(); }
     // Online runs start in step with the other player, so no ad may hold one side up.
-    if (!free && !online && preGameAd(meta, runPlay, Date.now())) await showInterstitial();
+    // A player who just watched a video for Double Sugar is not shown a second ad on the way in.
+    if (!free && !online && !watched && preGameAd(meta, runPlay, Date.now())) await showInterstitial();
     if (!online) endNet();
     g.mode = mode;
     g.tier = tier;
