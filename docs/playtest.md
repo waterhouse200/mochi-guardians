@@ -673,3 +673,10 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - `ios/App/App/App.entitlements`: `com.apple.developer.game-center`, wired in with `CODE_SIGN_ENTITLEMENTS` for Debug and Release.
 - **Checked:** Simulator build succeeds; the manifest is in the app next to the Capacitor, AdMob and Google ones; the build's entitlements list Game Center.
 - **Not checked:** a signed device or store build (needs the Apple team and Game Center switched on for the app in App Store Connect).
+
+## 2026-12-12 — Android release signing (store readiness)
+- **Why:** Google Play only accepts a signed bundle, and the project had no upload key.
+- **Upload key:** `~/keystores/mochi-guardians/mochi-upload.jks` (alias `mochi-upload`, RSA 2048, valid to 2054, owner "Vertex Vault LLP"), outside the repo. Its random password is in `keystore.properties` beside it, with a working copy at `android/keystore.properties`. Both names are git-ignored. **Back the folder up**: losing it means asking Google to reset the upload key.
+- **Build:** `android/app/build.gradle` signs release builds when `android/keystore.properties` exists and leaves them unsigned when it does not. `npm run android:bundle` makes the store file at `android/app/build/outputs/bundle/release/app-release.aab` (needs `JAVA_HOME` on Java 21).
+- **Checked:** the bundle builds (8.9 MB) and `jarsigner -verify` reports it signed by the upload key. Afterwards the Android project was re-synced with the offline test build.
+- **Not checked:** an upload to Play Console. SHA-1 of the upload key, for Firebase or Google sign-in settings if ever needed: `10:AA:25:13:72:89:E5:6D:C3:80:0D:F7:78:F7:8E:45:A9:79:7D:AA`.

@@ -15,6 +15,7 @@
     "build:release": "tsc --noEmit && vite build --mode release",
     "ios:sync:release": "npm run build:release && cap sync ios",
     "android:sync:release": "npm run build:release && cap sync android",
+    "android:bundle": "npm run android:sync:release && cd android && ./gradlew bundleRelease",
     "site": "vite --config vite.site.config.ts",
     "site:build": "vite build --config vite.site.config.ts",
     "emu": "JAVA_HOME=${JAVA_HOME:-/opt/homebrew/opt/openjdk@21} PATH=${JAVA_HOME:-/opt/homebrew/opt/openjdk@21}/bin:$PATH firebase emulators:start --project demo-mochi",
