@@ -596,3 +596,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 ## 2026-12-12 — Android check (partly blocked)
 - A long press on Android selected text and opened the Copy/Share bar over the tour. Text selection is now off outside typing fields.
 - Emulator notes: freezes with default graphics once the game opens; start it with `-gpu swiftshader_indirect`. The consent flow was not reached on Android: the Mac was overloaded and two sessions were sharing one emulator.
+
+## 2026-12-12 — Test builds stay off the real database
+- Every build read the real Firebase keys from `.env.local`, so each fresh test install (simulator, browser, other sessions) added an empty guest save to the live `players` list. The keys now live in `.env.release.local` and are read only by `npm run build:release` / `ios:sync:release` / `android:sync:release`. Everyday builds run offline with a local save; cloud save testing uses the emulator (`--mode emu`). Checked: a normal build has no project id in it, a release build does; the iOS and Android projects were re-copied with the offline build.
+- Deleted the two test saves and two empty saves left by test installs. The `players` list is empty. The matching anonymous accounts are still in Authentication.

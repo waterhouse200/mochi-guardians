@@ -1,4 +1,4 @@
-// Backend and ads settings. Keys come from `.env.local` (see `.env.example`); nothing here is secret.
+// Backend and ads settings. Real keys come from `.env.release.local`, read only by release builds (see `.env.example`).
 // With no Firebase keys the game runs fully offline: guest play, local save only.
 
 const env = import.meta.env;
