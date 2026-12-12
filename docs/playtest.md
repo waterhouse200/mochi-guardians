@@ -652,3 +652,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Tapping the home scene made the whole team hop in place, often behind the side buttons. Now a random mochi from the line-up (a different one each tap) runs out to the open middle, grows a little, jumps twice with its line above it, and walks back.
 - Owner wants to plan line-ups before a run. Each mochi's page now has "In a run": damage and hits per second at Lv1 and Lv2 (with that mochi's own level and stars), every level 3 speciality with its Lv3, Lv4 and Lv5 numbers, and the Sugar price of each step.
 - Same day: the level grid was too much. "In a run" is now a few short lines (Lv1 → Lv2, each speciality Lv3 → Lv5, Sugar prices). The energy bolt on Start and the co-op buttons is twice as big.
+
+## 2026-12-12 — Challenge simulation; 3× in test builds
+- Owner asked whether solo Easy can be cleared without mochi levels. `scripts/challenge-sim.ts` runs the real game with a bot; results in `docs/challenge-sim.md`. 1 of 11 bot runs cleared 200; the rest fell at wave 50 (2 Colossi) or wave 60 (2 Hungry Kites, air). A full board of 57 Lv5 guardians costs 51,312 Sugar and still loses waves 191–200 without perks. No balance numbers changed.
+- Owner test builds (not `--mode release`) always allow 3× in solo, so the owner can test without watching a video. Release builds are unchanged.

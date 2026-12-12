@@ -517,7 +517,7 @@ export function startApp(): Game {
   });
   $('speedBtn').addEventListener('click', () => {
     if (net) { toast('Online runs play at 1× for both players'); return; }
-    const top = maxSpeed(meta, g.coop, fastRun);
+    const top = maxSpeed(meta, g.coop, fastRun || ADS.testerSpeed);
     if (g.speed === ADS.freeSpeed && top < ADS.maxSpeed) {
       if (g.coop) toast(`Co-op plays at 1× or ${ADS.freeSpeed}×`);
       else if (adsAvailable()) { $('fast').classList.add('show'); return; } // offer a video for 3×

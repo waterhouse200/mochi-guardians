@@ -93,4 +93,6 @@ export const ADS = {
   /** Fastest speed without Mochi Pro or today's video unlock, and the cap in co-op. */
   freeSpeed: 2,
   maxSpeed: 3,
+  /** Owner test builds (anything not built with --mode release): 3× is always open in solo, no video or Pro needed. */
+  testerSpeed: env.MODE !== 'release',
 };
