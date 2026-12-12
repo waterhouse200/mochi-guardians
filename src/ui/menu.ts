@@ -221,11 +221,11 @@ export function createMenu(d: MenuDeps) {
     const inTeam = s.loadout.includes(k), lv = s.ranks[k], lvCost = rankCost(s, k), lvTok = rankTokenCost(s, k);
     const slots = Array.from({ length: RULES.loadoutSize }, (_, i) => s.loadout[i]);
     return `
-      <div class="lineup"><div class="row between"><b>Your line-up</b><small>${s.loadout.length}/${RULES.loadoutSize} · tap one to view, upgrade or swap</small></div>
+      <div class="lineup"><div class="row between"><b>Your line-up</b><small>${s.loadout.length}/${RULES.loadoutSize} · tap × to take one out, + below to add</small></div>
         ${teamSets()}
         <div class="slots">${slots.map((id) => id
-          ? `<button class="lslot ${id === k ? 'on' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[TOWERS[id].el]}">${portraitHtml(id, 40)}<small>Lv ${s.ranks[id]}</small></button>`
-          : '<span class="lslot empty">+</span>').join('')}</div></div>
+          ? `<div class="slotW"><button class="lslot ${id === k ? 'on' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[TOWERS[id].el]}">${portraitHtml(id, 40)}<small>Lv ${s.ranks[id]}</small></button><button class="slotX" data-act="team" data-id="${id}" aria-label="Take ${TOWERS[id].name} out">×</button></div>`
+          : '<button class="lslot empty" data-act="addHint" aria-label="Add a mochi">+</button>').join('')}</div></div>
       <div class="stage" style="--e:${EL_COLOR[b.el]}">
         <div class="stagePic">${portraitHtml(k, 104)}</div>
         <div class="stageInfo">
@@ -235,6 +235,7 @@ export function createMenu(d: MenuDeps) {
           <small>${b.desc}</small>
         </div>
         <div class="stageFoot">
+          <button class="chunky wide ${inTeam ? 'onTeam' : ''}" data-act="team" data-id="${k}">${inTeam ? IC.check + ' In your line-up · tap to take out' : s.loadout.length >= RULES.loadoutSize ? 'Line-up full: tap × on one above first' : '+ Add to your line-up'}</button>
           <div class="lvRow"><span class="lvBadge">Lv ${lv}</span><div class="grow"><div class="pips">${Array.from({ length: META.rank.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>
             <small class="muted">${b.name} hits +${pct(lv * META.rank.dmg)} harder${lvCost === null ? '. Max level.' : `. Next level: +${pct(META.rank.dmg)}.`}</small></div></div>
           ${lvCost === null ? '' : `<div class="row gap lvBtns"><button class="chunky ${s.candy >= lvCost ? 'primary' : ''}" data-act="rank" data-id="${k}" ${s.candy >= lvCost ? '' : 'disabled'}>Level up · ${IC.candy} ${lvCost}</button>
@@ -258,16 +259,17 @@ export function createMenu(d: MenuDeps) {
               : `<button class="look buy" data-act="buyLook" data-id="${k}" data-look="${l.id}" ${s.special >= l.cost ? '' : 'disabled'}>${portraitHtml(k, 58, l.id)}<small>${l.name}</small><em>${IC.gem} ${l.cost}</em></button>`).join('')}</div>
             <small class="muted">A special look is bought for ${b.name} only. It changes how ${b.name} looks, not how hard it hits.</small>
             ${need === null ? '' : `<button class="chunky tok wide" data-act="spFragOne" data-id="${k}" ${s.special >= META.special.fragOneCost ? '' : 'disabled'}>${META.special.fragOne} ${b.name} fragments · ${IC.gem} ${META.special.fragOneCost}</button>`}</div>
-          <button class="chunky wide ${inTeam ? 'onTeam' : ''}" data-act="team" data-id="${k}">${inTeam ? IC.check + ' In your line-up: tap to take out' : s.loadout.length >= RULES.loadoutSize ? 'Line-up full: take one out first' : '+ Add to your line-up'}</button>
         </div>
       </div>
-      <div class="row between secHead"><b>All guardians</b><small class="muted">Team ${s.loadout.length}/${RULES.loadoutSize}</small></div>
+      <div class="row between secHead" id="allMochi"><b>All guardians</b><small class="muted">Team ${s.loadout.length}/${RULES.loadoutSize} · + adds, − takes out</small></div>
       <div class="tiles">` + ALL_MOCHI.map((id) => {
       const t = TOWERS[id], n = fragNeed(s, id), up = n !== null && s.frags[id] >= n;
       if (!owns(s, id)) return `<button class="tile shut" data-tab="shop" style="--e:${EL_COLOR[t.el]}">${portraitHtml(id, 50)}<b>${t.name}</b><small>${IC.gem} Shop</small></button>`;
-      return `<button class="tile ${id === k ? 'on' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[t.el]}">
+      const inT = s.loadout.includes(id), full = s.loadout.length >= RULES.loadoutSize;
+      return `<div class="tileW"><button class="tile ${id === k ? 'on' : ''} ${inT ? 'inTeam' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[t.el]}">
         ${portraitHtml(id, 50)}<b>${t.name}</b><small>Lv ${s.ranks[id]} · ${'★'.repeat(s.stars[id] + 1)}</small>
-        ${s.loadout.includes(id) ? `<span class="teamDot">${IC.check}</span>` : ''}${up ? '<i class="ndot on"></i>' : ''}</button>`;
+        ${up ? '<i class="ndot on"></i>' : ''}</button>
+        <button class="tileTeam ${inT ? 'out' : full ? 'full' : 'add'}" data-act="team" data-id="${id}" aria-label="${inT ? `Take ${t.name} out` : `Add ${t.name}`}">${inT ? '−' : '+'}</button></div>`;
     }).join('') + `</div>
       <p class="foot">Fragments belong to one guardian each. They come from stage treasure boxes, quests and the Daily Surprise. Each star adds +2% power, up to +8%. Levels are bought with Star Candy, one mochi at a time, and each costs more than the last.</p>`;
   }
@@ -569,9 +571,10 @@ export function createMenu(d: MenuDeps) {
       bub.classList.add('on');
     }
     else if (act === 'pickChar') { selChar = b.dataset.id as TowerId; const y = $('tabBody').scrollTop; render(); $('tabBody').scrollTop = y > 120 ? 0 : y; }
+    else if (act === 'addHint') { document.getElementById('allMochi')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash('Tap + on a mochi to add it.'); }
     else if (act === 'team') {
       if (toggleLoadout(s, b.dataset.id as TowerId)) { d.save(); render(); }
-      else flash('Team is full. Take one out first.');
+      else flash('Team is full. Tap − on one first.');
     }
     else if (act === 'spRank') { const id = b.dataset.id as TowerId; if (specialRank(s, id)) { d.save(); render(); flash(`${TOWERS[id].name} is level ${s.ranks[id]}!`); } }
     else if (act === 'goChar') { selChar = b.dataset.id as TowerId; tab = 'mochi'; $('tabBody').scrollTop = 0; render(); }

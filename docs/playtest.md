@@ -626,3 +626,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 ## 2026-12-12 — Intro gift box and pop-up colours (owner playtest on iPhone)
 - Tapping the Daily Surprise in the intro opened the reward pop-up, but the intro moved on at once and covered it: no "Nice!" button, only Skip. The intro now steps aside while a reward pop-up is open and carries on once it is closed. Checked the whole intro on the iPhone simulator, including the last login-gift step.
 - The owner said the dark purple pop-ups did not match the game. All pop-ups (rewards, stage sheet, end of stage, perk choice, How it works) now use the same cream paper, gold trim and brown text as the pages. Element names on cream are darkened so Neutral stays readable; perk cards keep their element colour.
+
+## 2026-12-12 — Maze choice and team editing (owner playtest)
+- 200-Wave Challenge: the chosen maze was not visible on the cream sheet (gold border on cream). It now has a pink and blue light running round its edge. The chosen difficulty and team set are filled in, and the "lane doubles back" tip uses dark text.
+- The owner found adding and removing mochi hard: it meant opening a mochi and scrolling to a button at the bottom. Now each line-up slot has a × to take it out, an empty slot jumps to the list, every mochi in the list has + (add) or − (take out), and the add/remove button sits at the top of a mochi's card. When the team is full the + buttons turn grey.

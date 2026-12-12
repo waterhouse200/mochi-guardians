@@ -850,3 +850,13 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 .modal .box .seg button.t-abyss.on{background:linear-gradient(#ff8f9c,#c9304f);box-shadow:0 3px 0 #86203a}
 .modal .box .mazeTip{background:#fff3d9;border:2px solid #e7c88e;color:#5a3d10}
 .modal .box .mazeTip b{color:#b86f0c}
+/* One-tap team editing: × on a line-up slot takes it out, + / − on every mochi in the list adds or removes it. */
+.slotW,.tileW{position:relative;display:flex;min-width:0}.slotW>.lslot,.tileW>.tile{flex:1;min-width:0}
+.lslot.empty{cursor:pointer;font-family:inherit}
+.slotX,.tileTeam{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;font-weight:900;line-height:1;border:2px solid #fff!important;color:#fff!important}
+.slotX{top:-7px;right:-5px;width:22px;height:22px;font-size:16px;background:#e5486e!important;box-shadow:0 2px 0 #9c2443!important}
+.tileTeam{top:-6px;right:-4px;width:28px;height:28px;font-size:20px}
+.tileTeam.add{background:linear-gradient(#8fe07a,#3fae4a)!important;box-shadow:0 2px 0 #2a7a33!important}
+.tileTeam.out{background:#e5486e!important;box-shadow:0 2px 0 #9c2443!important}
+.tileTeam.full{background:#c9b27a!important;box-shadow:none!important;opacity:.75}
+#tabBody:not([data-tab="home"]) .tile.inTeam{border-color:#3fae4a;box-shadow:0 4px 0 #3a9a44}
