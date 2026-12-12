@@ -435,7 +435,7 @@ export function startApp(): Game {
     if (recorded) return;
     recorded = true;
     const waves = g.cleared;
-    const sum = recordRun(meta, { mode: g.mode, map: g.mapKey, wave: waves, won: g.won, stars: g.stars, kills: g.kills, used: [...g.used], coop: g.coop && !(g.help && me() === 0), stage: g.stage, tier: g.tier, helper: g.help && me() === 1 }, Date.now(), metaRng);
+    const sum = recordRun(meta, { mode: g.mode, map: g.mapKey, wave: waves, won: g.won, stars: g.stars, kills: g.kills, used: [...g.used], coop: g.coop && !(g.help && me() === 0), stage: g.stage, tier: g.tier, helper: g.help && me() === 1, anyStage: ADS.testerStages }, Date.now(), metaRng);
     save();
     const ribbon = $('endRibbon');
     ribbon.textContent = sum.newBest ? 'New best!' : sum.firstClear ? 'First clear!' : '';

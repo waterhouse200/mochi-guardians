@@ -892,3 +892,9 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 /* "Start" and its energy pill sit on one centred line. */
 button:has(>.eCost){display:flex;align-items:center;justify-content:center;line-height:1}
 .eCost{line-height:1;vertical-align:middle}
+/* Results: the ×2 video and "Continue" sit side by side as two tall buttons, not wide slim bars. */
+#end .endRow{gap:10px}
+#end .endRow button{min-height:78px;padding:12px 8px;justify-content:center;border-radius:18px}
+#end .endRow button b{font-size:17px}
+#end .endRow button small{font-size:12px}
+#end .endRow .ic{width:24px;height:24px}

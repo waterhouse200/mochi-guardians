@@ -39,6 +39,8 @@ export interface RunResult {
   tier?: Tier;
   /** Online: this player helped on someone else's stage. Loot, but no stage progress. */
   helper?: boolean;
+  /** Owner test builds: every Easy stage is open, so pay its rewards even if it is ahead of the player's progress. */
+  anyStage?: boolean;
 }
 
 export interface MetaState {
@@ -599,7 +601,7 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
       if (to) reward.frags[to] = B.replayFrags;
     } else if (run.won && run.stage && !run.coop) {
       const tier = run.tier ?? 'easy';
-      if (tierOpen(s, run.stage, tier)) {
+      if ((run.anyStage && tier === 'easy') || tierOpen(s, run.stage, tier)) {
         const prev = stageStars(s, run.stage, tier), B = META.stageBox, mul = B.tierMul[tier];
         firstClear = prev === undefined;
         const full = (META.solo.base + META.solo.perStar * run.stars) * mul;
@@ -608,7 +610,8 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
         if (to) reward.frags[to] = Math.round(firstClear ? (run.stage % 10 === 0 ? B.bossFrags : B.frags) * mul : B.replayFrags);
         box = firstClear;
         if (prev === undefined || run.stars > prev) {
-          if (tier === 'easy') s.stages[run.stage - 1] = run.stars;
+          // A stage played ahead of progress (test builds) pays, but leaves no gap in the cleared list.
+          if (tier === 'easy') { if (run.stage <= s.stages.length + 1) s.stages[run.stage - 1] = run.stars; }
           else (tier === 'hard' ? s.stagesHard : s.stagesHell)[run.stage] = run.stars;
           newBest = !firstClear;
         }
