@@ -102,6 +102,8 @@ export function startApp(): Game {
   let reviveNo = false, reviveVideos = 0;
   /** Why an online run stopped early (partner left, phones out of step); empty otherwise. */
   let endNote = '';
+  /** Online co-op: sends the waves cleared to the rankings once the game ends. */
+  let netReport: ((wave: number) => void) | null = null;
   let forgeTip = false; // the "spend Sugar at the Forge" note is shown once a run
 
   // Online co-op: when set, every action goes through the session so both phones apply it on the same tick.
@@ -237,6 +239,7 @@ export function startApp(): Game {
     const stage = info.cfg.stage ?? 0;
     startRun(info.cfg.mode, info.cfg.map, true, stage || 1, info.cfg.tier ?? 'easy', { meta: info.me === 0 ? mine : theirs, meta2: info.me === 0 ? theirs : mine, noWait: info.cfg.noWait, help: !!stage });
     net = new Session(g, info.link, info.me);
+    if (!stage) netReport = info.report;
     $('game').classList.add('online');
     net.onPeerLeft = () => {
       // Partner gone before wave 1 was cleared: give back the energy this game took.
@@ -277,13 +280,13 @@ export function startApp(): Game {
     g.reset(map);
     g.speed = 1; $('speedBtn').textContent = '1×'; fastRun = false;
     g.noWait = online ? online.noWait : noWait; paintWait();
-    recorded = false; playing = true; quitArm = 0; forgeTip = false; reviveNo = false; reviveVideos = 0; endNote = ''; $('revive').classList.remove('show');
+    recorded = false; playing = true; quitArm = 0; forgeTip = false; reviveNo = false; reviveVideos = 0; endNote = ''; netReport = null; $('revive').classList.remove('show');
     hud.gold = hud.gold2 = hud.jars = hud.wave = -1;
     menu.hide();
     if (!free && mode === 'solo' && !coop && (STAGES.rockTip as readonly number[]).includes(stage)) toast(`Rocks and trees cannot be built on. Tap one to clear it for ${STAGES.clearCost} Sugar.`, 8);
     $('game').hidden = false;
     $('end').classList.remove('show'); $('perk').classList.remove('show'); $('pvDetail').classList.remove('on');
-    $('waveMax').textContent = String(g.maxWaves);
+    $('waveMax').textContent = String(g.maxWaves); $('waveOf').hidden = g.endless;
     resize(); renderAll();
     toast(coop ? 'Pink side: Player 1 · Blue side: Player 2' : mode === 'challenge' ? `How deep can you go?${tier === 'easy' ? '' : ' · ' + TIER_NAME[tier]}` : `Stage ${stage} · ${g.theme.name}${tier === 'easy' ? '' : ' · ' + TIER_NAME[tier]}`);
   }
@@ -509,6 +512,8 @@ export function startApp(): Game {
     const waves = g.cleared;
     const sum = recordRun(meta, { mode: g.mode, map: g.mapKey, wave: waves, won: g.won, stars: g.stars, kills: g.kills, used: [...g.used], coop: g.coop && !(g.help && me() === 0), stage: g.stage, tier: g.tier, helper: g.help && me() === 1, anyStage: ADS.testerStages }, Date.now(), metaRng);
     save();
+    if (netReport && waves > 0) netReport(waves);
+    netReport = null;
     const ribbon = $('endRibbon');
     ribbon.textContent = sum.newBest ? 'New best!' : sum.firstClear ? 'First clear!' : '';
     ribbon.classList.toggle('on', !!ribbon.textContent);
@@ -519,11 +524,11 @@ export function startApp(): Game {
       $('endBody').innerHTML = `<div class="stat3"><div><b>${g.kills}</b><small>defeated</small></div><div><b>${g.perksTaken.length}</b><small>perks</small></div><div><b>${g.forgeLvl}</b><small>forge</small></div></div>`
         + `<p class="muted">${sum.place ? `#${sum.place} on your ${MAPS[g.mapKey].name} ranking. ` : ''}${tier ? `${tier.wave - meta.bestWave} more wave${tier.wave - meta.bestWave === 1 ? '' : 's'} to ${tier.name}.` : 'Legend tier reached.'}</p>`;
     } else {
-      $('endTitle').textContent = g.won ? 'Village safe!' : endNote ? 'Game ended' : 'Stage failed';
+      $('endTitle').textContent = g.won ? 'Village safe!' : endNote ? 'Game ended' : g.endless ? 'Game over' : 'Stage failed';
       $('endStars').innerHTML = g.won ? '★'.repeat(g.stars) + `<span>${'★'.repeat(3 - g.stars)}</span>` : '';
       $('endBody').innerHTML = g.won ? `<p class="muted">${g.map.def.name} · ${g.jars} of ${RULES.jars} jars left</p>`
-        : `<div class="lossChips"><span>${IC.jar}<b>${g.wave}/${g.maxWaves}</b><small>wave</small></span><span>${IC.bolt}<b>${g.kills}</b><small>defeated</small></span></div>`
-          + (endNote ? `<p class="muted">${endNote}</p>` : `<div class="lossTip"><span>💡</span>Match element and Air / Land</div>`);
+        : `<div class="lossChips"><span>${IC.jar}<b>${g.endless ? waves : `${g.wave}/${g.maxWaves}`}</b><small>${g.endless ? (waves === 1 ? 'wave cleared' : 'waves cleared') : 'wave'}</small></span></div>`
+          + (endNote ? `<p class="muted">${endNote}</p>` : '');
     }
     $('end').classList.toggle('lost', !g.won);
     $('endLoot').innerHTML = (sum.box ? `<div class="boxOpen">${IC.chest}<b>Treasure box</b><small>First clear${g.tier === 'easy' ? '' : ' on ' + TIER_NAME[g.tier]}: ${g.stage % 10 === 0 ? 'boss box' : 'stage box'}</small></div>` : '') + rewardHtml(sum.reward).replace(/<span class="muted">No rewards this time\.<\/span>/, '');

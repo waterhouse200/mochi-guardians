@@ -94,6 +94,21 @@ describe('co-op rules', () => {
     expect(g.gold - a).toBe(perLane[0] * 5 + Math.ceil(bonus / 2));
     expect(g.gold2 - b).toBe(perLane[1] * 5 + Math.floor(bonus / 2));
   });
+  it('co-op is endless: wave 11 comes after wave 10, and the game ends only when the jars run out', () => {
+    const g = coop();
+    expect(g.endless).toBe(true);
+    g.gold = g.gold2 = 99999;
+    for (const [x, y] of [[3, 2], [3, 3], [5, 2], [5, 3], [1, 2], [3, 5]]) {
+      g.upgrade(g.build(x, y, 'pip')!);
+      g.upgrade(g.build(x, 12 - y, 'pip')!);
+    }
+    for (let w = 0; w < 11 && !g.over; w++) { g.startWave(); let k = 0; while (g.phase === 'wave' && k++ < 40000) g.update(DT); }
+    expect(g.won).toBe(false);
+    expect(g.wave).toBe(11);
+    let k = 0;
+    while (!g.over && k++ < 400000) { if (g.phase === 'build') g.startWave(); g.update(DT); }
+    expect([g.over, g.won, g.jars]).toEqual([true, false, 0]);
+  });
   it('a Sugar Mill pays its owner', () => {
     const g = coop();
     g.gold = g.gold2 = 1000;

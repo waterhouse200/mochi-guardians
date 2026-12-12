@@ -7,3 +7,4 @@ dist-site
 firebase-debug.log
 firestore-debug.log
 .firebase/
+server/ranking.json

@@ -10,7 +10,11 @@ export interface PlayerInfo { name: string; stars: number; profile: MetaBonus | 
 export interface RoomCfg { mode: Mode; map: MapId; tier: Tier; noWait: boolean; stage?: number }
 export interface RoomInfo { id: number; name: string; stars: number; minStars: number; cfg: RoomCfg }
 /** `self` is exactly what this phone told the server; the other phone plays with that same copy. */
-export interface StartInfo { me: 0 | 1; seed: number; cfg: RoomCfg; peer: PlayerInfo; self: PlayerInfo; link: Link }
+export interface StartInfo { me: 0 | 1; seed: number; cfg: RoomCfg; peer: PlayerInfo; self: PlayerInfo; link: Link; report: (wave: number) => void }
+/** One row of a ranking. Players with the same score share a place: 1, 1, 3. */
+export interface RankRow { pos: number; name: string; score: number }
+/** The 6 co-op rankings (key `map|tier`) and the overall one, from the room server. */
+export interface Boards { maps: Record<string, RankRow[]>; overall: RankRow[]; weight: Record<Tier, number> }
 
 export class Lobby {
   private ws: WebSocket;
@@ -18,6 +22,8 @@ export class Lobby {
   private open = false;
   private queue: unknown[] = [];
   rooms: RoomInfo[] = [];
+  /** Rankings, once asked for with askBoards(). */
+  boards: Boards | null = null;
   /** Room id this player is waiting in, or null. */
   waiting: number | null = null;
   /** Code of this player's private room while waiting in it, or null. */
@@ -40,6 +46,7 @@ export class Lobby {
       let m: { t: string; [k: string]: unknown };
       try { m = JSON.parse(String(ev.data)); } catch { return; }
       if (m.t === 'rooms') { this.rooms = m.rooms as RoomInfo[]; this.onUpdate(); }
+      else if (m.t === 'board') { this.boards = m.boards as Boards; this.onUpdate(); }
       else if (m.t === 'waiting') { this.waiting = m.id as number; this.code = (m.code as string | null) ?? null; this.onUpdate(); }
       else if (m.t === 'error') { this.onError(String(m.msg)); this.onUpdate(); }
       else if (m.t === 'relay') this.link?.onMessage(m.d);
@@ -52,7 +59,7 @@ export class Lobby {
           close: () => this.close(),
         };
         this.link = link;
-        this.onStart({ me: m.me as 0 | 1, seed: m.seed as number, cfg: m.cfg as RoomCfg, peer: m.peer as PlayerInfo, self: this.me, link });
+        this.onStart({ me: m.me as 0 | 1, seed: m.seed as number, cfg: m.cfg as RoomCfg, peer: m.peer as PlayerInfo, self: this.me, link, report: (wave) => this.raw({ t: 'result', wave }) });
       }
     };
     const down = () => {
@@ -69,6 +76,7 @@ export class Lobby {
     if (this.open) this.ws.send(JSON.stringify(m)); else if (this.state === 'connecting') this.queue.push(m);
   }
   refresh(): void { this.raw({ t: 'list' }); }
+  askBoards(): void { this.raw({ t: 'board' }); }
   create(cfg: RoomCfg, minStars: number): void { this.raw({ t: 'create', cfg, minStars }); }
   join(id: number): void { this.raw({ t: 'join', id }); }
   /** Open a private room: it gets a code to share and is not listed or quick-matched. */

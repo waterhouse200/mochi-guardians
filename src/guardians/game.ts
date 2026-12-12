@@ -206,8 +206,13 @@ export class Game {
     this.onChange();
   }
 
+  /** Online co-op (not stage help) has no last wave: it runs until the jars are gone. */
+  get endless(): boolean {
+    return this.coop && !this.help && this.mode === 'solo';
+  }
+
   get maxWaves(): number {
-    return this.mode === 'challenge' ? CHALLENGE.waves : RULES.wavesPerLevel;
+    return this.endless ? Infinity : this.mode === 'challenge' ? CHALLENGE.waves : RULES.wavesPerLevel;
   }
 
   /** Waves fully cleared so far. */
@@ -216,7 +221,8 @@ export class Game {
   }
 
   waveDef(n: number): WaveDef {
-    return this.mode === 'challenge' ? challengeWave(n) : this.coop && !this.help ? soloWave(n) : stageWave(this.stage, n);
+    // Endless co-op: the ten level waves first, then the Challenge wave list (bosses every 10, air raids, bounties).
+    return this.mode === 'challenge' ? challengeWave(n) : this.endless ? (n <= RULES.wavesPerLevel ? soloWave(n) : challengeWave(n)) : stageWave(this.stage, n);
   }
 
   /** Tower stats with every bonus applied: aura, meta rank, character stars, perks, forge. */

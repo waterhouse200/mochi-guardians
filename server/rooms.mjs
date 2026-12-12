@@ -2,6 +2,15 @@
 // their messages to each other: the game itself runs on the two phones. No accounts yet: a player's name, stars
 // and upgrades are whatever their phone reports.
 import { WebSocketServer } from 'ws';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { allBoards, record } from './ranking.mjs';
+
+/** Co-op maps that have rankings (src/data/maps.ts COOP_MAPS). */
+const COOP_MAPS = ['lanes', 'twin'];
+const RANK_FILE = new URL('./ranking.json', import.meta.url);
+let board = {};
+try { board = JSON.parse(readFileSync(RANK_FILE, 'utf8')); } catch { /* first start */ }
+const saveBoard = () => { try { writeFileSync(RANK_FILE, JSON.stringify(board)); } catch (e) { console.error('ranking not saved', e); } };
 
 const PORT = +(process.env.PORT ?? 8787);
 const wss = new WebSocketServer({ port: PORT });
@@ -20,6 +29,10 @@ function pair(room, guest) {
   const host = room.host;
   rooms.delete(room.id); host.room = null;
   host.peer = guest; guest.peer = host;
+  // An endless co-op game (not stage help) goes on the rankings when it ends; both names get the score.
+  const ranked = !room.cfg?.stage && COOP_MAPS.includes(room.cfg?.map);
+  host.game = ranked ? { map: room.cfg.map, tier: room.cfg.tier ?? 'easy', partner: guest.me.name } : null;
+  guest.game = ranked ? { map: room.cfg.map, tier: room.cfg.tier ?? 'easy', partner: host.me.name } : null;
   const seed = (Math.random() * 2 ** 31) | 0;
   send(host, { t: 'start', me: 0, seed, cfg: room.cfg, peer: guest.me });
   send(guest, { t: 'start', me: 1, seed, cfg: room.cfg, peer: host.me });
@@ -51,6 +64,16 @@ wss.on('connection', (ws) => {
     } else if (!ws.me) return;
     else if (m.t === 'relay') { if (ws.peer) send(ws.peer, { t: 'relay', d: m.d }); }
     else if (m.t === 'list') send(ws, { t: 'rooms', rooms: listing() });
+    else if (m.t === 'board') send(ws, { t: 'board', boards: allBoards(board, COOP_MAPS) });
+    else if (m.t === 'result') {
+      // Either phone may report; the second report of the same game is a no-op.
+      const gm = ws.game, wave = Math.floor(+m.wave);
+      if (!gm || !(wave > 0) || wave > 100000) return;
+      ws.game = null;
+      if (ws.peer?.game) ws.peer.game = null;
+      const a = record(board, ws.me.name, gm.map, gm.tier, wave), b = record(board, gm.partner, gm.map, gm.tier, wave);
+      if (a || b) saveBoard();
+    }
     else if (m.t === 'create') {
       if (ws.peer) return;
       closeRoom(ws);

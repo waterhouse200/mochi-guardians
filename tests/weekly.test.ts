@@ -11,7 +11,7 @@ describe('weekly quests and co-op rewards', () => {
     expect(weekKey(MON + 3 * 86400000)).toBe(weekKey(MON));
     expect(weekKey(MON + 7 * 86400000)).not.toBe(weekKey(MON));
   });
-  it('a co-op win and a stage clear each tick their weekly quest once claimed; a new week resets', () => {
+  it('a co-op game and a stage clear each tick their weekly quest once claimed; a new week resets', () => {
     const s = newMeta(), rng = makeRng(1);
     touchDay(s, MON);
     recordRun(s, { ...base, coop: true }, MON, rng);
@@ -23,7 +23,7 @@ describe('weekly quests and co-op rewards', () => {
     touchDay(s, MON + 7 * 86400000);
     expect([s.weekly.coop, s.weekly.solo, s.weekly.claimed.length]).toEqual([0, 0, 0]);
   });
-  it('co-op pays more than solo, every win, and more on Hell', () => {
+  it('co-op pays on waves cleared, more than a solo clear of the same length, every game, and more on Hell', () => {
     const rng = makeRng(2);
     const solo = recordRun(newMeta(), { ...base, map: 'meadow' as never }, MON, rng).reward.candy;
     const s = newMeta();

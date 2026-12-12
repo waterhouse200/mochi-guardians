@@ -625,7 +625,7 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
 
   s.quests.waves += run.wave;
   s.quests.kills += run.kills;
-  if (run.won && run.coop && !run.helper) s.weekly.coop++;
+  if (run.coop && !run.helper && run.wave > 0) s.weekly.coop++;
   else if (run.won && run.stage && !run.coop) s.weekly.solo++;
 
   if (run.mode === 'solo') {
@@ -657,13 +657,11 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
           newBest = !firstClear;
         }
       }
-    } else if (run.won && run.coop) {
-      // Co-op pays more than solo, on every win, and more again on Hard and Hell.
-      const mul = META.stageBox.tierMul[run.tier ?? 'easy'];
-      reward.candy += Math.round((META.solo.base + META.solo.perStar * run.stars) * mul * META.coop.candyMul);
-      addFrags(reward, Math.round(META.coop.frags * mul), run.used, rng);
-      const prev = s.solo[run.map];
-      if (prev === undefined || run.stars > prev) { s.solo[run.map] = run.stars; newBest = prev !== undefined; firstClear = prev === undefined; }
+    } else if (run.coop && !run.helper) {
+      // Endless co-op: paid on waves cleared, every game, more on Hard and Hell.
+      const C = META.coop, mul = META.stageBox.tierMul[run.tier ?? 'easy'];
+      reward.candy += Math.round(run.wave * C.candyPerWave * C.candyMul * mul);
+      addFrags(reward, Math.round(Math.floor(run.wave / C.fragsEvery) * mul), run.used, rng);
     } else if (run.won) {
       const prev = s.solo[run.map];
       firstClear = prev === undefined;

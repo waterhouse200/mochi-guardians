@@ -74,6 +74,8 @@ export function createMenu(d: MenuDeps) {
   // Online co-op: the lobby connection lives only while the Online tab of the co-op sheet is open.
   let delArm = false;
   let sheetOnline = false, lobby: Lobby | null = null, starMin = 0, codeDraft = '';
+  /** Co-op rankings view: 'all' is the overall ranking, otherwise a map at rankTier. */
+  let rankOpen = false, rankMap: MapId | 'all' = 'all', rankTier: Tier = 'easy';
   /** Stage sheet: ask for a helper online instead of playing alone. */
   let sheetHelp = false;
   const netSheet = () => (sheetCoop && sheetOnline) || (isStage() && sheetHelp);
@@ -526,7 +528,9 @@ export function createMenu(d: MenuDeps) {
       <div class="row between lineHead"><small class="muted">Helpers must have at least</small></div>
       <div class="seg starSeg">${NET.starFilters.map((n) => `<button class="${n === starMin ? 'on' : ''}" data-starmin="${n}">${n ? n + '★' : 'Anyone'}</button>`).join('')}</div>
       <button class="primary xl" data-act="createRoom">Ask for a helper <span class="eCost">${IC.bolt}${META.energy.helpCost}</span></button>`;
+    if (rankOpen) return me + rankingsBox(L);
     return me + `
+      <button class="chunky wide rankOpen" data-act="rankOpen">🏆 Rankings</button>
       <div class="coopWays">
         <button class="primary xl" data-act="quick">${IC.bolt}<span class="grow"><b>Quick match</b><small>Play with anyone online</small></span></button>
         <button class="chunky xl" data-act="privateRoom"><span class="grow"><b>Private room</b><small>Get a code, invite a friend</small></span></button>
@@ -538,6 +542,22 @@ export function createMenu(d: MenuDeps) {
       <p class="foot">Ranks come from stage stars: ${NET.ranks.map((k) => `${k.name} ${k.stars}★`).join(' · ')}.</p>`;
   }
 
+  function rankingsBox(L: Lobby): string {
+    const B = L.boards;
+    const rows = !B ? null : rankMap === 'all' ? B.overall : B.maps[`${rankMap}|${rankTier}`] ?? [];
+    const list = rows === null ? '<p class="muted center">Loading…</p>'
+      : !rows.length ? '<p class="muted center">No scores yet. Be the first!</p>'
+      : `<div class="rkList">${rows.map((r) => `<div class="rkRow ${r.name === s.name ? 'me' : ''}"><b class="rkPos p${r.pos}">${r.pos}</b><span class="grow">${esc(r.name)}</span><b class="rkScore">${r.score}</b><small>${rankMap === 'all' ? 'pts' : 'waves'}</small></div>`).join('')}</div>`;
+    const w = B?.weight;
+    return `<div class="rankBox">
+      <div class="row between"><b>🏆 Rankings</b><button class="linkBtn" data-act="rankClose">Back</button></div>
+      <div class="seg rkMaps"><button class="${rankMap === 'all' ? 'on' : ''}" data-rkmap="all">Overall</button>${COOP_MAPS.map((k) => `<button class="${rankMap === k ? 'on' : ''}" data-rkmap="${k}">${MAPS[k].name}</button>`).join('')}</div>
+      ${rankMap === 'all' ? '' : `<div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === rankTier ? 'on' : ''}" data-rktier="${t}">${TIER_NAME[t]}</button>`).join('')}</div>`}
+      ${list}
+      <small class="muted">${rankMap === 'all' ? `Points = best waves on each map${w ? ` × ${TIERS.map((t) => `${TIER_NAME[t]} ${w[t]}`).join(' · ')}` : ''}` : 'Waves cleared. Play a harder level and your name moves up to it.'}</small>
+    </div>`;
+  }
+
   function renderSheet() {
     const keep = $('sheetBox').scrollTop;
     const lanes = MAPS[sheetMap].lanes.length;
@@ -545,7 +565,7 @@ export function createMenu(d: MenuDeps) {
     const waves = Array.from({ length: count }, (_, i) => wavePreview(sheetMode === 'challenge' ? challengeWave(i + 1) : isStage() ? stageWave(sheetStage, i + 1) : soloWave(i + 1), i + 1, lanes));
     $('sheetBox').innerHTML = `
       <div class="row sheetHead"><button class="backBtn" data-close aria-label="Back">${IC.back}</button><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetCoop ? 'Twin lanes' : sheetMode === 'challenge' ? '200-Wave Challenge' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3>${isStage() && stageStars(s, sheetStage, sheetTier) !== undefined ? `<span class="bestStars">${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</span>` : ''}</div>
-      ${sheetCoop ? `<div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div><p class="coopNote">10 waves · a full wave on each side${sheetTier === 'easy' ? '' : ` · +${pct(RULES.tierHp[sheetTier] - 1)} HP`} · rewards ×${META.coop.candyMul * META.stageBox.tierMul[sheetTier]}</p>` : ''}
+      ${sheetCoop ? `<div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div><p class="coopNote">Endless: play until the jars run out · a full wave on each side${sheetTier === 'easy' ? '' : ` · +${pct(RULES.tierHp[sheetTier] - 1)} HP`} · rewards ×${META.coop.candyMul * META.stageBox.tierMul[sheetTier]}</p>` : ''}
       ${isStage() ? `<div class="stageTop"><canvas class="mini" data-mini="${sheetMap}" style="width:44px;height:64px"></canvas><div class="grow">${tierSeg('data-stier', sheetTier)}${waveSummary(waves)}</div></div>` : `<small class="muted">Pick a map</small>
       <div class="maps">${(sheetCoop ? COOP_MAPS : CHALLENGE_MAPS).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : sheetMode === 'challenge' ? `${doubleCover(loadMap(MAPS[k]), 2).length} two-pass spots` : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
       ${sheetMode === 'challenge' && !sheetCoop ? `<p class="mazeTip"><b>↩ Lane doubles back:</b> build between bends to hit twice.</p>
@@ -558,7 +578,7 @@ export function createMenu(d: MenuDeps) {
       ${sheetCoop && !sheetOnline ? `<p class="earnLine">${IC.candy} Co-op runs earn Star Candy and fragments just like playing alone${sheetMode === 'challenge' ? ', and go on the ranking' : ''}.</p>` : ''}
       ${sheetCoop && sheetOnline ? '' : `<div class="heroChip"><b>Hero</b><span>${HEROES.momo.name}</span><em>☄ ${HEROES.momo.ability.size}×${HEROES.momo.ability.size}</em><em>⏱ ${HEROES.momo.ability.cd}s</em></div>`}
       ${sheetMode === 'challenge' || isStage() ? '' : waveSummary(waves)}
-      ${sheetMode === 'challenge' ? '' : `<details class="allWaves"><summary>All 10 waves</summary><div class="waveList">${waveRows(waves)}</div></details>`}
+      ${sheetMode === 'challenge' ? '' : `<details class="allWaves"><summary>${sheetCoop ? 'First 10 waves' : 'All 10 waves'}</summary><div class="waveList">${waveRows(waves)}</div></details>`}
       ${isStage() ? `<div class="seg where"><button class="${sheetHelp ? '' : 'on'}" data-help="0">Play alone</button><button class="${sheetHelp ? 'on' : ''}" data-help="1">With a helper</button></div>` : ''}
       ${netSheet() ? onlineBlock() : `<div class="startRow"><button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>${isStage() && skipCost(s, sheetStage, sheetTier) !== null ? `<button class="chunky skipBtn" data-act="skip" data-stage="${sheetStage}" data-tier="${sheetTier}" aria-label="Skip with tokens"><b>Skip</b><small>★ ${IC.gem}${skipCost(s, sheetStage, sheetTier)}</small></button>` : ''}</div>`}
       ${tickEnergy(s, d.now()) < META.energy.cost ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}
@@ -689,6 +709,12 @@ export function createMenu(d: MenuDeps) {
       else if (oa.dataset.join) lobby.join(+oa.dataset.join); else if (oa.dataset.act === 'quick') lobby.quick(roomCfg(), starMin); else lobby.create(roomCfg(), starMin);
       return;
     }
+    if (t.closest('[data-act="rankOpen"]')) { rankOpen = true; rankMap = 'all'; rankTier = sheetTier; lobby?.askBoards(); renderSheet(); return; }
+    if (t.closest('[data-act="rankClose"]')) { rankOpen = false; renderSheet(); return; }
+    const rkm = t.closest<HTMLElement>('[data-rkmap]');
+    if (rkm) { rankMap = rkm.dataset.rkmap as MapId | 'all'; renderSheet(); return; }
+    const rkt = t.closest<HTMLElement>('[data-rktier]');
+    if (rkt) { rankTier = rkt.dataset.rktier as Tier; renderSheet(); return; }
     if (t.closest('[data-act="cancelRoom"]')) { lobby?.cancel(); return; }
     if (t.closest('[data-act="refreshRooms"]')) { lobby?.refresh(); return; }
     if (t.closest('[data-act="retry"]')) { openLobby(); renderSheet(); return; }
