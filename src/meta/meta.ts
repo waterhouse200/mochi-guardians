@@ -98,6 +98,11 @@ export interface MetaState {
   ads: { day: string; energy: number; double: number; plays: number };
   /** Mochi Pro (paid): no ads, 3× speed always. Set only after the store confirms the purchase. */
   pro: boolean;
+  /**
+   * Owner test builds only: Easy stars for stages played ahead of progress (all 100 are open there), by stage number.
+   * Kept apart from `stages` so the cleared list never has gaps; moved into it as progress catches up.
+   */
+  aheadStars?: Record<number, number>;
   /** The running Pro plan: when it ends, when the next monthly gems come, and how many. Null when not on Pro. */
   proPlan: { until: number; nextGems: number; monthly: number } | null;
   /** The first-ever Pro subscription gives one special look free; this remembers it was given. */
@@ -430,7 +435,7 @@ export function openChest(s: MetaState, now: number, rng: Rng): Reward | null {
 
 /** Best stars for a stage on a difficulty, or undefined if not cleared there. */
 export function stageStars(s: MetaState, stage: number, tier: Tier): number | undefined {
-  return tier === 'easy' ? s.stages[stage - 1] : (tier === 'hard' ? s.stagesHard : s.stagesHell)[stage];
+  return tier === 'easy' ? s.stages[stage - 1] ?? s.aheadStars?.[stage] : (tier === 'hard' ? s.stagesHard : s.stagesHell)[stage];
 }
 
 /** Easy: the next stage in order. Hard opens once the stage is cleared on Easy; Hell once it is cleared on Hard. */
@@ -610,8 +615,13 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
         if (to) reward.frags[to] = Math.round(firstClear ? (run.stage % 10 === 0 ? B.bossFrags : B.frags) * mul : B.replayFrags);
         box = firstClear;
         if (prev === undefined || run.stars > prev) {
-          // A stage played ahead of progress (test builds) pays, but leaves no gap in the cleared list.
-          if (tier === 'easy') { if (run.stage <= s.stages.length + 1) s.stages[run.stage - 1] = run.stars; }
+          if (tier === 'easy') {
+            // A stage played ahead of progress (test builds) keeps its stars on the side, so the cleared list has no gaps.
+            if (run.stage <= s.stages.length + 1) s.stages[run.stage - 1] = run.stars;
+            else (s.aheadStars ??= {})[run.stage] = run.stars;
+            // Progress caught up with stages already cleared ahead: move them into the list.
+            while (s.aheadStars?.[s.stages.length + 1] !== undefined) { const n = s.stages.length + 1; s.stages.push(s.aheadStars[n]); delete s.aheadStars[n]; }
+          }
           else (tier === 'hard' ? s.stagesHard : s.stagesHell)[run.stage] = run.stars;
           newBest = !firstClear;
         }
@@ -694,7 +704,7 @@ export function buyEnergy(s: MetaState, now: number): boolean {
 /** Every stage star earned, Easy + Hard + Hell (900 in all). Other players see this as a measure of experience. */
 export function totalStars(s: MetaState): number {
   const sum = (a: number[]) => a.reduce((x, y) => x + (y || 0), 0);
-  return sum(s.stages) + sum(Object.values(s.stagesHard)) + sum(Object.values(s.stagesHell));
+  return sum(s.stages) + sum(Object.values(s.aheadStars ?? {})) + sum(Object.values(s.stagesHard)) + sum(Object.values(s.stagesHell));
 }
 
 const NAME_A = ['Squishy', 'Sleepy', 'Brave', 'Sweet', 'Bouncy', 'Toasty', 'Sunny', 'Lucky', 'Fluffy', 'Mighty'];

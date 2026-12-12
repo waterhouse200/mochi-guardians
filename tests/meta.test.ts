@@ -255,3 +255,28 @@ describe('asking for a helper', () => {
     expect(META.energy.helpCost).toBe(10);
   });
 });
+
+describe('test builds: stages played ahead of progress', () => {
+  const T = Date.UTC(2026, 11, 12, 10);
+  const win = (s: ReturnType<typeof newMeta>, stage: number, stars: number) =>
+    recordRun(s, { mode: 'solo', map: 'meadow', wave: 10, won: true, stars, kills: 50, used: ['pip'], stage, tier: 'easy', anyStage: true }, T, makeRng(1));
+
+  it('pays and keeps stars, without leaving gaps in the cleared list', () => {
+    const s = newMeta();
+    const sum = win(s, 96, 3);
+    expect(sum.reward.candy).toBeGreaterThan(0);
+    expect(s.stages.length).toBe(0);
+    expect(s.aheadStars?.[96]).toBe(3);
+    expect(win(s, 96, 2).firstClear).toBe(false); // a replay, not a second first clear
+    expect(s.aheadStars?.[96]).toBe(3); // best stars kept
+  });
+
+  it('moves ahead stars into the list once progress reaches them', () => {
+    const s = newMeta();
+    win(s, 2, 2); win(s, 3, 3);
+    expect(s.stages.length).toBe(0);
+    win(s, 1, 1);
+    expect(s.stages).toEqual([1, 2, 3]);
+    expect(s.aheadStars?.[2]).toBeUndefined();
+  });
+});

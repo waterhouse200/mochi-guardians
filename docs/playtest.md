@@ -664,3 +664,4 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Added damage-per-Sugar and Sugar-per-kill tables to `docs/stage-audit.md` (`scripts/sugar-report.ts`). No numbers changed.
 - Owner test builds open every Easy stage (1–100) for solo play. Energy price on Start: bolt 2× and number 1.5× the original size.
 - Stages opened by the test unlock paid no rewards (so no ×2 video button). They now pay like normal stages without leaving gaps in progress. Results: ×2 video and Continue are two tall buttons side by side.
+- Stars on stages played ahead of progress (test builds) were not saved. They are now kept apart (`aheadStars`) and moved into the cleared list when progress reaches them. Release builds cannot play ahead, so this is not a loophole there.
