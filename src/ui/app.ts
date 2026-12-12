@@ -171,7 +171,7 @@ export function startApp(): Game {
   }
   window.addEventListener('resize', resize);
 
-  function toast(msg: string, secs = 2) {
+  function toast(msg: string, secs = 1.4) {
     $('toast').textContent = msg; $('toast').classList.add('on'); toastT = secs;
   }
 
@@ -270,7 +270,7 @@ export function startApp(): Game {
     B.innerHTML = `<small>${pv.label === 'boss' ? 'Boss wave' : pv.label === 'air raid' ? 'Air raid' : 'Wave'}</small><b>${g.wave}</b><div>${parts.join('<i>+</i>')}</div>`;
     B.classList.toggle('boss', pv.label === 'boss');
     B.classList.remove('on'); void B.offsetWidth; B.classList.add('on');
-    bannerT = 2.2;
+    bannerT = 1.54; // 30% shorter than 2.2 s so the board is free sooner
   }
 
   // ---------- bottom panel ----------
@@ -554,7 +554,8 @@ export function startApp(): Game {
   $('helpTg').innerHTML = ([['both', `${IC.air}+${IC.land}`], ['air', `${IC.air} Air`], ['ground', `${IC.land} Land`]] as const)
     .map(([tg, label]) => `<div><b>${label}</b><span>${(Object.keys(TOWERS) as TowerId[]).filter((k) => TOWERS[k].tg === tg).map((k) => portraitHtml(k, 30)).join('')}</span></div>`).join('');
   $('helpBtn').addEventListener('click', () => { $('help').classList.add('show'); paintPortraits($('helpTg'), 0); });
-  $('closeHelp').addEventListener('click', () => $('help').classList.remove('show'));
+  $('helpBack').innerHTML = IC.back;
+  $('helpBack').addEventListener('click', () => $('help').classList.remove('show'));
   $('preview').addEventListener('click', () => $('pvDetail').classList.toggle('on'));
   /** Leaving the results: the post-game ad plays here unless the bonus video already did. */
   let leaving = false;

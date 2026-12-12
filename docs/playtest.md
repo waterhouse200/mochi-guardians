@@ -681,3 +681,4 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - **Checked:** the bundle builds (8.9 MB) and `jarsigner -verify` reports it signed by the upload key. Afterwards the Android project was re-synced with the offline test build.
 - **Not checked:** an upload to Play Console. SHA-1 of the upload key, for Firebase or Google sign-in settings if ever needed: `10:AA:25:13:72:89:E5:6D:C3:80:0D:F7:78:F7:8E:45:A9:79:7D:AA`.
 - Start sheet fits one screen: element chips instead of a table, team sets + Edit on one row, hero as one chip, Start and Skip side by side. Help rewritten as pictures (steps, element wheel, faces by Air/Land, short tips): owner playtest said long text turns players off.
+- Wave banner and stage pop-up show 30% shorter (2.2 → 1.54 s, 2 → 1.4 s) and 20% smaller: they hid pads the owner wanted to build on. How to play closes with a back button only.
