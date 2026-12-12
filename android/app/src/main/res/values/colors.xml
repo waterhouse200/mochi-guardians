@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same as capacitor.config.ts backgroundColor. -->
+    <color name="gameBackdrop">#1b1a22</color>
+</resources>

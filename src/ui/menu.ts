@@ -772,7 +772,8 @@ export function createMenu(d: MenuDeps) {
     // Long messages wrap and stay up long enough to read.
     const ms = Math.max(1600, msg.length * 55);
     el.style.animationDuration = `${ms}ms`;
-    $('menu').appendChild(el);
+    // On the page itself, not inside the menu, so it shows above the open panel (profile, co-op, rankings).
+    document.body.appendChild(el);
     setTimeout(() => el.remove(), ms);
   }
 
