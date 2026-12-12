@@ -14,9 +14,9 @@ import { draw, fitView, type View } from '../guardians/render';
 import { auraOf, branchOf, upCost, type BranchKey, type Owner, targetsOf } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 import { TIER_NAME, type Tier } from '../data/rules';
-import { adsLeft, maxSpeed, metaBonus, postGameAd, preGameAd, recordRun, spendEnergy, startPlay, totalStars, touchDay, useAd, type Reward } from '../meta/meta';
+import { addEnergy, adsLeft, maxSpeed, metaBonus, postGameAd, preGameAd, recordRun, spendEnergy, startPlay, totalStars, touchDay, useAd, type Reward } from '../meta/meta';
 import { SAVE_KEY, loadMeta, saveMeta, saveText } from '../meta/save';
-import { ADS, CLOUD, firebaseReady } from '../data/cloud';
+import { ADS, CLOUD, TESTER_ENERGY, firebaseReady } from '../data/cloud';
 import { deleteCloud, moreProgress, newer, pullGcSave, pullSave, pushSave, type CloudSave } from '../net/cloud';
 import { IC, PERK_IC } from './icons';
 import type { Cmd } from '../net/commands';
@@ -36,6 +36,11 @@ export function startApp(): Game {
   const cv = $<HTMLCanvasElement>('c');
   const ctx = cv.getContext('2d')!;
   const meta = loadMeta(localStorage);
+  // Owner test builds: one-off energy top-ups for testing stages. Each grant id pays once per phone; add a new id for another.
+  if (ADS.testerStages) for (const [id, n] of TESTER_ENERGY) {
+    const k = 'mochi-tester-energy-' + id;
+    try { if (!localStorage.getItem(k)) { addEnergy(meta, n, Date.now()); saveMeta(localStorage, meta); localStorage.setItem(k, '1'); } } catch { /* storage off */ }
+  }
   // Cloud save (Firebase): the phone's copy is written first; the cloud copy follows a few seconds after the last change.
   const SAVED_AT = 'mochi-guardians-saved-at';
   const savedAt = () => { try { return Number(localStorage.getItem(SAVED_AT)) || 0; } catch { return 0; } };

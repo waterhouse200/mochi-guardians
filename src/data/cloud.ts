@@ -98,3 +98,6 @@ export const ADS = {
   /** Owner test builds: every Easy stage (1–100) is open for solo play. */
   testerStages: env.MODE !== 'release',
 };
+
+/** Owner test builds only: one-off energy grants, [id, amount]. Each id pays once per phone on next launch. */
+export const TESTER_ENERGY: [string, number][] = [['2026-12-12', 100]];
