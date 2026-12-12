@@ -19,7 +19,7 @@ TAP, PLACE, DEFEND
 Tap a pad to place a mochi guardian beside the path. Each one fights its own way: archers, splashers, freezers, stunners and more. Upgrade them and pick a path: frost, splash or long range.
 
 MATCH THE ELEMENTS
-Earth beats Water, Water beats Fire, Fire beats Wood, Wood beats Earth. Read each wave, pick the right mochi, and hit twice as hard. Watch for land and air enemies.
+Earth beats Water, Water beats Fire, Fire beats Wood, Wood beats Earth. Read each wave, pick the right mochi, and hit 50% harder. Watch for land and air enemies.
 
 100 STAGES, 3 DIFFICULTIES
 Clear 100 stages on Easy, then take on Hard and Hell. Every stage ends with a big boss.
