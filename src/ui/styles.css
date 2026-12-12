@@ -898,3 +898,17 @@ button:has(>.eCost){display:flex;align-items:center;justify-content:center;line-
 #end .endRow button b{font-size:17px}
 #end .endRow button small{font-size:12px}
 #end .endRow .ic{width:24px;height:24px}
+/* Full screen: backgrounds run under the notch and the home bar; buttons and text stay inside the safe area. */
+body{padding-top:0;padding-bottom:0}
+#topbar{padding-top:calc(10px + env(safe-area-inset-top))}
+.rail{top:calc(74px + env(safe-area-inset-top))}
+.journey{bottom:calc(80px + env(safe-area-inset-bottom))}
+.modes{bottom:calc(14px + env(safe-area-inset-bottom))}
+.resume{bottom:calc(84px + env(safe-area-inset-bottom))}
+#tabBody:not([data-tab="home"]){padding-bottom:calc(44px + env(safe-area-inset-bottom))}
+#tabs{padding-bottom:env(safe-area-inset-bottom)}
+#hud{padding-top:calc(6px + env(safe-area-inset-top))}
+#panel{height:calc(176px + env(safe-area-inset-bottom));padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+/* Pop-ups stay below the notch and above the home bar. */
+.modal{padding:calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom))}
+.modal .box{max-height:100%}
