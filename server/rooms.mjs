@@ -10,7 +10,7 @@ let nextId = 1;
 const rooms = new Map();
 
 const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
-const listing = () => [...rooms.values()].map((r) => ({ id: r.id, name: r.host.me.name, stars: r.host.me.stars, minStars: r.minStars, cfg: r.cfg }));
+const listing = () => [...rooms.values()].filter((r) => !r.code).map((r) => ({ id: r.id, name: r.host.me.name, stars: r.host.me.stars, minStars: r.minStars, cfg: r.cfg }));
 const broadcast = () => { const rs = listing(); for (const c of wss.clients) if (c.me && !c.peer) send(c, { t: 'rooms', rooms: rs }); };
 
 function closeRoom(ws) {
@@ -31,7 +31,15 @@ function unpair(ws) {
   ws.peer = null; p.peer = null;
   send(p, { t: 'left' });
 }
-const fits = (room, me, wantStars) => room.host !== me && me.me.stars >= room.minStars && room.host.me.stars >= wantStars;
+// Private room codes: 4 letters, no look-alikes (I, L, O, 0, 1).
+const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+function newCode() {
+  for (;;) {
+    const c = Array.from({ length: 4 }, () => ABC[(Math.random() * ABC.length) | 0]).join('');
+    if (![...rooms.values()].some((r) => r.code === c)) return c;
+  }
+}
+const fits = (room, me, wantStars) => !room.code && room.host !== me && me.me.stars >= room.minStars && room.host.me.stars >= wantStars;
 
 wss.on('connection', (ws) => {
   ws.on('message', (raw) => {
@@ -46,10 +54,18 @@ wss.on('connection', (ws) => {
     else if (m.t === 'create') {
       if (ws.peer) return;
       closeRoom(ws);
-      ws.room = { id: nextId++, host: ws, cfg: m.cfg ?? {}, minStars: Math.max(0, m.minStars | 0) };
+      const code = m.private ? newCode() : null;
+      ws.room = { id: nextId++, host: ws, cfg: m.cfg ?? {}, minStars: code ? 0 : Math.max(0, m.minStars | 0), code };
       rooms.set(ws.room.id, ws.room);
-      send(ws, { t: 'waiting', id: ws.room.id });
+      send(ws, { t: 'waiting', id: ws.room.id, code });
       broadcast();
+    } else if (m.t === 'joinCode') {
+      const c = String(m.code ?? '').toUpperCase().trim();
+      const r = [...rooms.values()].find((x) => x.code && x.code === c);
+      if (!r || ws.peer) return send(ws, { t: 'error', msg: 'No room with that code. Check the letters.' });
+      if (r.host === ws) return send(ws, { t: 'error', msg: 'That is your own room.' });
+      closeRoom(ws);
+      pair(r, ws);
     } else if (m.t === 'join') {
       const r = rooms.get(m.id);
       if (!r || ws.peer) return send(ws, { t: 'error', msg: 'That room is gone.' });

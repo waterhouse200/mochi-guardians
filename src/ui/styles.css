@@ -1014,3 +1014,17 @@ body{padding-top:0;padding-bottom:0}
 #revive .rvOpt.ad.loading small::after{content:'…'}
 @keyframes rvSpin{to{transform:rotate(360deg)}}
 #end .lossChips span{flex:0 0 112px}
+/* Co-op: Quick match, Private room, Join with code. */
+#sheet .coopWays{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+#sheet .coopWays button{display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px}
+#sheet .coopWays button>svg{width:26px;height:26px;flex:none}
+#sheet .coopWays b{display:block;font-size:18px}
+#sheet .coopWays small{display:block;font-size:12px;opacity:.8;font-weight:600}
+#sheet .joinCode{display:flex;gap:8px;margin:4px 0 12px}
+#sheet .joinCode input{flex:1;min-width:0;font:800 22px/1 inherit;letter-spacing:8px;text-align:center;text-transform:uppercase;padding:10px;border-radius:14px;border:2px solid #e4cfa3;background:#fff;color:#5a3a12}
+#sheet .joinCode input::placeholder{color:#d8c29a;letter-spacing:6px}
+#sheet .codeBox{gap:8px}
+#sheet .roomCode{display:flex;justify-content:center;gap:8px}
+#sheet .roomCode i{font-style:normal;font-weight:900;font-size:34px;color:#5a3a12;background:#fff;border:2px solid #f3a8c0;border-radius:12px;width:48px;height:58px;display:grid;place-items:center;box-shadow:0 3px 0 #f3a8c0}
+#sheet .waitLine{display:flex;align-items:center;gap:8px;justify-content:center;margin:4px 0 0;font-weight:700;color:#8a6a45}
+#sheet .waitLine .spin{width:16px;height:16px}

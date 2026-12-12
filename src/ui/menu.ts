@@ -73,7 +73,7 @@ export function createMenu(d: MenuDeps) {
   let clock = 0, raf = 0, last = 0, visible = false, lastSecond = -1;
   // Online co-op: the lobby connection lives only while the Online tab of the co-op sheet is open.
   let delArm = false;
-  let sheetOnline = false, lobby: Lobby | null = null, starMin = 0;
+  let sheetOnline = false, lobby: Lobby | null = null, starMin = 0, codeDraft = '';
   /** Stage sheet: ask for a helper online instead of playing alone. */
   let sheetHelp = false;
   const netSheet = () => (sheetCoop && sheetOnline) || (isStage() && sheetHelp);
@@ -445,6 +445,7 @@ export function createMenu(d: MenuDeps) {
   const isStage = () => sheetMode === 'solo' && !sheetCoop;
   function openSheet(mode: Mode, coop: boolean, stage = sheetStage) {
     sheetMode = mode; sheetCoop = coop; sheetStage = stage; sheetHelp = false;
+    if (coop) sheetOnline = true; // co-op is online only: quick match or a private room
     if (coop && sheetOnline) openLobby(); else closeLobby();
     sheetTier = mode === 'challenge' ? (coop ? 'easy' : chalTier) : stageOpen(s, stage, s.tier) ? s.tier : 'easy';
     const list = coop ? COOP_MAPS : CHALLENGE_MAPS;
@@ -509,20 +510,21 @@ export function createMenu(d: MenuDeps) {
     const me = `<div class="meCard">${rankTag(mine)}<b>${esc(s.name)}</b><span class="st">★ ${mine}</span><button class="linkBtn" data-act="rename">New name</button></div>`;
     if (!L || L.state === 'connecting') return me + '<p class="muted center">Connecting…</p>';
     if (L.state === 'offline') return me + `<p class="foot eLow">Cannot reach the room server.</p><button class="chunky wide" data-act="retry">Try again</button>`;
+    if (L.waiting !== null && L.code) return me + `<div class="waitBox codeBox"><small class="muted">Your room code</small><div class="roomCode">${L.code.split('').map((c) => `<i>${c}</i>`).join('')}</div><small class="muted">Send it to a friend. They tap Co-op, then Join with code.</small><div class="row two"><button class="primary" data-act="shareCode">Share code</button><button class="chunky" data-act="cancelRoom">Cancel</button></div><p class="waitLine"><i class="spin"></i>Waiting for your friend…</p></div>`;
     if (L.waiting !== null) return me + `<div class="waitBox"><i class="spin"></i><b>Waiting for a partner…</b><small class="muted">${cfgText(roomCfg())}${starMin ? ` · partners need ${starMin}★ or more` : ''}</small><button class="chunky" data-act="cancelRoom">Cancel</button></div>`;
-    const rooms = L.rooms.filter((r) => r.stars >= starMin);
     if (isStage()) return me + `
       <p class="earnLine">A helper joins you on this stage. You both build anywhere, each with your own Sugar. You get the clear and the treasure box; your helper gets Star Candy and fragments. Asking for help costs ${META.energy.helpCost} energy.</p>
       <div class="row between lineHead"><small class="muted">Helpers must have at least</small></div>
       <div class="seg starSeg">${NET.starFilters.map((n) => `<button class="${n === starMin ? 'on' : ''}" data-starmin="${n}">${n ? n + '★' : 'Anyone'}</button>`).join('')}</div>
       <button class="primary xl" data-act="createRoom">Ask for a helper <span class="eCost">${IC.bolt}${META.energy.helpCost}</span></button>`;
     return me + `
-      <div class="row between lineHead"><small class="muted">Play with players who have at least</small></div>
+      <div class="coopWays">
+        <button class="primary xl" data-act="quick">${IC.bolt}<span class="grow"><b>Quick match</b><small>Play with anyone online</small></span><span class="eCost">${IC.bolt}${META.energy.cost}</span></button>
+        <button class="chunky xl" data-act="privateRoom"><span class="grow"><b>Private room</b><small>Get a code, invite a friend</small></span><span class="eCost">${IC.bolt}${META.energy.cost}</span></button>
+      </div>
+      <div class="joinCode"><input id="codeIn" value="${codeDraft}" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="CODE" aria-label="Room code"><button class="chunky" data-act="joinCode">Join with code</button></div>
+      <div class="row between lineHead"><small class="muted">Quick match with players who have at least</small></div>
       <div class="seg starSeg">${NET.starFilters.map((n) => `<button class="${n === starMin ? 'on' : ''}" data-starmin="${n}">${n ? n + '★' : 'Anyone'}</button>`).join('')}</div>
-      <div class="row two"><button class="primary" data-act="quick">Quick game <span class="eCost">${IC.bolt}${META.energy.cost}</span></button><button class="chunky" data-act="createRoom">Create room <span class="eCost">${IC.bolt}${META.energy.cost}</span></button></div>
-      <div class="row between lineHead"><small class="muted">Open rooms</small><button class="linkBtn" data-act="refreshRooms">Refresh</button></div>
-      ${rooms.length ? rooms.map((r) => `<div class="roomRow"><div class="grow"><b>${esc(r.name)}</b> ${rankTag(r.stars)} <span class="st">★ ${r.stars}</span><small class="muted">${cfgText(r.cfg)}${r.minStars ? ` · needs ${r.minStars}★` : ''}</small></div><button class="chunky primary" data-join="${r.id}" ${mine >= r.minStars ? '' : 'disabled'}>Join</button></div>`).join('')
-        : `<p class="muted">No rooms open${starMin ? ` from players with ${starMin}★ or more` : ''}. Create one, or take a quick game and wait for a partner.</p>`}
       <p class="foot">Ranks come from stage stars: ${NET.ranks.map((k) => `${k.name} ${k.stars}★`).join(' · ')}.</p>`;
   }
 
@@ -533,7 +535,6 @@ export function createMenu(d: MenuDeps) {
     const waves = Array.from({ length: count }, (_, i) => wavePreview(sheetMode === 'challenge' ? challengeWave(i + 1) : isStage() ? stageWave(sheetStage, i + 1) : soloWave(i + 1), i + 1, lanes));
     $('sheetBox').innerHTML = `
       <div class="row sheetHead"><button class="backBtn" data-close aria-label="Back">${IC.back}</button><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3>${isStage() && stageStars(s, sheetStage, sheetTier) !== undefined ? `<span class="bestStars">${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</span>` : ''}</div>
-      ${sheetCoop ? `<div class="seg where"><button class="${sheetOnline ? '' : 'on'}" data-where="local">Same phone</button><button class="${sheetOnline ? 'on' : ''}" data-where="online">Online</button></div>` : ''}
       ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
       ${isStage() ? `<div class="stageTop"><canvas class="mini" data-mini="${sheetMap}" style="width:44px;height:64px"></canvas><div class="grow">${tierSeg('data-stier', sheetTier)}${waveSummary(waves)}</div></div>` : `<small class="muted">Pick a map</small>
       <div class="maps">${(sheetCoop ? COOP_MAPS : CHALLENGE_MAPS).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : sheetMode === 'challenge' ? `${doubleCover(loadMap(MAPS[k]), 2).length} two-pass spots` : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
@@ -658,12 +659,23 @@ export function createMenu(d: MenuDeps) {
     if (hp) { sheetHelp = hp.dataset.help === '1'; if (sheetHelp) openLobby(); else closeLobby(); renderSheet(); return; }
     const sm0 = t.closest<HTMLElement>('[data-starmin]');
     if (sm0) { starMin = +sm0.dataset.starmin!; renderSheet(); return; }
-    const oa = t.closest<HTMLButtonElement>('[data-act="quick"],[data-act="createRoom"],[data-join]');
+    if (t.closest('[data-act="shareCode"]') && lobby?.code) {
+      const text = `Play Mochi Guardians co-op with me! Room code: ${lobby.code}`;
+      if (navigator.share) navigator.share({ text }).catch(() => {});
+      else navigator.clipboard?.writeText(text).then(() => flash('Code copied'), () => {});
+      return;
+    }
+    const oa = t.closest<HTMLButtonElement>('[data-act="quick"],[data-act="createRoom"],[data-act="privateRoom"],[data-act="joinCode"],[data-join]');
     if (oa && lobby) {
       if (oa.disabled) return;
       if (!s.loadout.length) { flash('Pick a team first.'); return; }
       if (tickEnergy(s, d.now()) < (isStage() ? META.energy.helpCost : META.energy.cost)) { paintEnergy(); flash(`Not enough energy. ${energyNote()}`); return; }
-      if (oa.dataset.join) lobby.join(+oa.dataset.join); else if (oa.dataset.act === 'quick') lobby.quick(roomCfg(), starMin); else lobby.create(roomCfg(), starMin);
+      if (oa.dataset.act === 'joinCode') {
+        const code = (document.getElementById('codeIn') as HTMLInputElement | null)?.value.trim().toUpperCase() ?? '';
+        if (code.length !== 4) { flash('Type the 4-letter code.'); return; }
+        lobby.joinCode(code);
+      } else if (oa.dataset.act === 'privateRoom') lobby.createPrivate(roomCfg());
+      else if (oa.dataset.join) lobby.join(+oa.dataset.join); else if (oa.dataset.act === 'quick') lobby.quick(roomCfg(), starMin); else lobby.create(roomCfg(), starMin);
       return;
     }
     if (t.closest('[data-act="cancelRoom"]')) { lobby?.cancel(); return; }
@@ -697,6 +709,14 @@ export function createMenu(d: MenuDeps) {
       d.save(); $('sheet').classList.remove('show'); d.onPlay(sheetMode, sheetMap, sheetCoop, isStage() ? sheetStage : 1, isStage() || (sheetMode === 'challenge' && !sheetCoop) ? sheetTier : 'easy');
     }
   });
+  // The keyboard must never cover the code field: shrink the sheet to the visible area and keep the field in view.
+  const vv = window.visualViewport;
+  const fitKb = () => { const box = $('sheetBox'); if (document.activeElement?.id === 'codeIn' && vv) { box.style.maxHeight = `${vv.height - 24}px`; document.getElementById('codeIn')!.scrollIntoView({ block: 'center' }); } else box.style.maxHeight = ''; };
+  vv?.addEventListener('resize', fitKb);
+  $('sheet').addEventListener('focusin', (ev) => { if ((ev.target as HTMLElement).id === 'codeIn') setTimeout(fitKb, 350); });
+  $('sheet').addEventListener('focusout', () => setTimeout(fitKb, 50));
+  $('sheet').addEventListener('input', (ev) => { const el = ev.target as HTMLInputElement; if (el.id === 'codeIn') codeDraft = el.value = el.value.toUpperCase().replace(/[^A-Z]/g, ''); });
+  $('sheet').addEventListener('keydown', (ev) => { if ((ev.target as HTMLElement).id === 'codeIn' && ev.key === 'Enter') ($('sheetBox').querySelector('[data-act="joinCode"]') as HTMLElement | null)?.click(); });
   $('reward').addEventListener('click', () => $('reward').classList.remove('show'));
 
   function flash(msg: string) {

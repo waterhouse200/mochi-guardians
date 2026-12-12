@@ -19,6 +19,8 @@ export class Lobby {
   rooms: RoomInfo[] = [];
   /** Room id this player is waiting in, or null. */
   waiting: number | null = null;
+  /** Code of this player's private room while waiting in it, or null. */
+  code: string | null = null;
   state: 'connecting' | 'ready' | 'offline' = 'connecting';
   onUpdate: () => void = () => {};
   onStart: (s: StartInfo) => void = () => {};
@@ -37,12 +39,12 @@ export class Lobby {
       let m: { t: string; [k: string]: unknown };
       try { m = JSON.parse(String(ev.data)); } catch { return; }
       if (m.t === 'rooms') { this.rooms = m.rooms as RoomInfo[]; this.onUpdate(); }
-      else if (m.t === 'waiting') { this.waiting = m.id as number; this.onUpdate(); }
+      else if (m.t === 'waiting') { this.waiting = m.id as number; this.code = (m.code as string | null) ?? null; this.onUpdate(); }
       else if (m.t === 'error') { this.onError(String(m.msg)); this.onUpdate(); }
       else if (m.t === 'relay') this.link?.onMessage(m.d);
       else if (m.t === 'left') this.link?.onPeerLeft();
       else if (m.t === 'start') {
-        this.waiting = null;
+        this.waiting = null; this.code = null;
         const link: Link = {
           send: (d) => this.raw({ t: 'relay', d }),
           onMessage: () => {}, onPeerLeft: () => {},
@@ -68,9 +70,12 @@ export class Lobby {
   refresh(): void { this.raw({ t: 'list' }); }
   create(cfg: RoomCfg, minStars: number): void { this.raw({ t: 'create', cfg, minStars }); }
   join(id: number): void { this.raw({ t: 'join', id }); }
+  /** Open a private room: it gets a code to share and is not listed or quick-matched. */
+  createPrivate(cfg: RoomCfg): void { this.raw({ t: 'create', cfg, minStars: 0, private: true }); }
+  joinCode(code: string): void { this.raw({ t: 'joinCode', code }); }
   /** Join the first waiting host with at least `minStars`; if nobody fits, wait in a room of your own. */
   quick(cfg: RoomCfg, minStars: number): void { this.raw({ t: 'quick', cfg, minStars }); }
-  cancel(): void { this.waiting = null; this.raw({ t: 'cancel' }); this.onUpdate(); }
+  cancel(): void { this.waiting = null; this.code = null; this.raw({ t: 'cancel' }); this.onUpdate(); }
   close(): void {
     this.link = null;
     try { this.ws.close(); } catch { /* already closed */ }
