@@ -666,3 +666,10 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Stages opened by the test unlock paid no rewards (so no ×2 video button). They now pay like normal stages without leaving gaps in progress. Results: ×2 video and Continue are two tall buttons side by side.
 - Stars on stages played ahead of progress (test builds) were not saved. They are now kept apart (`aheadStars`) and moved into the cleared list when progress reaches them. Release builds cannot play ahead, so this is not a loophole there.
 - 2026-12-12 owner playtest: Flour Ghost (neutral flier) waves too hard on Easy solo. Ghost HP 30 → 24 (−20%) and the gap after each ghost enters ×1.5 (50% slower spawning); applies in every mode, and to the ghosts the Kite releases. Air-only mochi +10% damage, +15% range: Goma 60 → 66 dmg, 3.4 → 3.9 range; Sobe 28 → 31, 3.0 → 3.45; Yuki 14 → 15.4, 2.2 → 2.55.
+
+## 2026-12-12 — iPhone privacy manifest and Game Center entitlement (store readiness)
+- **Why:** Apple requires an app-level privacy manifest, and Game Center sign-in does not work in a signed build without the Game Center entitlement.
+- `ios/App/App/PrivacyInfo.xcprivacy`: declares what the game's own code collects: a player ID (anonymous Firebase ID, Game Center ID if signed in) and gameplay content (the cloud save), both linked to that ID, for app functionality only, no tracking. Ads and tracking are declared by the Google Mobile Ads SDK's own manifest, which ships inside the app. The answers in App Store Connect's privacy labels must match this and also cover the ads.
+- `ios/App/App/App.entitlements`: `com.apple.developer.game-center`, wired in with `CODE_SIGN_ENTITLEMENTS` for Debug and Release.
+- **Checked:** Simulator build succeeds; the manifest is in the app next to the Capacitor, AdMob and Google ones; the build's entitlements list Game Center.
+- **Not checked:** a signed device or store build (needs the Apple team and Game Center switched on for the app in App Store Connect).
