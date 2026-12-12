@@ -1,7 +1,7 @@
 # Google Play store images from the App Store set.
 # Run: python3 scripts/play-assets.py   ->  docs/store-play/
-#  - phone screenshots: Play allows at most 2:1, ours are 1320x2868 (2.17:1), so each is centred on a soft
-#    blurred copy of itself at 1080x2160.
+#  - phone screenshots: Play wants exactly 9:16, ours are 1320x2868, so each is centred on a soft
+#    blurred copy of itself at 1080x1920.
 #  - feature graphic 1024x500 (required by Play): sky, icon, title and "Tower Defense".
 import glob, os
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -10,7 +10,7 @@ SRC, OUT = 'docs/store-screenshots', 'docs/store-play'
 BOLD = '/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf'
 os.makedirs(OUT, exist_ok=True)
 
-W, H = 1080, 2160
+W, H = 1080, 1920
 for f in sorted(glob.glob(f'{SRC}/*.png')):
     im = Image.open(f).convert('RGB')
     back = im.resize((W, H)).filter(ImageFilter.GaussianBlur(40))
