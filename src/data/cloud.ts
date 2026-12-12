@@ -28,9 +28,9 @@ export const EMULATOR = {
 
 /** Public pages on Firebase Hosting (deployed with `npx firebase deploy --only hosting` from `dist-site`). */
 export const SITE = {
-  privacy: 'https://mochi-663da.web.app/privacy',
-  terms: 'https://mochi-663da.web.app/terms',
-  support: 'https://mochi-663da.web.app/support',
+  privacy: 'https://mochiguardians.com/privacy',
+  terms: 'https://mochiguardians.com/terms',
+  support: 'https://mochiguardians.com/support',
 };
 
 export const CLOUD = {
