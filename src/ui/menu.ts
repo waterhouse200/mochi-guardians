@@ -655,8 +655,11 @@ export function createMenu(d: MenuDeps) {
   function flash(msg: string) {
     const el = document.createElement('div');
     el.className = 'flash'; el.textContent = msg;
+    // Long messages wrap and stay up long enough to read.
+    const ms = Math.max(1600, msg.length * 55);
+    el.style.animationDuration = `${ms}ms`;
     $('menu').appendChild(el);
-    setTimeout(() => el.remove(), 1600);
+    setTimeout(() => el.remove(), ms);
   }
 
   // ---------- idle animation ----------
