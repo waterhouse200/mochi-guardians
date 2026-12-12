@@ -468,19 +468,15 @@ export function createMenu(d: MenuDeps) {
     const tot = new Map<Element, { el: Element; land: number; air: number }>();
     let boss = '';
     for (const w of waves) for (const e of w.entries) {
-      if (e.boss) { boss = `${ENEMIES[e.id].name} <i style="color:${EL_COLOR[e.el]}">${GLYPH[e.el]}</i> on wave ${w.n}`; continue; }
+      if (e.boss) { boss = `<i style="color:${EL_COLOR[e.el]}">${GLYPH[e.el]}</i> ${ENEMIES[e.id].name} · W${w.n}`; continue; }
       if (e.cute) continue; // bonus visitors explain themselves in play; the sheet stays short
       const t = tot.get(e.el) ?? { el: e.el, land: 0, air: 0 };
       if (e.air) t.air += e.count; else t.land += e.count;
       tot.set(e.el, t);
     }
     const groups = [...tot.values()].sort((a, b) => b.land + b.air - (a.land + a.air));
-    return `<div class="sumBox"><b>What is coming</b>
-      <div class="sumRows">${groups.map((x) => `<div class="sumRow" style="--c:${EL_COLOR[x.el]}"><span class="sumEl"><i>${GLYPH[x.el]}</i><b>${cap(x.el)}</b></span>
-        <span class="sumN">${x.land ? `<em class="land">${IC.land}Land</em><small>×${x.land}</small>` : ''}</span>
-        <span class="sumN">${x.air ? `<em class="air">${IC.air}Air</em><small>×${x.air}</small>` : ''}</span></div>`).join('')}</div>
-      ${boss ? `<small><span class="tag red">Boss</span> ${boss}</small>` : ''}
-      </div>`;
+    // Chips, not sentences: glyph + Land count + Air count per element, then the boss.
+    return `<div class="comeBox"><div class="comeChips">${groups.map((x) => `<span class="elChip" style="--c:${EL_COLOR[x.el]}"><i>${GLYPH[x.el]}</i>${x.land ? `<em class="land">${IC.land}${x.land}</em>` : ''}${x.air ? `<em class="air">${IC.air}${x.air}</em>` : ''}</span>`).join('')}${boss ? `<span class="elChip boss"><span class="tag red">Boss</span>${boss}</span>` : ''}</div></div>`;
   }
 
   // ---------- online lobby ----------
@@ -536,26 +532,24 @@ export function createMenu(d: MenuDeps) {
     const count = sheetMode === 'challenge' ? 6 : RULES.wavesPerLevel;
     const waves = Array.from({ length: count }, (_, i) => wavePreview(sheetMode === 'challenge' ? challengeWave(i + 1) : isStage() ? stageWave(sheetStage, i + 1) : soloWave(i + 1), i + 1, lanes));
     $('sheetBox').innerHTML = `
-      <div class="row sheetHead"><button class="backBtn" data-close aria-label="Back">${IC.back}</button><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3></div>
+      <div class="row sheetHead"><button class="backBtn" data-close aria-label="Back">${IC.back}</button><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetMode === 'challenge' ? '200-Wave Challenge' : sheetCoop ? 'Level 1' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3>${isStage() && stageStars(s, sheetStage, sheetTier) !== undefined ? `<span class="bestStars">${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</span>` : ''}</div>
       ${sheetCoop ? `<div class="seg where"><button class="${sheetOnline ? '' : 'on'}" data-where="local">Same phone</button><button class="${sheetOnline ? 'on' : ''}" data-where="online">Online</button></div>` : ''}
       ${sheetCoop ? `<div class="seg"><button class="${sheetMode === 'challenge' ? 'on' : ''}" data-smode="challenge">Challenge</button><button class="${sheetMode === 'solo' ? 'on' : ''}" data-smode="solo">Level 1</button></div>` : ''}
-      ${isStage() ? `<div class="stageLine"><canvas class="mini" data-mini="${sheetMap}" style="width:54px;height:78px"></canvas><div><b>${MAPS[sheetMap].name} maze</b><small class="muted">World ${stageInfo(sheetStage).world + 1} · boss on wave 10: ${ENEMIES[stageInfo(sheetStage).theme.boss].name}</small>${stageStars(s, sheetStage, sheetTier) !== undefined ? `<small class="goldText">Best: ${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</small>` : ''}</div></div>${tierSeg('data-stier', sheetTier)}` : `<small class="muted">Pick a map</small>
+      ${isStage() ? `<div class="stageTop"><canvas class="mini" data-mini="${sheetMap}" style="width:44px;height:64px"></canvas><div class="grow">${tierSeg('data-stier', sheetTier)}${waveSummary(waves)}</div></div>` : `<small class="muted">Pick a map</small>
       <div class="maps">${(sheetCoop ? COOP_MAPS : CHALLENGE_MAPS).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : sheetMode === 'challenge' ? `${doubleCover(loadMap(MAPS[k]), 2).length} two-pass spots` : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
-      ${sheetMode === 'challenge' && !sheetCoop ? `<p class="mazeTip"><b>The lane doubles back.</b> A guardian between two bends hits the Spoiled on the way past and again on the way back.</p>
+      ${sheetMode === 'challenge' && !sheetCoop ? `<p class="mazeTip"><b>↩ Lane doubles back:</b> build between bends to hit twice.</p>
         <div class="row between lineHead"><small class="muted">Difficulty</small><small class="muted">${sheetTier === 'easy' ? 'normal enemies' : `+${pct(STAGES.tierHp[sheetTier] - 1)} HP · wrong element ×${TIER_RESIST[sheetTier].weak} · Star Candy ×${META.stageBox.tierMul[sheetTier]}`}</small></div>
         <div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div>` : ''}
-      <div class="row between lineHead"><small class="muted">Your team</small><button class="linkBtn" data-act="editTeam">Change team or upgrade ›</button></div>
-      ${teamSets()}
+      <div class="teamRow">${teamSets()}<button class="editTeam" data-act="editTeam">${IC.up}Edit</button></div>
       <div class="lineFaces">${s.loadout.map((k) => `<span style="--e:${EL_COLOR[TOWERS[k].el]}">${portraitHtml(k, 38)}</span>`).join('')}${Array.from({ length: RULES.loadoutSize - s.loadout.length }, () => '<span class="empty">+</span>').join('')}</div>
       ${teamWarn()}
       ${sheetMode === 'challenge' && !(sheetCoop && sheetOnline) ? ranking() : ''}
       ${sheetCoop && !sheetOnline ? `<p class="earnLine">${IC.candy} Co-op runs earn Star Candy and fragments just like playing alone${sheetMode === 'challenge' ? ', and go on the ranking' : ''}.</p>` : ''}
-      ${sheetCoop && sheetOnline ? '' : `<div class="heroLine"><b>Hero · ${HEROES.momo.name}</b><small class="muted">Shoots across the whole map. ${HEROES.momo.ability.name}: ${HEROES.momo.ability.desc}.</small></div>`}
-      ${sheetMode === 'challenge' ? '' : waveSummary(waves)}
-      ${sheetMode === 'challenge' ? '' : `<details class="allWaves"><summary>See all 10 waves</summary><div class="waveList">${waveRows(waves)}</div></details>`}
+      ${sheetCoop && sheetOnline ? '' : `<div class="heroChip"><b>Hero</b><span>${HEROES.momo.name}</span><em>☄ ${HEROES.momo.ability.size}×${HEROES.momo.ability.size}</em><em>⏱ ${HEROES.momo.ability.cd}s</em></div>`}
+      ${sheetMode === 'challenge' || isStage() ? '' : waveSummary(waves)}
+      ${sheetMode === 'challenge' ? '' : `<details class="allWaves"><summary>All 10 waves</summary><div class="waveList">${waveRows(waves)}</div></details>`}
       ${isStage() ? `<div class="seg where"><button class="${sheetHelp ? '' : 'on'}" data-help="0">Play alone</button><button class="${sheetHelp ? 'on' : ''}" data-help="1">With a helper</button></div>` : ''}
-      ${netSheet() ? onlineBlock() : `<button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>`}
-      ${isStage() && !sheetHelp && skipCost(s, sheetStage, sheetTier) !== null ? `<button class="chunky wide skipBtn" data-act="skip" data-stage="${sheetStage}" data-tier="${sheetTier}">Skip with tokens: ${'★'.repeat((stageStars(s, sheetStage, sheetTier) ?? 0) + 1)} for ${IC.gem} ${skipCost(s, sheetStage, sheetTier)}</button>` : ''}
+      ${netSheet() ? onlineBlock() : `<div class="startRow"><button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>${isStage() && skipCost(s, sheetStage, sheetTier) !== null ? `<button class="chunky skipBtn" data-act="skip" data-stage="${sheetStage}" data-tier="${sheetTier}" aria-label="Skip with tokens"><b>Skip</b><small>★ ${IC.gem}${skipCost(s, sheetStage, sheetTier)}</small></button>` : ''}</div>`}
       ${tickEnergy(s, d.now()) < META.energy.cost ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}
       ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the ${MAPS[sheetMap].coop?.split === 'rows' ? 'top' : 'left'} lane, <span class="pp p2">P2</span> the ${MAPS[sheetMap].coop?.split === 'rows' ? 'bottom' : 'right'}. You build on your own side with your own Sugar and earn from your own lane. ${MAPS[sheetMap].coop?.split === 'rows' ? 'The lanes merge into one straight lane across the middle. It is the border: you cannot build on the other side of it.' : 'The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.'}</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));

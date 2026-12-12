@@ -48,23 +48,24 @@
 </section>
 
 <div id="help" class="modal"><div class="box">
-  <h3>How it works</h3>
-  <p>Keep the Snack Jars safe. Tap a grass pad, then a guardian to build. Tap a guardian to level it up: 5 levels, shown as 5 bars. At level 3 it splits into a speciality (for example Air only, a buff ring, or very long range), then 2 more levels make that stronger. Sell any time for a full refund. Chef Momo, your hero, shoots across the whole map; tap Meteor, then the board, to burn a 3×3 area. Waves start on their own after 20 s; sending early gives nothing.</p>
-  <p><b>Every wave is one enemy type, or two at most.</b> The strip above the board tells you the element and whether it is Air or Land before the wave starts.</p>
-  <table>
-    <tr><th>Attacker ↓ / Enemy →</th><th>▲Earth</th><th>●Water</th><th>✦Fire</th><th>✿Wood</th><th>○Neutral</th></tr>
-    <tr><td style="color:var(--earth)">▲ Earth</td><td>×1</td><td class="w">×1.5</td><td>×1</td><td class="r">×0.5</td><td>×1</td></tr>
-    <tr><td style="color:var(--water)">● Water</td><td class="r">×0.5</td><td>×1</td><td class="w">×1.5</td><td>×1</td><td>×1</td></tr>
-    <tr><td style="color:var(--fire)">✦ Fire</td><td>×1</td><td class="r">×0.5</td><td>×1</td><td class="w">×1.5</td><td>×1</td></tr>
-    <tr><td style="color:var(--wood)">✿ Wood</td><td class="w">×1.5</td><td>×1</td><td class="r">×0.5</td><td>×1</td><td>×1</td></tr>
-    <tr><td>○ Neutral</td><td>×1</td><td>×1</td><td>×1</td><td>×1</td><td>×1</td></tr>
-  </table>
-  <p><b>Air / Land.</b> Pip, Mimi, Wabi and Yomo hit both. Taro Tots, Ichi, Macchi and Kuri hit Land only. Goma, Sobe and Yuki hit Air only. You bring 6 guardians into a level.</p>
-  <p><b>Bosses.</b> One every 10 waves in the Challenge: The Glutton, Scorch (burns out a guardian), Slurp (dives out of reach), Grandpa Gourd (grows Leaf Buns, roots a guardian), Rock Cake Colossus (kill its Tortoises first) and The Hungry Kite (air; releases ghosts at half health).</p>
-  <p><b>Challenge.</b> 200 waves, a boss every 10, an air raid on every 7th. Pick a perk after every 5 waves. Spend spare Sugar at the Forge for +5% damage each time.</p>
-  <p><b>Co-op.</b> Two players, one device. Player 1 (pink) has one lane and the ground beside it; Player 2 (blue) has the other. On Twin Lanes that is left and right, on Twin Bridges top and bottom. Each has their own Sugar and earns from enemies in their own lane. The lanes merge in the shared centre (violet), where guardians cost half each. Wave bonuses are split, and you can give Sugar to your partner.</p>
-  <p><b>Lost Puff</b> is going home: tap it to shield it. It pays 40 if it reaches the exit. <b>Sugar Bunny</b> pays 40 if caught and costs no jar if it escapes.</p>
-  <button id="closeHelp" class="primary" style="width:100%;margin-top:6px">Got it</button>
+  <h3>How to play</h3>
+  <div class="hSteps">
+    <div><i>🌱</i><b>Tap a pad</b><small>pick a mochi</small></div>
+    <div><i>⬆️</i><b>Tap a mochi</b><small>level up · Lv3 pick a path</small></div>
+    <div><i>☄️</i><b>Meteor</b><small>tap it, then the board</small></div>
+    <div><i>🫙</i><b>Save the jars</b><small>every leak eats one</small></div>
+  </div>
+  <h4>Elements</h4>
+  <div class="hWheel"><span style="--c:var(--earth)">▲</span><em>›</em><span style="--c:var(--water)">●</span><em>›</em><span style="--c:var(--fire)">✦</span><em>›</em><span style="--c:var(--wood)">✿</span><em>›</em><span style="--c:var(--earth)">▲</span></div>
+  <div class="hKey"><span class="w">› beats ×1.5</span><span class="r">‹ weak ×0.5</span><span>○ Neutral ×1</span></div>
+  <h4>Who hits what</h4>
+  <div class="hTg" id="helpTg"></div>
+  <h4>Watch out</h4>
+  <div class="hTips">
+    <span>👑 Boss every 10 waves</span><span>🪁 Air raid every 7th</span><span>⭐ Perk every 5 <small>(Challenge)</small></span><span>⚒️ Forge: spare Sugar → damage</span>
+    <span>🐰 Bunny / 🐝 Bee: +40, no jar lost</span><span>☁️ Lost Puff: tap to shield</span><span>🩷 P1 + 💙 P2: own lane, shared middle ½ price</span>
+  </div>
+  <button id="closeHelp" class="primary" style="width:100%;margin-top:10px">Got it</button>
 </div></div>
 
 <div id="end" class="modal"><div class="box center">

@@ -550,7 +550,10 @@ export function startApp(): Game {
     quitArm = 3;
     toast(net ? 'Tap again to end the run for both players' : 'Tap again to end the run and collect rewards');
   });
-  $('helpBtn').addEventListener('click', () => $('help').classList.add('show'));
+  // Help "Who hits what": faces grouped by Air / Land, built from the data so it never goes stale.
+  $('helpTg').innerHTML = ([['both', `${IC.air}+${IC.land}`], ['air', `${IC.air} Air`], ['ground', `${IC.land} Land`]] as const)
+    .map(([tg, label]) => `<div><b>${label}</b><span>${(Object.keys(TOWERS) as TowerId[]).filter((k) => TOWERS[k].tg === tg).map((k) => portraitHtml(k, 30)).join('')}</span></div>`).join('');
+  $('helpBtn').addEventListener('click', () => { $('help').classList.add('show'); paintPortraits($('helpTg'), 0); });
   $('closeHelp').addEventListener('click', () => $('help').classList.remove('show'));
   $('preview').addEventListener('click', () => $('pvDetail').classList.toggle('on'));
   /** Leaving the results: the post-game ad plays here unless the bonus video already did. */
