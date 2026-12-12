@@ -64,9 +64,10 @@ const REAL = {
 /**
  * Ad rules (owner decision 2026-12-12). Ads come only around a game, never on the menu:
  * - Mochi Pro players never see ads.
- * - The first `freePlaysPerDay` runs each day are ad-free. From the next run on, a full-screen ad plays before the
- *   run starts and another when it ends.
- * - 3× speed is for Mochi Pro; everyone else can watch a video to unlock it for the rest of the day. Co-op is 1× or 2× only.
+ * - The first `freePlaysPerDay` runs each day are ad-free. From the next run on, a full-screen ad plays before every
+ *   `preGameEvery`-th run (so every other run), and one after each run unless the player watched the ×2 bonus video.
+ * - 3× speed is for Mochi Pro; everyone else can watch a video to unlock it for one run. Co-op is 1× or 2× only.
+ * - Day 7 of a login streak lets a free player claim one day without ads (META.adFreeStreak).
  */
 export const ADS = {
   rewarded: {
@@ -84,8 +85,10 @@ export const ADS = {
   doublePerDay: 3,
   /** Runs a day before full-screen ads start. */
   freePlaysPerDay: 2,
-  /** Full-screen ad before a run (from the first paid-by-ad run on) and after each run ends. */
+  /** Full-screen ad before a run, on every `preGameEvery`-th run once the free runs are used up (2 = every other run). */
   preGame: true,
+  preGameEvery: 2,
+  /** Full-screen ad after a run, unless the ×2 bonus video was watched instead. */
   postGame: true,
   /** Fastest speed without Mochi Pro or today's video unlock, and the cap in co-op. */
   freeSpeed: 2,

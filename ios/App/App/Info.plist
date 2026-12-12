@@ -9,7 +9,7 @@
 	<key>NSUserTrackingUsageDescription</key>
 	<string>This lets video ads be more relevant to you. The game works the same if you say no.</string>
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-9843837998902240~3994966076</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

@@ -18,7 +18,7 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, adsLeft, useAd, addEnergy, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, totalStars,
+  fragNeed, milestoneReady, specialChest, adFreeReady, adFreeToday, claimAdFree, skipCost, skipStage, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, adsLeft, useAd, addEnergy, specialRank, stageStars, tierOpen, openChest, power, questReady, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, totalStars,
 } from '../meta/meta';
 import { IC } from './icons';
 import { NET, rankOf } from '../data/net';
@@ -186,7 +186,10 @@ export function createMenu(d: MenuDeps) {
           <button class="chunky ${adsAvailable() && adsLeft(s, 'energy', d.now()) ? 'primary' : ''}" data-act="adEnergy" ${adsAvailable() && adsLeft(s, 'energy', d.now()) ? '' : 'disabled'}>${IC.play} Watch</button></div>
       </div>
       <div class="row between secHead"><b>Mochi Pro</b>${s.pro ? '<small class="muted">on</small>' : ''}</div>
-      <div class="panelCard"><div class="quest"><div class="grow"><span>${s.pro ? 'Mochi Pro is on' : 'No ads, 3× speed always'}</span><small class="muted">${s.pro ? 'No ads, and 3× speed in solo runs.' : 'One purchase. Without it, 3× costs one video per run. Co-op stays at 2× for both players.'}</small></div>${s.pro ? '' : '<button class="chunky" disabled>Coming soon</button>'}</div></div>
+      <div class="panelCard">
+        <div class="quest"><div class="grow"><span>${s.pro ? 'Mochi Pro is on' : 'No ads · 3× speed · gems every month'}</span><small class="muted">${s.pro && s.proPlan ? `Until ${new Date(s.proPlan.until).toLocaleDateString()}. ${IC.gem} ${s.proPlan.monthly} more on ${new Date(s.proPlan.nextGems).toLocaleDateString()}.` : `${IC.gem} ${META.pro.plans[0].gems} Special Tokens each month, and one special look free on your first plan. Without Pro, 3× costs one video per run. Co-op stays at 2× for everyone.`}</small></div></div>
+        ${s.pro ? '' : `<div class="packs">${META.pro.plans.map((p) => `<div class="pack">${IC.gem}<b>${p.gems * p.months}</b><small>${p.name}</small><button class="chunky" disabled>Coming soon</button></div>`).join('')}</div>`}
+      </div>
       <div class="row between secHead"><b>Token packs</b></div>
       <div class="packs">${S.packs.map((p) => `<div class="pack">${IC.gem}<b>${p.tokens}</b><small>tokens</small><button class="chunky" disabled>Coming soon</button></div>`).join('')}</div>
       <div class="row between secHead"><b>Special mochi</b></div>
@@ -256,7 +259,7 @@ export function createMenu(d: MenuDeps) {
 <div class="row between"><b>Special looks</b><small class="muted">Special Tokens only</small></div>
             <div class="lookRow sp">${META.special.looks.map((l) => s.looksOwned[k]?.includes(l.id)
               ? `<button class="look ${s.skins[k] === l.id ? 'on' : ''}" data-act="skin" data-id="${k}" data-look="${l.id}">${portraitHtml(k, 58, l.id)}<small>${l.name}</small></button>`
-              : `<button class="look buy" data-act="buyLook" data-id="${k}" data-look="${l.id}" ${s.special >= l.cost ? '' : 'disabled'}>${portraitHtml(k, 58, l.id)}<small>${l.name}</small><em>${IC.gem} ${l.cost}</em></button>`).join('')}</div>
+              : `<button class="look buy" data-act="buyLook" data-id="${k}" data-look="${l.id}" ${s.lookVouchers > 0 || s.special >= l.cost ? '' : 'disabled'}>${portraitHtml(k, 58, l.id)}<small>${l.name}</small><em>${s.lookVouchers > 0 ? 'Free (Pro)' : `${IC.gem} ${l.cost}`}</em></button>`).join('')}</div>
             <small class="muted">A special look is bought for ${b.name} only. It changes how ${b.name} looks, not how hard it hits.</small>
             ${need === null ? '' : `<button class="chunky tok wide" data-act="spFragOne" data-id="${k}" ${s.special >= META.special.fragOneCost ? '' : 'disabled'}>${META.special.fragOne} ${b.name} fragments · ${IC.gem} ${META.special.fragOneCost}</button>`}</div>
         </div>
@@ -328,6 +331,7 @@ export function createMenu(d: MenuDeps) {
     const n = claimableCount(s, now);
     return `
       <button class="chunky wide ${n ? 'primary' : ''}" data-act="claimAll" ${n ? '' : 'disabled'}>${n ? `Claim all (${n})` : 'Nothing to claim right now'}</button>
+      ${adFreeReady(s, now) || adFreeToday(s, now) ? `<div class="panelCard"><div class="quest"><div class="grow"><span>${adFreeToday(s, now) ? 'No ads today' : `Day ${s.streak.count} streak gift: a day without ads`}</span><small class="muted">${adFreeToday(s, now) ? 'Enjoy. Ads come back tomorrow.' : `Every ${META.adFreeStreak} days in a row. Claim it on a day you plan to play a lot.`}</small></div><button class="chunky ${adFreeToday(s, now) ? '' : 'primary'}" data-act="adFree" ${adFreeToday(s, now) ? 'disabled' : ''}>${adFreeToday(s, now) ? IC.check : 'Claim'}</button></div></div>` : ''}
       <div class="row between secHead"><b>Login calendar</b><small class="muted">One gift each day you play</small></div>
       <div class="cal">${META.calendar.map((c, i) => `<button class="day ${i < done ? 'done' : ''} ${i === today ? 'today' : ''} ${i === META.calendar.length - 1 ? 'big' : ''}" ${i === today ? 'data-act="cal"' : 'disabled'}>
           <small>Day ${i + 1}</small>${c.candy ? IC.candy : IC.frag}<b>${c.candy ?? c.frags}${c.candy && c.frags ? '+' : ''}</b>${i < done ? `<span class="tick">${IC.check}</span>` : ''}</button>`).join('')}</div>
@@ -520,6 +524,7 @@ export function createMenu(d: MenuDeps) {
       ${sheetMode === 'challenge' ? '' : `<details class="allWaves"><summary>See all 10 waves</summary><div class="waveList">${waveRows(waves)}</div></details>`}
       ${isStage() ? `<div class="seg where"><button class="${sheetHelp ? '' : 'on'}" data-help="0">Play alone</button><button class="${sheetHelp ? 'on' : ''}" data-help="1">With a helper</button></div>` : ''}
       ${netSheet() ? onlineBlock() : `<button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${META.energy.cost}</span></button>`}
+      ${isStage() && !sheetHelp && skipCost(s, sheetStage, sheetTier) !== null ? `<button class="chunky wide skipBtn" data-act="skip" data-stage="${sheetStage}" data-tier="${sheetTier}">Skip with tokens: ${'★'.repeat((stageStars(s, sheetStage, sheetTier) ?? 0) + 1)} for ${IC.gem} ${skipCost(s, sheetStage, sheetTier)}</button>` : ''}
       ${tickEnergy(s, d.now()) < META.energy.cost ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}
       ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the ${MAPS[sheetMap].coop?.split === 'rows' ? 'top' : 'left'} lane, <span class="pp p2">P2</span> the ${MAPS[sheetMap].coop?.split === 'rows' ? 'bottom' : 'right'}. You build on your own side with your own Sugar and earn from your own lane. ${MAPS[sheetMap].coop?.split === 'rows' ? 'The lanes merge into one straight lane across the middle. It is the border: you cannot build on the other side of it.' : 'The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.'}</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));
@@ -610,6 +615,7 @@ export function createMenu(d: MenuDeps) {
     } else if (act === 'star') { if (upgradeChar(s, b.dataset.id as TowerId)) { d.save(); render(); flash(`${TOWERS[b.dataset.id as TowerId].name} evolved: ${META.looks[s.stars[b.dataset.id as TowerId]]} look unlocked!`); } }
     else if (act === 'rank') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (buyRank(s, id)) { d.save(); render(); $('tabBody').scrollTop = y; flash(`${TOWERS[id].name} is level ${s.ranks[id]}!`); } }
     else if (act === 'cal') got('Login gift', claimCalendar(s, now, d.rng));
+    else if (act === 'adFree') { if (claimAdFree(s, now)) { d.save(); render(); flash('No ads for the rest of today.'); } }
     else if (act === 'quest') got('Quest complete', claimQuest(s, b.dataset.id as 'waves' | 'kills' | 'reach', d.rng));
     else if (act === 'mile') got('Milestone reached', claimMilestone(s, +b.dataset.id!, d.rng));
     else if (act === 'claimAll') { const r = claimAll(s, now, d.rng); if (r.candy || Object.keys(r.frags).length) got('All claimed', r); }
@@ -649,6 +655,14 @@ export function createMenu(d: MenuDeps) {
     if (st && sheetMode === 'challenge') { sheetTier = chalTier = st.dataset.stier as Tier; renderSheet(); return; }
     if (st) { if (!st.disabled && tierOpen(s, sheetStage, st.dataset.stier as Tier)) { sheetTier = st.dataset.stier as Tier; lobby?.cancel(); renderSheet(); } else flash(`Clear this stage on ${st.dataset.stier === 'hard' ? 'Easy' : 'Hard'} first.`); return; }
     if (t.closest('[data-act="editTeam"]')) { closeLobby(); $('sheet').classList.remove('show'); tab = 'mochi'; $('tabBody').scrollTop = 0; render(); return; }
+    const sk = t.closest<HTMLButtonElement>('[data-act="skip"]');
+    if (sk) {
+      const tier = sk.dataset.tier as Tier, stage = +sk.dataset.stage!, cost = skipCost(s, stage, tier);
+      if (cost === null) return;
+      if (s.special < cost) { flash(`Not enough Special Tokens: this star costs ${cost}.`); return; }
+      if (skipStage(s, stage, tier)) { d.save(); renderSheet(); render(); flash(`Stage ${stage}: ${'★'.repeat(stageStars(s, stage, tier)!)} with tokens.`); }
+      return;
+    }
     const sm = t.closest<HTMLElement>('[data-smode]');
     if (sm) { sheetMode = sm.dataset.smode as Mode; lobby?.cancel(); renderSheet(); return; }
     if (t.closest('[data-act="start"]') && s.loadout.length) {

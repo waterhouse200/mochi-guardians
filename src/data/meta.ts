@@ -18,6 +18,25 @@ export const META = {
   energy: { max: 30, regenMin: 15, cost: 5, /** Asking for a helper on your own stage. The helper pays the normal cost. */ helpCost: 10, start: 60, video: 10, /** Special Tokens for `tokenGain` energy. First-pass price. */ tokenCost: 20, tokenGain: 10 },
   /** Saved line-ups a player can switch between. */
   teamSets: 3,
+  /**
+   * Mochi Pro (owner decision 2026-12-12): a subscription. No ads, 3× speed always, `gems` Special Tokens each month
+   * of the plan (the first month's at purchase), and one free special look the first time ever. Prices live in the stores.
+   */
+  pro: {
+    plans: [
+      { id: 'pro1', months: 1, gems: 300, name: '1 month' },
+      { id: 'pro3', months: 3, gems: 300, name: '3 months' },
+      { id: 'pro6', months: 6, gems: 300, name: '6 months' },
+    ],
+    monthDays: 30,
+  },
+  /** Day-7 login-streak gift for free players: one day without ads. Pro players have none to skip. */
+  adFreeStreak: 7,
+  /**
+   * Skip a stage with Special Tokens: skip[n] is the price of star n+1 on a stage you have n stars on. Three buys for
+   * three stars, each dearer, so a full-star skip costs more than most players will pay for one stage.
+   */
+  skip: [5, 12, 20],
   special: {
     packs: [{ id: 'handful', tokens: 100 }, { id: 'pouch', tokens: 300 }, { id: 'jar', tokens: 800 }],
     /** Open one extra Daily Surprise right now (the daily timer is untouched). */

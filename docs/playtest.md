@@ -613,6 +613,16 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Interstitials never block play: no fill, no network or no consent means the run just starts. Google's test interstitial ids are in until the real ones go in `.env.release.local` (now four ad units: rewarded and interstitial per platform).
 - Checked in the browser: the run counter ticks, the speed button cycles 1×→2×→1× without videos, the Shop shows the Pro row. Owner checked on the iPhone: the ad showed on the third game.
 
+## 2026-12-12 — Real AdMob ids, gentler ad cadence, the gem economy (owner decisions)
+- AdMob: apps "Mochi Guardians" (iOS, Android) and four ad units created in the publisher account that also holds Alarm Pulse. App ids are in Info.plist and AndroidManifest.xml; unit ids in `.env.release.local` only. Both apps show "Requires review / limited ad serving" until they are on a store, so fill may be low at first. Nobody may tap ads on their own phone: Google flags that as invalid traffic.
+- Pre-game ads were every run from the 3rd: too much. Now every other run from the 3rd (3rd, 5th, 7th…). `ADS.preGameEvery`.
+- Results screen: two buttons side by side, green "View Ads ×2 Bonus Rewards" (doubles the run's Star Candy and fragments; still 3 a day) and gold "Continue without Bonus". Watching the bonus video replaces the post-game ad; otherwise it plays on Continue or Play again, never on top of the results.
+- Day-7 streak gift: a free player on streak day 7, 14, 21… can claim one day without ads from the Rewards tab (`META.adFreeStreak`). Pro players never see it.
+- Mochi Pro is now a subscription: 1, 3 or 6 months (`META.pro.plans`, prices in the stores, buttons "Coming soon"). Every month 300 Special Tokens, the first month's at purchase; the very first plan also gives one special look free (`lookVouchers`). Monthly gems and the plan's end are settled on app open (`tickPro`).
+- Skip a stage with tokens: 5 for ★, then 12 for ★★, then 20 for ★★★ on the same stage (`META.skip`). Clearing it this way opens the next stage like a real clear. Button sits under Start on the stage sheet.
+- Token packs stay "Coming soon": the owner wants to watch the gem economy before selling gems.
+- Checked in the browser: skip buys one star at a time, stage 16 opens, the results buttons lay out green/gold, the Pro plans show, the day-7 claim turns ads off for the day. Ads themselves only play on the phone.
+
 ## 2026-12-12 — 3× per run; upgrades never cheaper than the guardian (owner decisions)
 - The 3× video now unlocks 3× for that one run, not the whole day. Nothing about it is saved any more; each run starts at 1× with 3× locked again (Pro excepted).
 - Level 2 cost 0.8× the build price, so a 95-Sugar mochi upgraded for 76. Owner: an upgrade should cost at least as much as the mochi. `RULES.lv2.costMul` 0.8 → 1.0; Lv3–Lv5 (1.4 / 2.2 / 4.0) were already above it. BRIEF §5 updated. Sell still refunds everything spent, so a full-level Ichi now sells for 864 instead of 846.

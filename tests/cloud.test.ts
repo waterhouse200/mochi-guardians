@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ADS } from '../src/data/cloud';
-import { adsForPlay, adsLeft, grantPro, maxSpeed, newMeta, startPlay, useAd } from '../src/meta/meta';
+import { adFreeReady, adsForPlay, adsLeft, buyLook, claimAdFree, grantPro, maxSpeed, newMeta, postGameAd, preGameAd, skipCost, skipStage, startPlay, tickPro, touchDay, useAd } from '../src/meta/meta';
+import { META } from '../src/data/meta';
 import { loadMeta, saveMeta, saveText } from '../src/meta/save';
 import { moreProgress, newer } from '../src/net/cloud';
 import { consentStep } from '../src/net/ads';
@@ -31,14 +32,20 @@ describe('full-screen ads around a run', () => {
     const s = newMeta();
     const plays = [1, 2, 3, 4].map(() => startPlay(s, T));
     expect(plays).toEqual([1, 2, 3, 4]);
-    expect(plays.map((p) => adsForPlay(s, p))).toEqual([false, false, true, true]);
+    expect(plays.map((p) => adsForPlay(s, p, T))).toEqual([false, false, true, true]);
     expect(startPlay(s, T + DAY)).toBe(1);
+  });
+  it('play before every other run from the 3rd, and after each run unless the bonus video was watched', () => {
+    const s = newMeta();
+    expect([1, 2, 3, 4, 5, 6, 7].map((p) => preGameAd(s, p, T))).toEqual([false, false, true, false, true, false, true]);
+    expect([1, 2, 3, 4].map((p) => postGameAd(s, p, T, false))).toEqual([false, false, true, true]);
+    expect(postGameAd(s, 3, T, true)).toBe(false);
   });
   it('never show for Mochi Pro', () => {
     const s = newMeta();
-    grantPro(s);
-    expect(adsForPlay(s, startPlay(s, T))).toBe(false);
-    expect(adsForPlay(s, 99)).toBe(false);
+    grantPro(s, 'pro1', T);
+    expect(adsForPlay(s, startPlay(s, T), T)).toBe(false);
+    expect(preGameAd(s, 99, T)).toBe(false);
   });
   it('survive a save round trip', () => {
     const s = newMeta();
@@ -49,11 +56,93 @@ describe('full-screen ads around a run', () => {
   });
 });
 
+describe('day-7 streak gift: a day without ads', () => {
+  const streak = (n: number) => { const s = newMeta(); for (let i = 0; i < n; i++) touchDay(s, T + i * DAY); return s; };
+  it('is claimable on day 7 and 14, not before, and turns ads off for that day only', () => {
+    const now = T + 6 * DAY;
+    expect(adFreeReady(streak(6), T + 5 * DAY)).toBe(false);
+    const s = streak(7);
+    expect(adFreeReady(s, now)).toBe(true);
+    expect(claimAdFree(s, now)).toBe(true);
+    expect(adFreeReady(s, now)).toBe(false); // once per streak day
+    expect(adsForPlay(s, 5, now)).toBe(false);
+    expect(adsForPlay(s, 5, now + DAY)).toBe(true);
+    for (let i = 7; i < 14; i++) touchDay(s, T + i * DAY);
+    expect(adFreeReady(s, T + 13 * DAY)).toBe(true);
+  });
+  it('is not offered to Pro players', () => {
+    const s = streak(7);
+    grantPro(s, 'pro1', T);
+    expect(adFreeReady(s, T + 6 * DAY)).toBe(false);
+  });
+});
+
+describe('Mochi Pro plans', () => {
+  const MONTH = META.pro.monthDays * DAY;
+  it('pay the first month now, later months as they come, and end when the plan runs out', () => {
+    const s = newMeta();
+    expect(grantPro(s, 'pro3', T)).toBe(true);
+    expect(s.pro).toBe(true);
+    expect(s.special).toBe(300);
+    tickPro(s, T + MONTH - 1);
+    expect(s.special).toBe(300);
+    tickPro(s, T + 2 * MONTH + 1);
+    expect(s.special).toBe(900);
+    tickPro(s, T + 3 * MONTH);
+    expect(s.special).toBe(900); // three months, three payments
+    expect(s.pro).toBe(false);
+    expect(s.proPlan).toBeNull();
+  });
+  it('give one free special look on the first plan only', () => {
+    const s = newMeta();
+    grantPro(s, 'pro1', T);
+    expect(s.lookVouchers).toBe(1);
+    expect(buyLook(s, 'ichi', 5)).toBe(true);
+    expect(s.special).toBe(300); // no tokens spent
+    expect(s.lookVouchers).toBe(0);
+    grantPro(s, 'pro1', T + 10 * DAY);
+    expect(s.lookVouchers).toBe(0);
+    expect(buyLook(s, 'ichi', 6)).toBe(true);
+    expect(s.special).toBe(600 - 150); // the second look costs tokens
+  });
+  it('survive a save round trip', () => {
+    const s = newMeta();
+    grantPro(s, 'pro6', T);
+    const back = loadMeta({ getItem: () => saveText(s), setItem: () => {} });
+    expect(back.pro).toBe(true);
+    expect(back.proPlan?.until).toBe(T + 6 * MONTH);
+    expect(back.proSkinGiven).toBe(true);
+  });
+});
+
+describe('skipping a stage with tokens', () => {
+  it('sells one star at a time at 5, 12 then 20, and opens the next stage', () => {
+    const s = newMeta();
+    s.special = 100;
+    expect(skipCost(s, 1, 'easy')).toBe(5);
+    expect(skipCost(s, 2, 'easy')).toBeNull(); // not open yet
+    expect(skipStage(s, 1, 'easy')).toBe(true);
+    expect(s.stages).toEqual([1]);
+    expect(skipCost(s, 1, 'easy')).toBe(12);
+    expect(skipCost(s, 2, 'easy')).toBe(5);
+    expect(skipStage(s, 1, 'easy') && skipStage(s, 1, 'easy')).toBe(true);
+    expect(s.stages[0]).toBe(3);
+    expect(skipCost(s, 1, 'easy')).toBeNull(); // full stars
+    expect(s.special).toBe(100 - 5 - 12 - 20);
+  });
+  it('refuses without enough tokens', () => {
+    const s = newMeta();
+    s.special = 4;
+    expect(skipStage(s, 1, 'easy')).toBe(false);
+    expect(s.stages).toEqual([]);
+  });
+});
+
 describe('3× speed', () => {
   it('is 2× for everyone by default, 3× for Pro, and 2× in co-op no matter what', () => {
     const s = newMeta();
     expect(maxSpeed(s, false)).toBe(2);
-    grantPro(s);
+    grantPro(s, 'pro1', T);
     expect(maxSpeed(s, false)).toBe(3);
     expect(maxSpeed(s, true)).toBe(2);
   });

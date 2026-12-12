@@ -14,7 +14,7 @@ import { draw, fitView, type View } from '../guardians/render';
 import { auraOf, branchOf, upCost, type Owner, targetsOf } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 import { TIER_NAME, type Tier } from '../data/rules';
-import { adsForPlay, adsLeft, maxSpeed, metaBonus, recordRun, spendEnergy, startPlay, totalStars, touchDay, useAd } from '../meta/meta';
+import { adsLeft, maxSpeed, metaBonus, postGameAd, preGameAd, recordRun, spendEnergy, startPlay, totalStars, touchDay, useAd, type Reward } from '../meta/meta';
 import { SAVE_KEY, loadMeta, saveMeta, saveText } from '../meta/save';
 import { ADS, CLOUD, firebaseReady } from '../data/cloud';
 import { deleteCloud, moreProgress, newer, pullGcSave, pullSave, pushSave, type CloudSave } from '../net/cloud';
@@ -190,10 +190,12 @@ export function startApp(): Game {
   let runPlay = 0;
   /** 3× unlocked by a video for the run on screen only. */
   let fastRun = false;
+  /** What the run on the results screen paid, and whether its ×2 bonus video was watched. */
+  let endReward: Reward = { candy: 0, frags: {} }, bonusWatched = false;
   async function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy', online?: { meta: MetaBonus; meta2: MetaBonus; noWait: boolean; help: boolean }) {
     runPlay = startPlay(meta, Date.now()); save();
     // Online runs start in step with the other player, so no ad may hold one side up.
-    if (!online && ADS.preGame && adsForPlay(meta, runPlay)) await showInterstitial();
+    if (!online && preGameAd(meta, runPlay, Date.now())) await showInterstitial();
     if (!online) endNet();
     g.mode = mode;
     g.tier = tier;
@@ -442,14 +444,17 @@ export function startApp(): Game {
       $('endBody').innerHTML = `<p class="muted">${g.won ? `${g.map.def.name} · ${g.jars} of ${RULES.jars} jars left` : `${g.map.def.name} · fell on wave ${g.wave}. Check the strip: match the element and Air or Land.`}</p>`;
     }
     $('endLoot').innerHTML = (sum.box ? `<div class="boxOpen">${IC.chest}<b>Treasure box</b><small>First clear${g.tier === 'easy' ? '' : ' on ' + TIER_NAME[g.tier]}: ${g.stage % 10 === 0 ? 'boss box' : 'stage box'}</small></div>` : '') + rewardHtml(sum.reward);
-    const c = sum.reward.candy;
-    if (c > 0 && adsAvailable() && adsLeft(meta, 'double', Date.now()) > 0)
-      $('endLoot').insertAdjacentHTML('beforeend', `<button class="chunky wide adBtn" id="doubleBtn">${IC.play} Watch a video: +${c} more Star Candy</button>`);
     paintPortraits($('endLoot'), 0);
+    // Results: "View Ads ×2 Bonus Rewards" beside "Continue without Bonus". The bonus video stands in for the post-game ad.
+    endReward = sum.reward; bonusWatched = false;
+    const bonus = (sum.reward.candy > 0 || Object.keys(sum.reward.frags).length > 0) && adsAvailable() && adsLeft(meta, 'double', Date.now()) > 0;
+    $('bonusBtn').hidden = !bonus; ($('bonusBtn') as HTMLButtonElement).disabled = false;
+    $('bonusBtn').innerHTML = `${IC.play}<b>View Ads</b><small>×2 Bonus Rewards</small>`;
+    $('endRow').classList.toggle('single', !bonus);
+    $('collectBtn').innerHTML = bonus ? '<b>Continue</b><small>without Bonus</small>' : '<b>Continue</b>';
     $('perk').classList.remove('show'); $('banner').classList.remove('on'); $('toast').classList.remove('on');
     $('againBtn').hidden = $('game').classList.contains('online'); // an online run needs a new room
     $('end').classList.add('show');
-    if (ADS.postGame && adsForPlay(meta, runPlay)) void showInterstitial(); // the results wait underneath
   }
 
   function renderAll() { renderPreview(); renderPanel(); renderPerk(); renderEnd(); updateHud(); }
@@ -535,16 +540,29 @@ export function startApp(): Game {
   $('helpBtn').addEventListener('click', () => $('help').classList.add('show'));
   $('closeHelp').addEventListener('click', () => $('help').classList.remove('show'));
   $('preview').addEventListener('click', () => $('pvDetail').classList.toggle('on'));
-  $('collectBtn').addEventListener('click', () => toMenu('home'));
-  // Result screen: a rewarded video adds the run's Star Candy once more.
-  $('endLoot').addEventListener('click', async (ev) => {
-    const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('#doubleBtn');
-    if (!b || b.disabled) return;
-    const extra = Number(b.textContent?.match(/\+(\d+)/)?.[1]) || 0;
-    b.disabled = true; b.textContent = 'Loading video…';
+  /** Leaving the results: the post-game ad plays here unless the bonus video already did. */
+  let leaving = false;
+  async function leaveResults(then: () => void) {
+    if (leaving) return;
+    leaving = true;
+    try { if (postGameAd(meta, runPlay, Date.now(), bonusWatched)) await showInterstitial(); } finally { leaving = false; }
+    then();
+  }
+  $('collectBtn').addEventListener('click', () => leaveResults(() => toMenu('home')));
+  // Result screen: the ×2 bonus video pays the run's rewards once more (Star Candy and fragments).
+  $('bonusBtn').addEventListener('click', async () => {
+    const b = $('bonusBtn') as HTMLButtonElement;
+    if (b.disabled) return;
+    b.disabled = true; b.innerHTML = '<b>Loading…</b>';
     const ok = await playRewarded().catch((e) => { toast(String(e?.message ?? e)); return false; });
-    if (ok && useAd(meta, 'double', Date.now())) { meta.candy += extra; save(); b.outerHTML = `<p class="goldText">+${extra} Star Candy added</p>`; }
-    else { b.disabled = false; b.innerHTML = `${IC.play} Watch a video: +${extra} more Star Candy`; }
+    if (ok && useAd(meta, 'double', Date.now())) {
+      bonusWatched = true;
+      meta.candy += endReward.candy;
+      for (const k of Object.keys(endReward.frags) as (keyof typeof endReward.frags)[]) meta.frags[k] += endReward.frags[k]!;
+      save();
+      b.outerHTML = '<p class="goldText bonusDone" id="bonusBtn">×2 bonus added</p>';
+      $('collectBtn').innerHTML = '<b>Continue</b>';
+    } else { b.disabled = false; b.innerHTML = `${IC.play}<b>View Ads</b><small>×2 Bonus Rewards</small>`; }
   });
 
   $('againBtn').addEventListener('click', () => {
@@ -552,7 +570,7 @@ export function startApp(): Game {
     // Playing again is a new game: it costs energy like any other.
     if (!spendEnergy(meta, Date.now())) { toast(`Not enough energy: a game costs ${META.energy.cost}. +1 every ${META.energy.regenMin} min.`); return; }
     save();
-    startRun(g.mode, g.mapKey, g.coop, g.stage, g.tier);
+    leaveResults(() => startRun(g.mode, g.mapKey, g.coop, g.stage, g.tier));
   });
   new ResizeObserver(resize).observe($('wrap'));
 

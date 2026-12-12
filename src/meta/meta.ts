@@ -96,6 +96,14 @@ export interface MetaState {
   ads: { day: string; energy: number; double: number; plays: number };
   /** Mochi Pro (paid): no ads, 3× speed always. Set only after the store confirms the purchase. */
   pro: boolean;
+  /** The running Pro plan: when it ends, when the next monthly gems come, and how many. Null when not on Pro. */
+  proPlan: { until: number; nextGems: number; monthly: number } | null;
+  /** The first-ever Pro subscription gives one special look free; this remembers it was given. */
+  proSkinGiven: boolean;
+  /** Free special looks in hand (from Pro). `buyLook` spends one before asking for tokens. */
+  lookVouchers: number;
+  /** Day-7 streak gift: `day` is the ad-free day, `streak` the streak count it was claimed at. */
+  adFree: { day: string; streak: number };
 }
 
 const perChar = (v: number) => Object.fromEntries(ALL_MOCHI.map((k) => [k, v])) as Record<TowerId, number>;
@@ -105,7 +113,7 @@ export function newMeta(): MetaState {
     v: 1, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), skins: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
-    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], teams: [], team: 0, last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy', account: null, tourDone: false, ads: { day: '', energy: 0, double: 0, plays: 0 }, pro: false,
+    solo: {}, bestWave: 0, milestones: [], runs: [], streak: { count: 0, lastDay: '' }, loadout: [...DEFAULT_LOADOUT], teams: [], team: 0, last: null, looksOwned: {}, stages: [], stagesHard: {}, stagesHell: {}, owned: [], energy: META.energy.start, energyAt: 0, name: '', tier: 'easy', account: null, tourDone: false, ads: { day: '', energy: 0, double: 0, plays: 0 }, pro: false, proPlan: null, proSkinGiven: false, lookVouchers: 0, adFree: { day: '', streak: 0 },
   };
   initTeams(s);
   return s;
@@ -183,9 +191,37 @@ export function startPlay(s: MetaState, now: number): number {
   return ++adsToday(s, now).plays;
 }
 
-/** Whether full-screen ads surround today's run number `play` (see ADS). Mochi Pro and the first free runs skip them. */
-export function adsForPlay(s: MetaState, play: number): boolean {
-  return !s.pro && play > ADS.freePlaysPerDay;
+/** Whether today's run number `play` is past the free runs (see ADS). Mochi Pro and an ad-free day skip all ads. */
+export function adsForPlay(s: MetaState, play: number, now: number): boolean {
+  return !s.pro && !adFreeToday(s, now) && play > ADS.freePlaysPerDay;
+}
+
+/** A full-screen ad before this run: from the first ad run on, every `ADS.preGameEvery`-th run (every other one). */
+export function preGameAd(s: MetaState, play: number, now: number): boolean {
+  return ADS.preGame && adsForPlay(s, play, now) && (play - ADS.freePlaysPerDay - 1) % ADS.preGameEvery === 0;
+}
+
+/** A full-screen ad after this run, unless the player chose the ×2 bonus video instead (`bonusWatched`). */
+export function postGameAd(s: MetaState, play: number, now: number, bonusWatched: boolean): boolean {
+  return ADS.postGame && !bonusWatched && adsForPlay(s, play, now);
+}
+
+// ---------- day-7 streak gift: one day without ads ----------
+
+export function adFreeToday(s: MetaState, now: number): boolean {
+  return s.adFree.day === dayKey(now);
+}
+
+/** Claimable on every 7th streak day (META.adFreeStreak), once per such day, by players who see ads at all. */
+export function adFreeReady(s: MetaState, now: number): boolean {
+  const n = s.streak.count;
+  return !s.pro && n > 0 && n % META.adFreeStreak === 0 && s.adFree.streak !== n && !adFreeToday(s, now);
+}
+
+export function claimAdFree(s: MetaState, now: number): boolean {
+  if (!adFreeReady(s, now)) return false;
+  s.adFree = { day: dayKey(now), streak: s.streak.count };
+  return true;
 }
 
 /**
@@ -197,9 +233,52 @@ export function maxSpeed(s: MetaState, coop: boolean, fastRun = false): number {
   return s.pro || fastRun ? ADS.maxSpeed : ADS.freeSpeed;
 }
 
-/** Turn on Mochi Pro. Call this only after the store has confirmed a real purchase. */
-export function grantPro(s: MetaState): void {
+export type ProPlanId = (typeof META.pro.plans)[number]['id'];
+
+/**
+ * Start (or extend) Mochi Pro for a plan. Call this only after the store has confirmed a real purchase.
+ * The first month's gems come at once; later months arrive through `tickPro`. The very first subscription also gives
+ * one free special look.
+ */
+export function grantPro(s: MetaState, plan: ProPlanId, now: number): boolean {
+  const p = META.pro.plans.find((x) => x.id === plan);
+  if (!p) return false;
+  const month = META.pro.monthDays * 86400000;
+  const from = s.proPlan && s.proPlan.until > now ? s.proPlan.until : now;
   s.pro = true;
+  s.proPlan = { until: from + p.months * month, nextGems: (s.proPlan && s.proPlan.until > now ? s.proPlan.nextGems : now + month), monthly: p.gems };
+  s.special += p.gems;
+  if (!s.proSkinGiven) { s.proSkinGiven = true; s.lookVouchers++; }
+  return true;
+}
+
+/** Pay out monthly Pro gems that have come due, and end Pro when the plan runs out. Called from `touchDay`. */
+export function tickPro(s: MetaState, now: number): void {
+  const p = s.proPlan;
+  if (!p) return;
+  const month = META.pro.monthDays * 86400000;
+  while (p.nextGems <= now && p.nextGems < p.until) { s.special += p.monthly; p.nextGems += month; }
+  if (now >= p.until) { s.pro = false; s.proPlan = null; }
+}
+
+// ---------- skipping a stage with tokens ----------
+
+/** Price of the next star on a stage by paying tokens (META.skip), or null when the stage is closed or at 3 stars. */
+export function skipCost(s: MetaState, stage: number, tier: Tier): number | null {
+  if (!tierOpen(s, stage, tier)) return null;
+  const cur = stageStars(s, stage, tier) ?? 0;
+  return cur >= 3 ? null : META.skip[cur];
+}
+
+/** Buy the next star on a stage with tokens. The stage counts as cleared, so the next one opens. */
+export function skipStage(s: MetaState, stage: number, tier: Tier): boolean {
+  const cost = skipCost(s, stage, tier);
+  if (cost === null || s.special < cost) return false;
+  s.special -= cost;
+  const stars = (stageStars(s, stage, tier) ?? 0) + 1;
+  if (tier === 'easy') s.stages[stage - 1] = stars;
+  else (tier === 'hard' ? s.stagesHard : s.stagesHell)[stage] = stars;
+  return true;
 }
 
 /** Switch to another saved line-up. */
@@ -243,6 +322,7 @@ export function touchDay(s: MetaState, now: number): void {
     const yesterday = dayKey(now - 86400000);
     s.streak = { count: s.streak.lastDay === yesterday ? s.streak.count + 1 : 1, lastDay: today };
   }
+  tickPro(s, now);
 }
 
 // ---------- upgrades ----------
@@ -299,8 +379,10 @@ export function canWear(s: MetaState, id: TowerId, look: number): boolean {
 /** Buy a special look for one mochi with Special Tokens, and wear it. */
 export function buyLook(s: MetaState, id: TowerId, look: number): boolean {
   const def = META.special.looks.find((l) => l.id === look);
-  if (!def || !owns(s, id) || s.looksOwned[id]?.includes(look) || s.special < def.cost) return false;
-  s.special -= def.cost;
+  if (!def || !owns(s, id) || s.looksOwned[id]?.includes(look)) return false;
+  if (s.lookVouchers > 0) s.lookVouchers--; // a free look from Mochi Pro
+  else if (s.special < def.cost) return false;
+  else s.special -= def.cost;
   (s.looksOwned[id] ??= []).push(look);
   s.skins[id] = look;
   return true;
@@ -464,6 +546,7 @@ export function claimMilestone(s: MetaState, wave: number, rng: Rng): Reward | n
 /** How many things can be claimed right now on the Rewards tab. */
 export function claimableCount(s: MetaState, now: number): number {
   let n = calendarReady(s, now) ? 1 : 0;
+  if (adFreeReady(s, now)) n++;
   for (const q of META.quests) if (questReady(s, q.id)) n++;
   for (const m of META.milestones) if (milestoneReady(s, m.wave)) n++;
   return n;
@@ -473,6 +556,7 @@ export function claimAll(s: MetaState, now: number, rng: Rng): Reward {
   const total = emptyReward();
   const add = (r: Reward | null) => { if (r) mergeRewards(total, r); };
   add(claimCalendar(s, now, rng));
+  claimAdFree(s, now);
   for (const q of META.quests) add(claimQuest(s, q.id, rng));
   for (const m of META.milestones) add(claimMilestone(s, m.wave, rng));
   return total;

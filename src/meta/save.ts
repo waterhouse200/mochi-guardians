@@ -51,6 +51,10 @@ export function loadMeta(store: Store): MetaState {
         ? { day: data.ads.day, energy: Number(data.ads.energy) || 0, double: Number(data.ads.double) || 0, plays: Number(data.ads.plays) || 0 }
         : { day: '', energy: 0, double: 0, plays: 0 },
       pro: data.pro === true,
+      proPlan: data.proPlan && typeof data.proPlan.until === 'number' ? { until: data.proPlan.until, nextGems: Number(data.proPlan.nextGems) || data.proPlan.until, monthly: Number(data.proPlan.monthly) || 0 } : null,
+      proSkinGiven: data.proSkinGiven === true,
+      lookVouchers: typeof data.lookVouchers === 'number' && data.lookVouchers > 0 ? Math.floor(data.lookVouchers) : 0,
+      adFree: data.adFree && typeof data.adFree.day === 'string' ? { day: data.adFree.day, streak: Number(data.adFree.streak) || 0 } : { day: '', streak: 0 },
     };
     // Looks: older saves wear the newest evolution they have; never one that is not unlocked.
     for (const k of Object.keys(base.stars) as (keyof typeof base.stars)[]) { const v = data.skins?.[k]; const own = Array.isArray(data.looksOwned?.[k]) ? data.looksOwned![k]!.filter((n) => META.special.looks.some((l) => l.id === n)) : []; if (own.length) out.looksOwned[k] = own; out.skins[k] = typeof v === 'number' && Number.isInteger(v) && v >= 0 && (v <= out.stars[k] || own.includes(v)) ? v : out.stars[k]; }
