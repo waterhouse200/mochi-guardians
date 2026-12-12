@@ -881,15 +881,11 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 #panel .row.split .btn2 small.bStat i{font-style:normal}
 #panel .row.split .btn2 small.bStat i.up{color:#3fae4a}
 #panel .row.split .btn2 small.bStat i.down{color:#e5486e}
-/* Mochi page: what the mochi does in a run, level by level, with Sugar prices, to plan a line-up. */
-.battle{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:16px;background:#fffaf0;border:2px solid #ecd9b4}
-.battle .sub{margin-top:4px;font-size:13px}
-.lvSteps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.lvStep{display:flex;flex-direction:column;align-items:center;gap:0;padding:5px 2px;border-radius:12px;background:#fff3d9;border:1px solid #ecd9b4;min-width:0}
-.lvStep .lvN{font-size:10px;font-weight:900;color:#b86f0c}
-.lvStep b{font-size:16px;line-height:1.1}
-.lvStep small{font-size:10px;opacity:.8}
-.lvStep em{font-style:normal;font-size:10.5px;font-weight:800;color:#5a3d10;display:flex;align-items:center;gap:2px}
-.lvStep em .ic{width:11px;height:11px}
-.brCard{display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:14px;background:#fff;border:2px solid color-mix(in srgb,var(--e) 45%,#ecd9b4)}
-.brCard .row small{text-align:right;margin-left:8px;font-size:10.5px}
+/* Mochi page: a few short lines on what the mochi does in a run. */
+.battle{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border-radius:14px;background:#fffaf0;border:2px solid #ecd9b4}
+.battle small{font-size:11.5px;line-height:1.35}
+/* Energy price on Start and the co-op buttons: the bolt twice as big. */
+.eCost .ic{width:28px;height:28px}
+.eCost{font-size:1em;padding:1px 10px 1px 4px}
+.eCost{background:rgba(90,54,0,.28);font-size:1.1em}
+.eCost .ic{color:#fff;filter:drop-shadow(0 1px 0 rgba(90,54,0,.5))}

@@ -228,26 +228,19 @@ export function createMenu(d: MenuDeps) {
     const at = (lvl: number, br: BranchKey | null = null) => stats({ type: k, x: 0, y: 0, lvl, branch: br, cd: 0, spent: 0, owner: 0, buff: null } as unknown as TowerInst);
     const price = (lvl: number, br: BranchKey | null = null) => lvl === 0 ? b.cost : upCost({ type: k, lvl: lvl - 1, branch: br } as unknown as TowerInst);
     const num = (v: number) => (Math.round(v * 10) / 10).toString();
-    const cell = (lvl: number, br: BranchKey | null = null) => {
+    // One short line per level step: owner asked for a few stats, not a grid.
+    const line = (lvl: number, br: BranchKey | null = null) => {
       const st = at(lvl, br);
-      if (b.gen) return `<b>+${st.genAmt}</b><small>Sugar / ${st.gen}s</small>`;
-      if (st.mist) return '<b>30%</b><small>slow, no shots</small>';
-      return `<b>${num(st.dmg * f)}</b><small>${num(st.rate)}/s${st.multi > 1 ? ` ×${st.multi}` : ''}</small>`;
+      if (b.gen) return `+${st.genAmt} Sugar / ${st.gen}s`;
+      if (st.mist) return '30% slow';
+      return `${num(st.dmg * f)} dmg · ${num(st.rate)}/s${st.multi > 1 ? ` ×${st.multi}` : ''}`;
     };
-    const head = b.gen ? 'Sugar' : 'Damage · hits per second';
+    const prices = [0, 1, 2, 3, 4].map((L) => price(L));
     return `<div class="battle">
-      <div class="row between"><b>In a run</b><small class="muted">${b.dmg ? `your Lv ${s.ranks[k]} + stars: +${pct(power(s, k))} damage` : 'levels add nothing'}</small></div>
-      <div class="lvSteps">
-        <div class="lvStep"><span class="lvN">Lv1</span>${cell(0)}<em>${IC.sugar} ${price(0)} build</em></div>
-        <div class="lvStep"><span class="lvN">Lv2</span>${cell(1)}<em>${IC.sugar} ${price(1)}</em></div>
-      </div>
-      <small class="muted">${head}. Range ${num(at(0).range)} tiles at Lv1. Prices are Sugar inside a run.</small>
-      <b class="sub">Level 3: pick one speciality</b>
-      ${b.branches.map((B, i) => { const br = 'abc'[i] as BranchKey; return `<div class="brCard">
-        <div class="row between"><b>${B.name}</b><small class="muted">${B.desc}</small></div>
-        <div class="lvSteps">${[2, 3, 4].map((L) => `<div class="lvStep"><span class="lvN">Lv${L + 1}</span>${cell(L, br)}<em>${IC.sugar} ${price(L, br)}</em></div>`).join('')}</div>
-      </div>`; }).join('')}
-      <small class="muted">Full Lv5 costs ${IC.sugar} ${[0, 1, 2, 3, 4].reduce((a, L) => a + price(L, 'a'), 0)} in all.</small>
+      <b>In a run</b>
+      <small><b>Lv1</b> ${line(0)} → <b>Lv2</b> ${line(1)}</small>
+      ${b.branches.map((B, i) => { const br = 'abc'[i] as BranchKey; return `<small><b>${B.name}</b> (${B.desc}): Lv3 ${line(2, br)} → Lv5 ${line(4, br)}</small>`; }).join('')}
+      <small class="muted">Sugar: build ${prices[0]}, then ${prices.slice(1).join(' / ')} · Lv5 total ${prices.reduce((x, y) => x + y, 0)}</small>
     </div>`;
   }
 

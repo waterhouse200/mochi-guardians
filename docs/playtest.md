@@ -651,3 +651,4 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 ## 2026-12-12 — Home tap and line-up planning (owner playtest)
 - Tapping the home scene made the whole team hop in place, often behind the side buttons. Now a random mochi from the line-up (a different one each tap) runs out to the open middle, grows a little, jumps twice with its line above it, and walks back.
 - Owner wants to plan line-ups before a run. Each mochi's page now has "In a run": damage and hits per second at Lv1 and Lv2 (with that mochi's own level and stars), every level 3 speciality with its Lv3, Lv4 and Lv5 numbers, and the Sugar price of each step.
+- Same day: the level grid was too much. "In a run" is now a few short lines (Lv1 → Lv2, each speciality Lv3 → Lv5, Sugar prices). The energy bolt on Start and the co-op buttons is twice as big.
