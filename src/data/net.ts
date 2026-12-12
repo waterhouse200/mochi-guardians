@@ -1,7 +1,8 @@
 // Online co-op: timing, the room filter choices and the player ranks. Tune here.
 export const NET = {
-  /** Room server. Override with VITE_ROOM_SERVER at build time. */
-  url: ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_ROOM_SERVER) ?? 'ws://localhost:8787',
+  /** Room server: Cloud Run (project mochi-663da, asia-southeast1, service mochi-rooms). For a server on this Mac,
+   *  build with VITE_ROOM_SERVER=ws://<this Mac's address>:8787. */
+  url: ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_ROOM_SERVER) ?? 'wss://mochi-rooms-1029021958450.asia-southeast1.run.app',
   /** The host seals one frame of commands this often (ms). */
   frameMs: 100,
   /** Simulation ticks per frame; tick length is frameMs / ticksPerFrame. */
