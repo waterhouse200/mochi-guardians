@@ -647,3 +647,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - At Lv2 the panel hid the guardian's damage and speed while showing the three specialities. Today's numbers now stay, and each speciality shows its damage and speed after the upgrade (green up, red down).
 - Grandpa Gourd grew Leaf Buns too fast: every 8 s → every 12 s (50% slower).
 - Added `docs/balance.md` (made by `scripts/balance-table.ts`): every guardian's numbers and prices at each level, and Sugar vs enemy HP per wave and per stage. Owner found the 200-wave Easy too hard solo; the sheet shows why (see the summary there). No balance numbers changed yet.
+
+## 2026-12-12 — Home tap and line-up planning (owner playtest)
+- Tapping the home scene made the whole team hop in place, often behind the side buttons. Now a random mochi from the line-up (a different one each tap) runs out to the open middle, grows a little, jumps twice with its line above it, and walks back.
+- Owner wants to plan line-ups before a run. Each mochi's page now has "In a run": damage and hits per second at Lv1 and Lv2 (with that mochi's own level and stars), every level 3 speciality with its Lv3, Lv4 and Lv5 numbers, and the Sugar price of each step.

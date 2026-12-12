@@ -117,9 +117,10 @@ function drawLand(ctx: CanvasRenderingContext2D, w: number, h: number, hz: numbe
  * its own pace, turns to face where it is going, and now and then stops for a little jump. `hopAt` is the clock time
  * of the last tap. `scene.bottom` is where the journey card starts: the ground they walk on ends just above it.
  */
-export function paintVillage(cv: HTMLCanvasElement, clock: number, ids: TowerId[], hopAt = -9, scene?: { theme: Theme; bottom: number }): void {
+export function paintVillage(cv: HTMLCanvasElement, clock: number, ids: TowerId[], hopAt = -9, scene?: { theme: Theme; bottom: number }, star?: { i: number; at: number }): { x: number; y: number } | null {
   const w = cv.clientWidth, h = cv.clientHeight;
-  if (!w || !h) return;
+  if (!w || !h) return null;
+  let head: { x: number; y: number } | null = null;
   const ctx = prep(cv, w, h), base = Math.min(62, w / 6);
   const bottom = scene ? Math.min(h, scene.bottom) : h;
   const hz = scene ? bottom - Math.max(130, h * 0.2) : 0, feet0 = scene ? hz + 46 : h * 0.7, feet1 = bottom - 12, side = scene ? 64 : 0;
@@ -132,7 +133,7 @@ export function paintVillage(cv: HTMLCanvasElement, clock: number, ids: TowerId[
     const pace = 0.16 + 0.07 * ((i * 5) % 4), phase = i * 1.9 + 0.6, depth = ROWS3[i % 3];
     const swing = clock * pace + phase, vx = Math.cos(swing);
     return { id, i, depth, x: (i + 0.5) / n + roam * Math.sin(swing), vx, moving: Math.abs(vx) > 0.3 };
-  }).sort((a, b) => a.depth - b.depth);
+  }).sort((a, b) => (star && clock - star.at < STAR_TIME ? +(a.i === star.i) - +(b.i === star.i) : 0) || a.depth - b.depth);
   for (const m of crew) {
     const b = TOWERS[m.id], cell = base * (0.78 + 0.3 * m.depth);
     const tap = clock - hopAt - m.i * 0.07, hop = tap > 0 && tap < 0.5 ? Math.sin((tap / 0.5) * Math.PI) * 0.5 : 0;
@@ -140,13 +141,29 @@ export function paintVillage(cv: HTMLCanvasElement, clock: number, ids: TowerId[
     const idle = (clock * 0.5 + m.i * 0.37) % 3;
     const jump = m.moving ? Math.abs(Math.sin(clock * 7 + m.i)) * 0.07 : idle < 0.4 ? Math.sin((idle / 0.4) * Math.PI) * 0.3 : 0;
     // Feet stay on the ground band: further back is higher up and smaller.
-    const px = side + Math.max(0, Math.min(span - cell, m.x * span - cell / 2)), py = feet0 + m.depth * (feet1 - feet0) - cell;
+    let px = side + Math.max(0, Math.min(span - cell, m.x * span - cell / 2)), py = feet0 + m.depth * (feet1 - feet0) - cell;
+    let size = cell, lift = jump + hop;
+    // The tapped mochi: runs out to the open middle (clear of the side buttons and the stage card), jumps twice, goes back.
+    const st = star && star.i === m.i ? clock - star.at : -1;
+    if (st >= 0 && st < STAR_TIME) {
+      const k = st < 0.35 ? st / 0.35 : st > STAR_TIME - 0.35 ? (STAR_TIME - st) / 0.35 : 1, e = k * k * (3 - 2 * k);
+      size = cell * (1 + 0.45 * e);
+      const cx = w / 2 - size / 2, cy = feet0 + 0.45 * (feet1 - feet0) - size;
+      px += (cx - px) * e; py += (cy - py) * e;
+      const hold = st - 0.35, hops = hold > 0 && hold < STAR_TIME - 0.7 ? Math.abs(Math.sin((hold / (STAR_TIME - 0.7)) * Math.PI * 2)) * 1.1 : 0;
+      lift = hops;
+      head = { x: px + size / 2, y: py - lift * size };
+    }
     ctx.save();
-    ctx.translate(px + cell / 2, py);
-    if (m.vx < 0) ctx.scale(-1, 1);
-    ctx.translate(-cell / 2, 0);
+    ctx.translate(px + size / 2, py);
+    if (m.vx < 0 && !head) ctx.scale(-1, 1);
+    ctx.translate(-size / 2, 0);
     drawMochi(ctx, { kind: 'guardian', id: m.id, el: b.el, color: b.color, aura: false, lvl: 0, branch: null, evo: SKINS[m.id] ?? 0 },
-      { cell, clock: clock + m.i * 0.37, x: 0, y: -(jump + hop), angle: -0.6, squash: jump + hop > 0.05 ? -0.3 * (jump + hop) : 0, bare: true });
+      { cell: size, clock: clock + m.i * 0.37, x: 0, y: -lift, angle: -0.6, squash: lift > 0.05 ? -0.3 * lift : 0, bare: true });
     ctx.restore();
   }
+  return head;
 }
+
+/** How long a tapped home mochi stays out in the middle (s). */
+export const STAR_TIME = 1.8;

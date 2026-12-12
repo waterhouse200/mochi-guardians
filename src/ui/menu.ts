@@ -9,6 +9,7 @@ import { META } from '../data/meta';
 import { RULES, TIERS, TIER_NAME, type Tier } from '../data/rules';
 import { STAGES, THEMES, stageInfo } from '../data/stages';
 import { doubleCover, loadMap } from '../guardians/map';
+import { stats, upCost, type BranchKey, type TowerInst } from '../guardians/towers';
 import { stageWave } from '../guardians/stages';
 import { HEROES } from '../data/heroes';
 import { ALL_MOCHI, SPECIAL, TOWERS, type TowerId } from '../data/towers';
@@ -23,7 +24,7 @@ import {
 import { IC } from './icons';
 import { NET, rankOf } from '../data/net';
 import { Lobby, type RoomCfg, type StartInfo } from '../net/lobby';
-import { paintMiniMap, paintPortraits, paintVillage, portraitHtml, setSkins } from './portrait';
+import { paintMiniMap, paintPortraits, paintVillage, portraitHtml, setSkins, STAR_TIME } from './portrait';
 
 type Tab = 'mochi' | 'upgrades' | 'home' | 'chart' | 'rewards' | 'stages' | 'shop';
 
@@ -88,7 +89,7 @@ export function createMenu(d: MenuDeps) {
   }
 
   const LINES = ["Let's go!", 'Snack time!', 'We got this!', 'One more run?', 'Guard the jars!', 'Squish them!', 'Wheee!', 'Tag, you are it!'];
-  let hopAt = -9, bubbleUntil = 0;
+  let hopAt = -9, bubbleUntil = 0, star: { i: number; at: number } | undefined;
   const LAUGHS = ['Hehehe!', 'Ahaha!', 'Tee-hee!', 'Boing!'];
 
   function railBtn(id: Tab, label: string, icon: string, dot: boolean): string {
@@ -218,6 +219,38 @@ export function createMenu(d: MenuDeps) {
   const tgText = (k: TowerId) => { const tg = TOWERS[k].tg; return tg === 'both' ? 'Air + Land' : tg === 'air' ? 'Air only' : tg === 'none' ? 'Economy' : 'Land only'; };
   const starRow = (n: number) => `<div class="starRow">${'★'.repeat(n)}<span>${'★'.repeat(5 - n)}</span></div>`;
 
+  /**
+   * What a mochi does in a run, for planning a line-up: numbers at each level (with this mochi's own level and stars),
+   * the Sugar price of each step, and the specialities it can pick at level 3.
+   */
+  function battle(k: TowerId): string {
+    const b = TOWERS[k], f = 1 + power(s, k);
+    const at = (lvl: number, br: BranchKey | null = null) => stats({ type: k, x: 0, y: 0, lvl, branch: br, cd: 0, spent: 0, owner: 0, buff: null } as unknown as TowerInst);
+    const price = (lvl: number, br: BranchKey | null = null) => lvl === 0 ? b.cost : upCost({ type: k, lvl: lvl - 1, branch: br } as unknown as TowerInst);
+    const num = (v: number) => (Math.round(v * 10) / 10).toString();
+    const cell = (lvl: number, br: BranchKey | null = null) => {
+      const st = at(lvl, br);
+      if (b.gen) return `<b>+${st.genAmt}</b><small>Sugar / ${st.gen}s</small>`;
+      if (st.mist) return '<b>30%</b><small>slow, no shots</small>';
+      return `<b>${num(st.dmg * f)}</b><small>${num(st.rate)}/s${st.multi > 1 ? ` ×${st.multi}` : ''}</small>`;
+    };
+    const head = b.gen ? 'Sugar' : 'Damage · hits per second';
+    return `<div class="battle">
+      <div class="row between"><b>In a run</b><small class="muted">${b.dmg ? `your Lv ${s.ranks[k]} + stars: +${pct(power(s, k))} damage` : 'levels add nothing'}</small></div>
+      <div class="lvSteps">
+        <div class="lvStep"><span class="lvN">Lv1</span>${cell(0)}<em>${IC.sugar} ${price(0)} build</em></div>
+        <div class="lvStep"><span class="lvN">Lv2</span>${cell(1)}<em>${IC.sugar} ${price(1)}</em></div>
+      </div>
+      <small class="muted">${head}. Range ${num(at(0).range)} tiles at Lv1. Prices are Sugar inside a run.</small>
+      <b class="sub">Level 3: pick one speciality</b>
+      ${b.branches.map((B, i) => { const br = 'abc'[i] as BranchKey; return `<div class="brCard">
+        <div class="row between"><b>${B.name}</b><small class="muted">${B.desc}</small></div>
+        <div class="lvSteps">${[2, 3, 4].map((L) => `<div class="lvStep"><span class="lvN">Lv${L + 1}</span>${cell(L, br)}<em>${IC.sugar} ${price(L, br)}</em></div>`).join('')}</div>
+      </div>`; }).join('')}
+      <small class="muted">Full Lv5 costs ${IC.sugar} ${[0, 1, 2, 3, 4].reduce((a, L) => a + price(L, 'a'), 0)} in all.</small>
+    </div>`;
+  }
+
   /** Mochi: one guardian on a stage, the whole cast as tiles underneath. */
   function mochi(): string {
     const k = selChar, b = TOWERS[k], need = fragNeed(s, k), have = s.frags[k], stars = s.stars[k] + 1, can = need !== null && have >= need;
@@ -239,6 +272,7 @@ export function createMenu(d: MenuDeps) {
         </div>
         <div class="stageFoot">
           <button class="chunky wide ${inTeam ? 'onTeam' : ''}" data-act="team" data-id="${k}">${inTeam ? IC.check + ' In your line-up · tap to take out' : s.loadout.length >= RULES.loadoutSize ? 'Line-up full: tap × on one above first' : '+ Add to your line-up'}</button>
+          ${battle(k)}
           <div class="lvRow"><span class="lvBadge">Lv ${lv}</span><div class="grow"><div class="pips">${Array.from({ length: META.rank.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>
             <small class="muted">${b.name} hits +${pct(lv * META.rank.dmg)} harder${lvCost === null ? '. Max level.' : `. Next level: +${pct(META.rank.dmg)}.`}</small></div></div>
           ${lvCost === null ? '' : `<div class="row gap lvBtns"><button class="chunky ${s.candy >= lvCost ? 'primary' : ''}" data-act="rank" data-id="${k}" ${s.candy >= lvCost ? '' : 'disabled'}>Level up · ${IC.candy} ${lvCost}</button>
@@ -388,8 +422,10 @@ export function createMenu(d: MenuDeps) {
     paintPortraits($('tabBody'), clock);
     if ($('sheet').classList.contains('show')) paintPortraits($('sheetBox'), clock);
     const crew = document.getElementById('crew') as HTMLCanvasElement | null;
-    if (crew) paintVillage(crew, clock, s.loadout, hopAt, { theme: stageInfo(curStage()).theme, bottom: (document.querySelector('.journey') as HTMLElement | null)?.offsetTop ?? crew.clientHeight });
+    const head = crew ? paintVillage(crew, clock, s.loadout, hopAt, { theme: stageInfo(curStage()).theme, bottom: (document.querySelector('.journey') as HTMLElement | null)?.offsetTop ?? crew.clientHeight }, star) : null;
     const bub = document.getElementById('bubble');
+    // The bubble rides above the mochi out in the middle.
+    if (bub && head && crew) { bub.style.left = crew.offsetLeft + head.x + 'px'; bub.style.top = crew.offsetTop + head.y - 34 + 'px'; bub.style.translate = '-30% 0'; }
     if (bub && bub.classList.contains('on') && clock > bubbleUntil) bub.classList.remove('on');
   }
 
@@ -554,7 +590,7 @@ export function createMenu(d: MenuDeps) {
     logo.classList.remove('laugh'); void logo.offsetWidth; logo.classList.add('laugh');
     hopAt = clock; bubbleUntil = clock + 1.4;
     const bub = document.getElementById('bubble');
-    if (bub) { bub.textContent = LAUGHS[Math.floor(Math.random() * LAUGHS.length)]; bub.style.left = '8%'; bub.classList.add('on'); }
+    if (bub) { bub.textContent = LAUGHS[Math.floor(Math.random() * LAUGHS.length)]; bub.style.left = '8%'; bub.style.top = ''; bub.style.translate = ''; star = undefined; bub.classList.add('on'); }
   });
   $('tabBody').addEventListener('click', (ev) => {
     const nav = (ev.target as HTMLElement).closest<HTMLElement>('button[data-tab]');
@@ -568,11 +604,13 @@ export function createMenu(d: MenuDeps) {
     const act = b.dataset.act, now = d.now();
     if (act === 'play') openSheet(b.dataset.mode as Mode, !!b.dataset.coop);
     else if (act === 'stage') openSheet('solo', false, +b.dataset.n!); else if (act === 'hop') {
-      // Tap the village: the team hops and one of them cheers.
-      hopAt = clock; bubbleUntil = clock + 1.4;
+      // Tap the village: a random mochi from the line-up runs out to the open middle, jumps and cheers.
+      if (!s.loadout.length) return;
+      let i = Math.floor(Math.random() * s.loadout.length);
+      if (star && s.loadout.length > 1 && i === star.i) i = (i + 1) % s.loadout.length; // a different one each tap
+      star = { i, at: clock }; bubbleUntil = clock + STAR_TIME - 0.3;
       const bub = $('bubble');
       bub.textContent = LINES[Math.floor(Math.random() * LINES.length)];
-      bub.style.left = 22 + Math.random() * 46 + '%';
       bub.classList.add('on');
     }
     else if (act === 'pickChar') { selChar = b.dataset.id as TowerId; const y = $('tabBody').scrollTop; render(); $('tabBody').scrollTop = y > 120 ? 0 : y; }
