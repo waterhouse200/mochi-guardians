@@ -3,16 +3,17 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const FILE = new URL('./ranking.json', import.meta.url);
+const REPORTS_FILE = new URL('./reports.json', import.meta.url);
 const useFirestore = process.env.RANK_STORE === 'firestore';
-let doc = null;
+let db = null;
 
-async function firestoreDoc() {
-  if (!doc) {
+async function firestoreDoc(id = 'coopRanking') {
+  if (!db) {
     const { initializeApp } = await import('firebase-admin/app');
     const { getFirestore } = await import('firebase-admin/firestore');
-    doc = getFirestore(initializeApp()).doc('server/coopRanking');
+    db = getFirestore(initializeApp());
   }
-  return doc;
+  return db.doc(`server/${id}`);
 }
 
 export async function loadBoard() {
@@ -27,4 +28,18 @@ export async function loadBoard() {
 export async function saveBoard(board) {
   if (useFirestore) await (await firestoreDoc()).set({ board: JSON.stringify(board), at: Date.now() });
   else writeFileSync(FILE, JSON.stringify(board));
+}
+
+/** Name reports: { [reported name]: { by: [reporter names], at: ms of the last report } }. Kept so the owner can review them. */
+export async function loadReports() {
+  if (useFirestore) {
+    const snap = await (await firestoreDoc('nameReports')).get();
+    return snap.exists ? JSON.parse(snap.get('reports') ?? '{}') : {};
+  }
+  try { return JSON.parse(readFileSync(REPORTS_FILE, 'utf8')); } catch { return {}; }
+}
+
+export async function saveReports(reports) {
+  if (useFirestore) await (await firestoreDoc('nameReports')).set({ reports: JSON.stringify(reports), at: Date.now() });
+  else writeFileSync(REPORTS_FILE, JSON.stringify(reports));
 }

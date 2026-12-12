@@ -8,4 +8,5 @@ firebase-debug.log
 firestore-debug.log
 .firebase/
 server/ranking.json
+server/reports.json
 docs/*.aab

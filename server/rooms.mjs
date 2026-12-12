@@ -4,12 +4,24 @@
 import { WebSocketServer } from 'ws';
 import { createServer } from 'node:http';
 import { allBoards, record } from './ranking.mjs';
-import { loadBoard, saveBoard as storeBoard } from './store.mjs';
+import { loadBoard, loadReports, saveBoard as storeBoard, saveReports as storeReports } from './store.mjs';
+import { BLOCK_MAX, REPORT_HIDE, REPORT_MAX_PER_CONN, cleanName, nameBlocked } from './names.mjs';
 
 /** Co-op maps that have rankings (src/data/maps.ts COOP_MAPS). */
 const COOP_MAPS = ['lanes', 'twin'];
 let board = await loadBoard();
 const saveBoard = () => storeBoard(board).catch((e) => console.error('ranking not saved', e));
+const reports = await loadReports();
+const saveReports = () => storeReports(reports).catch((e) => console.error('reports not saved', e));
+/** A name enough different players reported: kept off the rankings, and its owner plays under a stand-in name. */
+const hidden = (name) => (reports[name]?.by.length ?? 0) >= REPORT_HIDE;
+/** The name a player gets on this server: tidied, and swapped for "Mochi1234" if it is rude or was reported. */
+const serverName = (raw) => {
+  const n = cleanName(raw);
+  return n.length >= 3 && !nameBlocked(n) && !hidden(n) ? n : 'Mochi' + (1000 + ((Math.random() * 9000) | 0));
+};
+/** Rankings without hidden or rude names (older entries may hold one). */
+const shownBoard = () => Object.fromEntries(Object.entries(board).filter(([n]) => !hidden(n) && !nameBlocked(n)));
 
 const PORT = +(process.env.PORT ?? 8787);
 // Plain HTTP answers "ok" (for the host's health checks); phones upgrade to a WebSocket on the same port.
@@ -61,7 +73,9 @@ function newCode() {
     if (![...rooms.values()].some((r) => r.code === c)) return c;
   }
 }
-const fits = (room, me, wantStars) => !room.code && room.host !== me && me.me.stars >= room.minStars && room.host.me.stars >= wantStars;
+/** Either player reported the other: they are never matched. */
+const blocks = (a, b) => a.blocked.includes(b.me.name) || b.blocked.includes(a.me.name);
+const fits = (room, me, wantStars) => !room.code && room.host !== me && !blocks(room.host, me) && me.me.stars >= room.minStars && room.host.me.stars >= wantStars;
 
 wss.on('connection', (ws) => {
   ws.alive = true;
@@ -70,12 +84,27 @@ wss.on('connection', (ws) => {
     let m;
     try { m = JSON.parse(String(raw)); } catch { return; }
     if (m.t === 'hello') {
-      ws.me = { name: String(m.name ?? 'Mochi').slice(0, 16), stars: Math.max(0, Math.min(900, m.stars | 0)), profile: m.profile ?? null };
+      ws.me = { name: serverName(m.name), stars: Math.max(0, Math.min(900, m.stars | 0)), profile: m.profile ?? null };
+      ws.blocked = Array.isArray(m.blocked) ? m.blocked.slice(-BLOCK_MAX).map((n) => cleanName(n)) : [];
+      ws.reports = 0;
+      // The phone shows its own name; tell it when the server had to use a stand-in.
+      if (ws.me.name !== cleanName(m.name)) send(ws, { t: 'renamed', name: ws.me.name });
       send(ws, { t: 'rooms', rooms: listing() });
     } else if (!ws.me) return;
     else if (m.t === 'relay') { if (ws.peer) send(ws.peer, { t: 'relay', d: m.d }); }
     else if (m.t === 'list') send(ws, { t: 'rooms', rooms: listing() });
-    else if (m.t === 'board') send(ws, { t: 'board', boards: allBoards(board, COOP_MAPS, ws.me.name) });
+    else if (m.t === 'board') send(ws, { t: 'board', boards: allBoards(shownBoard(), COOP_MAPS, ws.me.name) });
+    else if (m.t === 'report') {
+      const name = cleanName(m.name);
+      if (!name || name === ws.me.name || ws.reports >= REPORT_MAX_PER_CONN) return;
+      ws.reports++;
+      if (!ws.blocked.includes(name)) ws.blocked.push(name);
+      const r = (reports[name] ??= { by: [], at: 0 });
+      if (!r.by.includes(ws.me.name)) r.by.push(ws.me.name);
+      r.at = Date.now();
+      console.log(`name report: "${name}" by "${ws.me.name}" (${r.by.length})`);
+      saveReports();
+    }
     else if (m.t === 'result') {
       // Either phone may report; the second report of the same game is a no-op.
       const gm = ws.game, wave = Math.floor(+m.wave);
@@ -103,6 +132,7 @@ wss.on('connection', (ws) => {
     } else if (m.t === 'join') {
       const r = rooms.get(m.id);
       if (!r || ws.peer) return send(ws, { t: 'error', msg: 'That room is gone.' });
+      if (blocks(r.host, ws)) return send(ws, { t: 'error', msg: 'That room is gone.' });
       if (!fits(r, ws, 0)) return send(ws, { t: 'error', msg: `That room asks for ${r.minStars} stars or more.` });
       closeRoom(ws);
       pair(r, ws);

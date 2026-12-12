@@ -1,4 +1,5 @@
 import { META } from '../data/meta';
+import { BLOCK_MAX, nameBlocked } from '../data/names';
 // Local save. localStorage for now; BRIEF §10 P3 moves this to IndexedDB and then cloud save.
 import { SPECIAL } from '../data/towers';
 import { cleanLoadout, initTeams, newMeta, type MetaState } from './meta';
@@ -42,7 +43,9 @@ export function loadMeta(store: Store): MetaState {
       // Saves from before energy existed start with the full opening amount.
       energy: typeof data.energy === 'number' && data.energy >= 0 ? Math.floor(data.energy) : META.energy.start,
       energyAt: typeof data.energyAt === 'number' && data.energyAt > 0 ? data.energyAt : 0,
-      name: typeof data.name === 'string' ? data.name.slice(0, 16) : '',
+      // A name the filter now refuses is dropped; a fresh made-up one replaces it.
+      name: typeof data.name === 'string' && !nameBlocked(data.name) ? data.name.slice(0, 16) : '',
+      ...(Array.isArray(data.blocked) ? { blocked: data.blocked.filter((n): n is string => typeof n === 'string').slice(-BLOCK_MAX).map((n) => n.slice(0, 16)) } : {}),
       account: data.account && (data.account.kind === 'guest' || data.account.kind === 'gamecenter')
         ? { kind: data.account.kind, ...(typeof data.account.gcName === 'string' ? { gcName: data.account.gcName.slice(0, 40) } : {}), ...(typeof data.account.gcId === 'string' ? { gcId: data.account.gcId.slice(0, 80) } : {}) }
         : null,

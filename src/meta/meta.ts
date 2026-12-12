@@ -3,6 +3,7 @@ import type { Rng } from '../core/rng';
 import type { MapId } from '../data/maps';
 import { ADS } from '../data/cloud';
 import { META } from '../data/meta';
+import { BLOCK_MAX, nameBlocked } from '../data/names';
 import { RULES } from '../data/rules';
 import { ALL_MOCHI, DEFAULT_LOADOUT, LOADOUT, SPECIAL, TOWERS, type TowerId } from '../data/towers';
 import type { Tier } from '../data/rules';
@@ -92,6 +93,8 @@ export interface MetaState {
   energyAt: number;
   /** Name shown to other players online. Made up on first use; never the player's real name. */
   name: string;
+  /** Player names this player reported: hidden on their rankings and never matched with them online. */
+  blocked?: string[];
   /** How the player signed in on the welcome screen; null until they choose. */
   account: Account | null;
   /** The first-launch tour has been shown (finished or skipped). */
@@ -752,9 +755,20 @@ export function setName(s: MetaState, raw: string): string | null {
   if (name.length < 3) return 'Use at least 3 letters.';
   if (name.length > 16) return 'Use 16 letters or fewer.';
   if (!/^[\p{L}\p{N} ]+$/u.test(name)) return 'Use only letters, numbers and spaces.';
+  if (nameBlocked(name)) return 'Please pick a kinder name.';
   s.name = name;
   return null;
 }
+
+/** Report another player's name: it is blocked for this player from now on. Returns false if already blocked. */
+export function blockName(s: MetaState, name: string): boolean {
+  const list = (s.blocked ??= []);
+  if (!name || list.includes(name)) return false;
+  list.push(name);
+  if (list.length > BLOCK_MAX) list.splice(0, list.length - BLOCK_MAX);
+  return true;
+}
+export const isBlocked = (s: MetaState, name: string): boolean => !!s.blocked?.includes(name);
 
 export function rollName(s: MetaState, rng: Rng): string {
   s.name = NAME_A[rng.int(NAME_A.length)] + NAME_B[rng.int(NAME_B.length)] + (10 + rng.int(90));

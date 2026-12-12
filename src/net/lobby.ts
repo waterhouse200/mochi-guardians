@@ -10,7 +10,8 @@ export interface PlayerInfo { name: string; stars: number; profile: MetaBonus | 
 export interface RoomCfg { mode: Mode; map: MapId; tier: Tier; noWait: boolean; stage?: number }
 export interface RoomInfo { id: number; name: string; stars: number; minStars: number; cfg: RoomCfg }
 /** `self` is exactly what this phone told the server; the other phone plays with that same copy. */
-export interface StartInfo { me: 0 | 1; seed: number; cfg: RoomCfg; peer: PlayerInfo; self: PlayerInfo; link: Link; report: (wave: number) => void }
+/** `reportPeer` reports the partner's name (it is blocked for this player too). */
+export interface StartInfo { me: 0 | 1; seed: number; cfg: RoomCfg; peer: PlayerInfo; self: PlayerInfo; link: Link; report: (wave: number) => void; reportPeer: () => void }
 /** One row of a ranking. Players with the same score share a place: 1, 1, 3. */
 export interface RankRow { pos: number; name: string; score: number }
 /** The 6 co-op rankings (key `map|tier`) and the overall one, from the room server. */
@@ -33,12 +34,15 @@ export class Lobby {
   onUpdate: () => void = () => {};
   onStart: (s: StartInfo) => void = () => {};
   onError: (msg: string) => void = () => {};
+  /** The server would not use this player's name (rude, or reported by several players) and gave a stand-in. */
+  onRenamed: (name: string) => void = () => {};
 
-  constructor(url: string, private me: PlayerInfo) {
+  /** `blocked`: names this player reported; the server never matches them. */
+  constructor(private url: string, private me: PlayerInfo, blocked: string[] = []) {
     this.ws = new WebSocket(url);
     this.ws.onopen = () => {
       this.open = true; this.state = 'ready';
-      this.raw({ t: 'hello', ...me });
+      this.raw({ t: 'hello', ...me, blocked });
       for (const m of this.queue) this.raw(m);
       this.queue = [];
       this.onUpdate();
@@ -49,6 +53,7 @@ export class Lobby {
       if (m.t === 'rooms') { this.rooms = m.rooms as RoomInfo[]; this.onUpdate(); }
       else if (m.t === 'board') { this.boards = m.boards as Boards; this.onUpdate(); }
       else if (m.t === 'waiting') { this.waiting = m.id as number; this.code = (m.code as string | null) ?? null; this.onUpdate(); }
+      else if (m.t === 'renamed') { this.me = { ...this.me, name: String(m.name) }; this.onRenamed(this.me.name); this.onUpdate(); }
       else if (m.t === 'error') { this.onError(String(m.msg)); this.onUpdate(); }
       else if (m.t === 'relay') this.link?.onMessage(m.d);
       else if (m.t === 'left') this.link?.onPeerLeft();
@@ -60,7 +65,7 @@ export class Lobby {
           close: () => this.close(),
         };
         this.link = link;
-        this.onStart({ me: m.me as 0 | 1, seed: m.seed as number, cfg: m.cfg as RoomCfg, peer: m.peer as PlayerInfo, self: this.me, link, report: (wave) => this.raw({ t: 'result', wave }) });
+        this.onStart({ me: m.me as 0 | 1, seed: m.seed as number, cfg: m.cfg as RoomCfg, peer: m.peer as PlayerInfo, self: this.me, link, report: (wave) => this.raw({ t: 'result', wave }), reportPeer: () => this.report((m.peer as PlayerInfo).name) });
       }
     };
     const down = () => {
@@ -78,6 +83,15 @@ export class Lobby {
   }
   refresh(): void { this.raw({ t: 'list' }); }
   askBoards(): void { this.raw({ t: 'board' }); }
+  /** Report a player's name to the server. After the game the link may be closed: then a short new connection sends it. */
+  report(name: string): void {
+    if (this.open && this.ws.readyState === WebSocket.OPEN) { this.raw({ t: 'report', name }); return; }
+    try {
+      const ws = new WebSocket(this.url);
+      ws.onopen = () => { ws.send(JSON.stringify({ t: 'hello', ...this.me })); ws.send(JSON.stringify({ t: 'report', name })); window.setTimeout(() => ws.close(), 1000); };
+      ws.onerror = () => { /* offline: the name stays blocked on this phone */ };
+    } catch { /* offline */ }
+  }
   create(cfg: RoomCfg, minStars: number): void { this.raw({ t: 'create', cfg, minStars }); }
   join(id: number): void { this.raw({ t: 'join', id }); }
   /** Open a private room: it gets a code to share and is not listed or quick-matched. */

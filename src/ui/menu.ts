@@ -17,7 +17,7 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, adFreeReady, adFreeToday, claimAdFree, skipCost, skipStage, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, adsLeft, useAd, addEnergy, specialRank, stageStars, tierOpen, openChest, power, questReady, weeklyReady, claimWeekly, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, setName, totalStars,
+  fragNeed, milestoneReady, specialChest, adFreeReady, adFreeToday, claimAdFree, skipCost, skipStage, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, adsLeft, useAd, addEnergy, specialRank, stageStars, tierOpen, openChest, power, questReady, weeklyReady, claimWeekly, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, setName, totalStars, blockName, isBlocked,
 } from '../meta/meta';
 import { IC } from './icons';
 import { getLevels, setLevels } from '../core/audio';
@@ -75,6 +75,8 @@ export function createMenu(d: MenuDeps) {
   let sheetOnline = false, lobby: Lobby | null = null, starMin = 0, codeDraft = '';
   /** Co-op rankings view: 'all' is the overall ranking, otherwise a map at rankTier. */
   let rankOpen = false, rankMap: MapId | 'all' = 'all', rankTier: Tier = 'easy';
+  /** Ranking name waiting for the second tap of Report, or null. */
+  let reportArm: string | null = null;
   /** Stage sheet: ask for a helper online instead of playing alone. */
   /** Double Sugar start picked on a stage sheet. */
   let sheetDouble = false;
@@ -481,8 +483,9 @@ export function createMenu(d: MenuDeps) {
   function openLobby() {
     closeLobby();
     if (!s.name) { rollName(s, d.rng); d.save(); }
-    const l = new Lobby(NET.url, { name: s.name, stars: totalStars(s), profile: metaBonus(s) });
+    const l = new Lobby(NET.url, { name: s.name, stars: totalStars(s), profile: metaBonus(s) }, s.blocked ?? []);
     lobby = l;
+    l.onRenamed = (name) => { s.name = name; d.save(); flash(`Other players reported your name, so it is now ${name}. You can change it on your profile.`); };
     l.onUpdate = () => { if (lobby === l && netSheet() && $('sheet').classList.contains('show')) renderSheet(); };
     l.onError = (m) => flash(m);
     l.onStart = (info) => {
@@ -522,10 +525,15 @@ export function createMenu(d: MenuDeps) {
     const B = L.boards, key = `${rankMap}|${rankTier}`, unit = rankMap === 'all' ? 'pts' : 'waves';
     const rows = !B ? null : rankMap === 'all' ? B.overall : B.maps[key] ?? [];
     const me = !B ? null : rankMap === 'all' ? B.me?.overall ?? null : B.me?.maps[key] ?? null;
-    const row = (r: { pos: number; name: string; score: number }, you = false) => `<div class="rkRow ${you ? 'you' : r.name === s.name ? 'me' : ''} ${r.pos <= 3 ? 'top' + r.pos : ''}">
-      <b class="rkPos">${r.pos <= 3 ? `<i class="crown"></i>` : ''}${r.pos}</b>${blob(r.name)}
-      <span class="grow"><b class="rkName">${esc(r.name)}</b>${you ? '<small class="youTag">You</small>' : ''}</span>
+    // Other players' names get a Report button (two taps); a name this player reported shows as "Hidden player".
+    const row = (r: { pos: number; name: string; score: number }, you = false) => {
+      const other = !you && r.name !== s.name, hid = other && isBlocked(s, r.name);
+      return `<div class="rkRow ${you ? 'you' : r.name === s.name ? 'me' : ''} ${r.pos <= 3 ? 'top' + r.pos : ''}">
+      <b class="rkPos">${r.pos <= 3 ? `<i class="crown"></i>` : ''}${r.pos}</b>${blob(hid ? '?' : r.name)}
+      <span class="grow"><b class="rkName ${hid ? 'muted' : ''}">${hid ? 'Hidden player' : esc(r.name)}</b>${you ? '<small class="youTag">You</small>' : ''}</span>
+      ${other && !hid ? `<button class="rkReport ${reportArm === r.name ? 'armed' : ''}" data-report="${esc(r.name)}" aria-label="Report ${esc(r.name)}">${reportArm === r.name ? 'Report?' : '⚑'}</button>` : ''}
       <span class="rkScore"><b>${r.score}</b><small>${unit}</small></span></div>`;
+    };
     const mine = !B ? '' : me ? row(me, true)
       : `<div class="rkRow you empty"><b class="rkPos">–</b>${blob(s.name)}<span class="grow"><b class="rkName">${esc(s.name)}</b><small class="youTag">You</small></span><small class="muted">${rankMap === 'all' ? 'Play co-op to join!' : 'No score here yet'}</small></div>`;
     const list = rows === null ? '<p class="muted center">Loading…</p>'
@@ -689,6 +697,16 @@ export function createMenu(d: MenuDeps) {
     }
     if (t.closest('[data-act="rankOpen"]')) { rankOpen = true; rankMap = 'all'; rankTier = sheetTier; lobby?.askBoards(); renderSheet(); return; }
     if (t.closest('[data-act="rankClose"]')) { rankOpen = false; renderSheet(); return; }
+    const rep = t.closest<HTMLElement>('[data-report]');
+    if (rep) {
+      // Two taps: the first asks, the second reports and hides the name for this player.
+      const name = rep.dataset.report!;
+      if (reportArm !== name) { reportArm = name; renderSheet(); window.setTimeout(() => { if (reportArm === name) { reportArm = null; if (rankOpen) renderSheet(); } }, 5000); return; }
+      reportArm = null;
+      lobby?.report(name); blockName(s, name); d.save();
+      flash('Thanks. We got your report, and you will not see or meet this player again.');
+      renderSheet(); return;
+    }
     const rkm = t.closest<HTMLElement>('[data-rkmap]');
     if (rkm) { rankMap = rkm.dataset.rkmap as MapId | 'all'; renderSheet(); return; }
     const rkt = t.closest<HTMLElement>('[data-rktier]');

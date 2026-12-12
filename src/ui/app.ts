@@ -14,7 +14,7 @@ import { draw, fitView, type View } from '../guardians/render';
 import { auraOf, branchOf, upCost, type BranchKey, type Owner, type TowerInst, targetsOf } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 import { TIER_NAME, type Tier } from '../data/rules';
-import { addEnergy, adsLeft, maxSpeed, metaBonus, postGameAd, preGameAd, recordRun, spendEnergy, startPlay, totalStars, touchDay, useAd, type Reward } from '../meta/meta';
+import { addEnergy, adsLeft, blockName, maxSpeed, metaBonus, postGameAd, preGameAd, recordRun, spendEnergy, startPlay, totalStars, touchDay, useAd, type Reward } from '../meta/meta';
 import { SAVE_KEY, loadMeta, saveMeta, saveText } from '../meta/save';
 import { ADS, CLOUD, TESTER_ENERGY, firebaseReady } from '../data/cloud';
 import { deleteCloud, moreProgress, newer, pullGcSave, pullSave, pushSave, type CloudSave } from '../net/cloud';
@@ -104,6 +104,9 @@ export function startApp(): Game {
   let reviveNo = false, reviveVideos = 0;
   /** Why an online run stopped early (partner left, phones out of step); empty otherwise. */
   let endNote = '';
+  /** The online partner of the run on screen, for the Report link on the results; null offline. */
+  let peerReport: { name: string; send: () => void; armed: boolean } | null = null;
+  const escHtml = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   /** Online co-op: sends the waves cleared to the rankings once the game ends. */
   let netReport: ((wave: number) => void) | null = null;
   let forgeTip = false; // the "spend Sugar at the Forge" note is shown once a run
@@ -241,6 +244,7 @@ export function startApp(): Game {
     const stage = info.cfg.stage ?? 0;
     startRun(info.cfg.mode, info.cfg.map, true, stage || 1, info.cfg.tier ?? 'easy', { meta: info.me === 0 ? mine : theirs, meta2: info.me === 0 ? theirs : mine, noWait: info.cfg.noWait, help: !!stage });
     net = new Session(g, info.link, info.me);
+    peerReport = { name: info.peer.name, send: info.reportPeer, armed: false };
     if (!stage) netReport = info.report;
     $('game').classList.add('online');
     net.onPeerLeft = () => {
@@ -284,7 +288,7 @@ export function startApp(): Game {
     g.reset(map);
     g.speed = 1; $('speedBtn').textContent = '1×'; fastRun = false;
     g.noWait = online ? online.noWait : noWait; paintWait();
-    recorded = false; playing = true; quitArm = 0; forgeTip = false; reviveNo = false; reviveVideos = 0; endNote = ''; netReport = null; $('revive').classList.remove('show');
+    recorded = false; playing = true; quitArm = 0; forgeTip = false; reviveNo = false; reviveVideos = 0; endNote = ''; netReport = null; if (!online) peerReport = null; $('revive').classList.remove('show');
     hud.gold = hud.gold2 = hud.jars = hud.wave = -1;
     menu.hide();
     if (!free && mode === 'solo' && !coop && (STAGES.rockTip as readonly number[]).includes(stage)) toast(`Rocks and trees cannot be built on. Tap one to clear it for ${STAGES.clearCost} Sugar.`, 8);
@@ -533,8 +537,10 @@ export function startApp(): Game {
       $('endStars').innerHTML = g.won ? '★'.repeat(g.stars) + `<span>${'★'.repeat(3 - g.stars)}</span>` : '';
       $('endBody').innerHTML = g.won ? `<p class="muted">${g.map.def.name} · ${g.jars} of ${RULES.jars} jars left</p>`
         : `<div class="lossChips"><span>${IC.jar}<b>${g.endless ? waves : `${g.wave}/${g.maxWaves}`}</b><small>${g.endless ? (waves === 1 ? 'wave cleared' : 'waves cleared') : 'wave'}</small></span></div>`
-          + (endNote ? `<p class="muted">${endNote}</p>` : '');
+          + (endNote ? `<p class="muted">${escHtml(endNote)}</p>` : '');
     }
+    if (peerReport && meta.blocked?.includes(peerReport.name)) peerReport = null;
+    if (peerReport) $('endBody').insertAdjacentHTML('beforeend', `<button class="linkBtn reportPeer" id="reportPeer">Report ${escHtml(peerReport.name)}</button>`);
     $('end').classList.toggle('lost', !g.won);
     $('endLoot').innerHTML = (sum.box ? `<div class="boxOpen">${IC.chest}<b>Treasure box</b><small>First clear${g.tier === 'easy' ? '' : ' on ' + TIER_NAME[g.tier]}: ${g.stage % 10 === 0 ? 'boss box' : 'stage box'}</small></div>` : '') + rewardHtml(sum.reward).replace(/<span class="muted">No rewards this time\.<\/span>/, '');
     paintPortraits($('endLoot'), 0);
@@ -693,6 +699,15 @@ export function startApp(): Game {
     then();
   }
   $('collectBtn').addEventListener('click', () => leaveResults(() => toMenu('home')));
+  // Report the online partner: two taps. Their name is blocked for this player and never matched again.
+  $('endBody').addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('#reportPeer');
+    if (!b || !peerReport) return;
+    if (!peerReport.armed) { peerReport.armed = true; b.textContent = `Tap again to report ${peerReport.name}`; b.classList.add('armed'); return; }
+    peerReport.send(); blockName(meta, peerReport.name); save();
+    b.disabled = true; b.textContent = 'Reported. You will not meet this player again.';
+    peerReport = null;
+  });
   // Result screen: the ×2 bonus video pays the run's rewards once more (Star Candy and fragments).
   $('bonusBtn').addEventListener('click', async () => {
     const b = $('bonusBtn') as HTMLButtonElement;
