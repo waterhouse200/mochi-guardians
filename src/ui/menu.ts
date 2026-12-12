@@ -19,9 +19,10 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, adFreeReady, adFreeToday, claimAdFree, skipCost, skipStage, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, adsLeft, useAd, addEnergy, specialRank, stageStars, tierOpen, openChest, power, questReady, weeklyReady, claimWeekly, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, totalStars,
+  fragNeed, milestoneReady, specialChest, adFreeReady, adFreeToday, claimAdFree, skipCost, skipStage, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, adsLeft, useAd, addEnergy, specialRank, stageStars, tierOpen, openChest, power, questReady, weeklyReady, claimWeekly, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, setName, totalStars,
 } from '../meta/meta';
 import { IC } from './icons';
+import { getLevels, setLevels } from '../core/audio';
 import { NET, rankOf } from '../data/net';
 import { Lobby, type RoomCfg, type StartInfo } from '../net/lobby';
 import { paintMiniMap, paintPortraits, paintVillage, portraitHtml, setSkins, STAR_TIME } from './portrait';
@@ -205,16 +206,6 @@ export function createMenu(d: MenuDeps) {
       <div class="panelCard">
         ${row('Team fragments', `${S.fragEach} fragments for each of the ${s.loadout.length} guardians on your team.`, 'spFrags', S.fragCost, s.special >= S.fragCost && s.loadout.length > 0)}
         ${row('Extra Daily Surprise', `${c0}–${c1} Star Candy and ${f0}–${f1} fragments, right now. Your free daily one is not used up.`, 'spChest', S.chestCost, s.special >= S.chestCost)}
-      </div>
-      <div class="row between secHead"><b>Account</b><small class="muted">${firebaseReady ? 'cloud save on' : 'saved on this phone'}</small></div>
-      <div class="panelCard">
-        <div class="quest"><div class="grow"><span>${s.account?.kind === 'gamecenter' ? `Game Center: ${esc(s.account.gcName ?? '')}` : 'Playing as a guest'}</span>
-          <small class="muted">${s.account?.kind === 'gamecenter' ? 'Signed in.' : d.canGameCenter ? 'Sign in to keep your name across phones.' : 'Progress stays on this phone.'}</small></div>
-          ${s.account?.kind !== 'gamecenter' && d.canGameCenter ? '<button class="chunky" data-act="gc">Game Center</button>' : ''}</div>
-        <div class="quest"><div class="grow"><span>How to play</span><small class="muted">Free guided Stage 1, then the menu tour.</small></div><button class="chunky" data-act="tour">Show again</button></div>
-        ${adsAvailable() ? '<div class="quest"><div class="grow"><span>Ad privacy choices</span><small class="muted">Change what video ads may use.</small></div><button class="chunky" data-act="adPrivacy">Open</button></div>' : ''}
-        <div class="quest"><div class="grow"><span>Privacy and terms</span><small class="muted">What the game stores and the rules for playing.</small></div><a class="chunky" href="${SITE.privacy}" target="_blank" rel="noopener">Read</a></div>
-        <div class="quest"><div class="grow"><span>Delete my data</span><small class="muted">${delArm ? 'This erases all your progress on this phone and online. It cannot be undone.' : 'Erase your progress on this phone and online.'}</small></div><button class="chunky ${delArm ? 'danger' : ''}" data-act="delData">${delArm ? 'Yes, delete everything' : 'Delete'}</button></div>
       </div>
       <p class="foot">Buying opens with the app store version of the game. Tokens can also pay for a mochi's next level, its fragments, and special looks (Sakura, Stargazer, Snow Day): pick the mochi on the Mochi page. Tokens save time; power is still capped at 5★ and level 10 for everyone.</p>`;
   }
@@ -518,7 +509,7 @@ export function createMenu(d: MenuDeps) {
   }
   function onlineBlock(): string {
     const mine = totalStars(s), L = lobby;
-    const me = `<div class="meCard">${rankTag(mine)}<b>${esc(s.name)}</b><span class="st">★ ${mine}</span><button class="linkBtn" data-act="rename">New name</button></div>`;
+    const me = `<div class="meCard">${rankTag(mine)}<b>${esc(s.name)}</b><span class="st">★ ${mine}</span></div>`;
     if (!L || L.state === 'connecting') return me + '<p class="muted center">Connecting…</p>';
     if (L.state === 'offline') return me + `<p class="foot eLow">Cannot reach the room server.</p><button class="chunky wide" data-act="retry">Try again</button>`;
     if (L.waiting !== null && L.code) return me + `<div class="waitBox codeBox"><small class="muted">Your room code</small><div class="roomCode">${L.code.split('').map((c) => `<i>${c}</i>`).join('')}</div><small class="muted">Send it to a friend. They tap Co-op, then Join with code.</small><div class="row two"><button class="primary" data-act="shareCode">Share code</button><button class="chunky" data-act="cancelRoom">Cancel</button></div><p class="waitLine"><i class="spin"></i>Waiting for your friend…</p><small class="muted">No energy used until your friend joins.</small></div>`;
@@ -530,7 +521,7 @@ export function createMenu(d: MenuDeps) {
       <button class="primary xl" data-act="createRoom">Ask for a helper <span class="eCost">${IC.bolt}${META.energy.helpCost}</span></button>`;
     if (rankOpen) return me + rankingsBox(L);
     return me + `
-      <button class="chunky wide rankOpen" data-act="rankOpen">🏆 Rankings</button>
+      <button class="chunky wide rankOpen" data-act="rankOpen">${IC.trophy} Rankings</button>
       <div class="coopWays">
         <button class="primary xl" data-act="quick">${IC.bolt}<span class="grow"><b>Quick match</b><small>Play with anyone online</small></span></button>
         <button class="chunky xl" data-act="privateRoom"><span class="grow"><b>Private room</b><small>Get a code, invite a friend</small></span></button>
@@ -542,19 +533,30 @@ export function createMenu(d: MenuDeps) {
       <p class="foot">Ranks come from stage stars: ${NET.ranks.map((k) => `${k.name} ${k.stars}★`).join(' · ')}.</p>`;
   }
 
+  /** A little mochi face for a player on the rankings, its colour picked from the name. */
+  const blob = (name: string) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `<i class="rkBlob" style="--h:${h % 360}"><i></i></i>`; };
   function rankingsBox(L: Lobby): string {
-    const B = L.boards;
-    const rows = !B ? null : rankMap === 'all' ? B.overall : B.maps[`${rankMap}|${rankTier}`] ?? [];
+    const B = L.boards, key = `${rankMap}|${rankTier}`, unit = rankMap === 'all' ? 'pts' : 'waves';
+    const rows = !B ? null : rankMap === 'all' ? B.overall : B.maps[key] ?? [];
+    const me = !B ? null : rankMap === 'all' ? B.me?.overall ?? null : B.me?.maps[key] ?? null;
+    const row = (r: { pos: number; name: string; score: number }, you = false) => `<div class="rkRow ${you ? 'you' : r.name === s.name ? 'me' : ''} ${r.pos <= 3 ? 'top' + r.pos : ''}">
+      <b class="rkPos">${r.pos <= 3 ? `<i class="crown"></i>` : ''}${r.pos}</b>${blob(r.name)}
+      <span class="grow"><b class="rkName">${esc(r.name)}</b>${you ? '<small class="youTag">You</small>' : ''}</span>
+      <span class="rkScore"><b>${r.score}</b><small>${unit}</small></span></div>`;
+    const mine = !B ? '' : me ? row(me, true)
+      : `<div class="rkRow you empty"><b class="rkPos">–</b>${blob(s.name)}<span class="grow"><b class="rkName">${esc(s.name)}</b><small class="youTag">You</small></span><small class="muted">${rankMap === 'all' ? 'Play co-op to join!' : 'No score here yet'}</small></div>`;
     const list = rows === null ? '<p class="muted center">Loading…</p>'
       : !rows.length ? '<p class="muted center">No scores yet. Be the first!</p>'
-      : `<div class="rkList">${rows.map((r) => `<div class="rkRow ${r.name === s.name ? 'me' : ''}"><b class="rkPos p${r.pos}">${r.pos}</b><span class="grow">${esc(r.name)}</span><b class="rkScore">${r.score}</b><small>${rankMap === 'all' ? 'pts' : 'waves'}</small></div>`).join('')}</div>`;
+      : `<div class="rkList">${rows.map((r) => row(r)).join('')}</div>`;
     const w = B?.weight;
-    return `<div class="rankBox">
-      <div class="row between"><b>🏆 Rankings</b><button class="linkBtn" data-act="rankClose">Back</button></div>
+    return `<div class="rankBox cute">
+      <div class="row between"><b class="rkTitle">${IC.trophy} Rankings</b><button class="linkBtn" data-act="rankClose">Back</button></div>
       <div class="seg rkMaps"><button class="${rankMap === 'all' ? 'on' : ''}" data-rkmap="all">Overall</button>${COOP_MAPS.map((k) => `<button class="${rankMap === k ? 'on' : ''}" data-rkmap="${k}">${MAPS[k].name}</button>`).join('')}</div>
       ${rankMap === 'all' ? '' : `<div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === rankTier ? 'on' : ''}" data-rktier="${t}">${TIER_NAME[t]}</button>`).join('')}</div>`}
+      ${mine}
+      <div class="rkDivider"><span>Top players</span></div>
       ${list}
-      <small class="muted">${rankMap === 'all' ? `Points = best waves on each map${w ? ` × ${TIERS.map((t) => `${TIER_NAME[t]} ${w[t]}`).join(' · ')}` : ''}` : 'Waves cleared. Play a harder level and your name moves up to it.'}</small>
+      <small class="muted center">${rankMap === 'all' ? `Points = best waves on each map${w ? ` × ${TIERS.map((t) => `${TIER_NAME[t]} ${w[t]}`).join(' · ')}` : ''}` : 'Waves cleared. Play a harder level and your name moves up to it.'}</small>
     </div>`;
   }
 
@@ -649,17 +651,6 @@ export function createMenu(d: MenuDeps) {
         render();
       }).catch((e) => { flash(String(e?.message ?? e)); render(); });
     }
-    else if (act === 'gc') { b.disabled = true; d.onGameCenter().then(() => render()); }
-    else if (act === 'adPrivacy') {
-      adPrivacyChoices().then((shown) => { if (!shown) flash("Nothing to choose here. To change ad tracking, open your phone's Settings, then Privacy."); })
-        .catch(() => flash('Could not open the choices. Try again when you are online.'));
-    }
-    else if (act === 'delData') {
-      // Two taps: the first one only asks.
-      if (!delArm) { delArm = true; render(); window.setTimeout(() => { if (delArm) { delArm = false; render(); } }, 6000); }
-      else { delArm = false; b.disabled = true; b.textContent = 'Deleting…'; d.onDeleteData().then((ok) => { if (!ok) { flash('Could not reach the server, so nothing was deleted. Try again when you are online.'); render(); } }); }
-    }
-    else if (act === 'tour') d.onTour();
     else if (act === 'spEnergy') { if (buyEnergy(s, now)) { d.save(); render(); flash(`+${META.energy.tokenGain} energy`); } }
     else if (act === 'spChest') got('Extra Daily Surprise!', specialChest(s, d.rng));
     else if (act === 'skin') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (setSkin(s, id, +b.dataset.look!)) { d.save(); render(); $('tabBody').scrollTop = y; } }
@@ -718,7 +709,6 @@ export function createMenu(d: MenuDeps) {
     if (t.closest('[data-act="cancelRoom"]')) { lobby?.cancel(); return; }
     if (t.closest('[data-act="refreshRooms"]')) { lobby?.refresh(); return; }
     if (t.closest('[data-act="retry"]')) { openLobby(); renderSheet(); return; }
-    if (t.closest('[data-act="rename"]')) { rollName(s, d.rng); d.save(); openLobby(); renderSheet(); return; }
     const m = t.closest<HTMLElement>('[data-map]');
     if (m) { sheetMap = m.dataset.map as MapId; lobby?.cancel(); renderSheet(); return; }
     const pk = t.closest<HTMLElement>('[data-pick]');
@@ -788,6 +778,104 @@ export function createMenu(d: MenuDeps) {
   $('candyIc').innerHTML = IC.candy;
   $('specialIc').innerHTML = IC.gem;
   $('giftIc').innerHTML = IC.gift;
+  $('meIc').innerHTML = IC.gear;
+
+  // ---------- Menu: one screen for profile, wallet, membership, purchases, sound and account ----------
+  let nameDraft: string | null = null;
+  function renderMe() {
+    const keep = $('meBox').scrollTop, mine = totalStars(s), L = getLevels();
+    const gc = s.account?.kind === 'gamecenter';
+    const face = s.loadout[0] ?? ALL_MOCHI[0];
+    const bought = [
+      ...s.owned.map((k) => `<span class="buyChip">${portraitHtml(k, 28)}<b>${TOWERS[k].name}</b><small>Special mochi</small></span>`),
+      ...Object.entries(s.looksOwned).flatMap(([k, ids]) => (ids ?? []).map((id) => `<span class="buyChip">${portraitHtml(k as TowerId, 28)}<b>${META.special.looks.find((l) => l.id === id)?.name ?? 'Look'}</b><small>${TOWERS[k as TowerId].name} look</small></span>`)),
+    ];
+    const vol = (id: 'music' | 'sfx', icon: string, label: string) => `<label class="volRow"><span class="volIc">${icon}</span><span class="volName">${label}</span>
+      <input type="range" min="0" max="100" step="5" value="${Math.round(L[id] * 100)}" data-vol="${id}" aria-label="${label} volume"><b class="volPct" id="vol-${id}">${L[id] ? Math.round(L[id] * 100) + '%' : 'Off'}</b></label>`;
+    $('meBox').innerHTML = `
+      <div class="row sheetHead"><button class="backBtn" data-meclose aria-label="Back">${IC.back}</button><h3>Menu</h3></div>
+      <div class="meHero">
+        <span class="meFace" style="--e:${EL_COLOR[TOWERS[face].el]}">${portraitHtml(face, 64)}</span>
+        <div class="grow"><b class="meBig">${esc(s.name || 'Mochi')}</b>
+          <div class="meTags">${rankTag(mine)}<span class="st">★ ${mine}</span>${s.pro ? '<span class="proTag">PRO</span>' : ''}</div></div>
+      </div>
+      <div class="nameEdit"><input id="nameIn" value="${esc(nameDraft ?? s.name)}" maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your name">
+        <button class="chunky" data-act="nameDice" aria-label="Random name">${IC.dice}</button><button class="primary" data-act="nameSave">Save</button></div>
+      <small class="muted">Other players see this name in co-op and on the rankings.</small>
+      <div class="wallet">
+        <div class="wl gem">${IC.gem}<b>${s.special}</b><small>Diamonds</small></div>
+        <div class="wl">${IC.candy}<b>${s.candy}</b><small>Star Candy</small></div>
+        <div class="wl">${IC.bolt}<b>${tickEnergy(s, d.now())}</b><small>Energy</small></div>
+      </div>
+      <div class="row between secHead"><b>Sound</b></div>
+      <div class="panelCard">${vol('music', IC.music, 'Music')}${vol('sfx', IC.sound, 'Sound')}</div>
+      <div class="row between secHead"><b>Membership</b></div>
+      <div class="panelCard"><div class="quest"><div class="grow"><span>${s.pro ? 'Mochi Pro is on' : 'No membership'}</span>
+        <small class="muted">${s.pro && s.proPlan ? `Until ${new Date(s.proPlan.until).toLocaleDateString()} · ${IC.gem} ${s.proPlan.monthly} on ${new Date(s.proPlan.nextGems).toLocaleDateString()}` : 'Mochi Pro: no ads, 3× speed, diamonds every month.'}</small></div>
+        <button class="chunky" data-act="meShop">${s.pro ? 'Details' : 'See Pro'}</button></div></div>
+      <div class="row between secHead"><b>Purchases</b><small class="muted">${bought.length}</small></div>
+      <div class="panelCard">${bought.length ? `<div class="buyList">${bought.join('')}</div>` : '<p class="muted center">No purchases yet.</p>'}</div>
+      <div class="row between secHead"><b>Account</b><small class="muted">${firebaseReady ? 'cloud save on' : 'saved on this phone'}</small></div>
+      <div class="panelCard">
+        <div class="quest"><div class="grow"><span>${gc ? `Logged in: ${esc(s.account?.gcName ?? 'Game Center')}` : 'Playing as a guest'}</span>
+          <small class="muted">${gc ? 'Game Center keeps your progress across phones.' : d.canGameCenter ? 'Log in with Game Center to keep your progress across phones.' : 'Log in is in the iPhone app. Progress stays on this phone.'}</small></div>
+          ${gc ? `<button class="chunky ${outArm ? 'danger' : ''}" data-act="logout">${outArm ? 'Yes, log out' : 'Log out'}</button>` : d.canGameCenter ? '<button class="primary" data-act="login">Log in</button>' : ''}</div>
+        <div class="quest"><div class="grow"><span>How to play</span><small class="muted">Free guided Stage 1, then the menu tour.</small></div><button class="chunky" data-act="tour">Show again</button></div>
+        ${adsAvailable() ? '<div class="quest"><div class="grow"><span>Ad privacy choices</span><small class="muted">Change what video ads may use.</small></div><button class="chunky" data-act="adPrivacy">Open</button></div>' : ''}
+        <div class="quest"><div class="grow"><span>Privacy and terms</span><small class="muted">What the game stores and the rules for playing.</small></div><a class="chunky" href="${SITE.privacy}" target="_blank" rel="noopener">Read</a></div>
+        <div class="quest"><div class="grow"><span>Delete my data</span><small class="muted">${delArm ? 'This erases all your progress on this phone and online. It cannot be undone.' : 'Erase your progress on this phone and online.'}</small></div><button class="chunky ${delArm ? 'danger' : ''}" data-act="delData">${delArm ? 'Yes, delete everything' : 'Delete'}</button></div>
+      </div>`;
+    paintPortraits($('meBox'), clock);
+    $('meBox').scrollTop = keep;
+  }
+  let outArm = false;
+  function openMe() { nameDraft = null; outArm = false; delArm = false; renderMe(); $('me').classList.add('show'); $('meBox').scrollTop = 0; }
+  function closeMe() { $('me').classList.remove('show'); nameDraft = null; render(); }
+  $('meBtn').addEventListener('click', openMe);
+  $('me').addEventListener('input', (ev) => {
+    const el = ev.target as HTMLInputElement;
+    if (el.dataset.vol) {
+      const v = +el.value / 100;
+      setLevels({ [el.dataset.vol]: v });
+      $('vol-' + el.dataset.vol).textContent = v ? Math.round(v * 100) + '%' : 'Off';
+    } else if (el.id === 'nameIn') nameDraft = el.value;
+  });
+  const saveName = () => {
+    const err = setName(s, nameDraft ?? s.name);
+    if (err) { flash(err); return; }
+    nameDraft = null; d.save(); (document.activeElement as HTMLElement | null)?.blur(); renderMe(); flash(`Hi, ${s.name}!`);
+  };
+  $('me').addEventListener('keydown', (ev) => { if ((ev.target as HTMLElement).id === 'nameIn' && ev.key === 'Enter') saveName(); });
+  $('me').addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.id === 'me' || t.closest('[data-meclose]')) { closeMe(); return; }
+    const b = t.closest<HTMLButtonElement>('button[data-act]');
+    if (!b || b.disabled) return;
+    const act = b.dataset.act;
+    if (act === 'nameSave') saveName();
+    else if (act === 'nameDice') { nameDraft = rollName({ ...s }, d.rng); renderMe(); }
+    else if (act === 'meShop') { closeMe(); tab = 'shop'; $('tabBody').scrollTop = 0; render(); }
+    else if (act === 'login') { b.disabled = true; b.textContent = 'Logging in…'; d.onGameCenter().then(() => renderMe()); }
+    else if (act === 'logout') {
+      // Two taps: the first one only asks. Progress stays on this phone; the Game Center copy stays in the cloud.
+      if (!outArm) { outArm = true; renderMe(); window.setTimeout(() => { if (outArm) { outArm = false; if ($('me').classList.contains('show')) renderMe(); } }, 6000); }
+      else { outArm = false; s.account = { kind: 'guest' }; d.save(); renderMe(); flash('Logged out. Your progress stays on this phone.'); }
+    }
+    else if (act === 'tour') { closeMe(); d.onTour(); }
+    else if (act === 'adPrivacy') {
+      adPrivacyChoices().then((shown) => { if (!shown) flash("Nothing to choose here. To change ad tracking, open your phone's Settings, then Privacy."); })
+        .catch(() => flash('Could not open the choices. Try again when you are online.'));
+    }
+    else if (act === 'delData') {
+      if (!delArm) { delArm = true; renderMe(); window.setTimeout(() => { if (delArm) { delArm = false; if ($('me').classList.contains('show')) renderMe(); } }, 6000); }
+      else { delArm = false; b.disabled = true; b.textContent = 'Deleting…'; d.onDeleteData().then((ok) => { if (!ok) { flash('Could not reach the server, so nothing was deleted. Try again when you are online.'); renderMe(); } }); }
+    }
+  });
+  // The keyboard must never cover the name field: shrink the box to the visible area and keep the field in view.
+  const fitMe = () => { const box = $('meBox'); if (document.activeElement?.id === 'nameIn' && vv) { box.style.maxHeight = `${vv.height - 24}px`; document.getElementById('nameIn')!.scrollIntoView({ block: 'center' }); } else box.style.maxHeight = ''; };
+  vv?.addEventListener('resize', fitMe);
+  $('me').addEventListener('focusin', (ev) => { if ((ev.target as HTMLElement).id === 'nameIn') setTimeout(fitMe, 350); });
+  $('me').addEventListener('focusout', () => setTimeout(fitMe, 50));
 
   return {
     show(toTab?: Tab) {

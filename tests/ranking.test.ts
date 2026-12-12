@@ -38,4 +38,12 @@ describe('co-op rankings', () => {
     expect(mapBoard(b, 'lanes', 'easy').length).toBe(TOP);
     expect(Object.keys(allBoards(b, ['lanes', 'twin']).maps).length).toBe(6);
   });
+  it('gives each player their own place even below the top 10', () => {
+    const b = {};
+    for (let i = 0; i < 14; i++) record(b, 'P' + i, 'lanes', 'easy', 100 - i);
+    const all = allBoards(b, ['lanes', 'twin'], 'P12');
+    expect(all.me.maps['lanes|easy']).toEqual({ pos: 13, name: 'P12', score: 88 });
+    expect(all.me.overall.pos).toBe(13);
+    expect(all.me.maps['twin|easy']).toBeNull();
+  });
 });

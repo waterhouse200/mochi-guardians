@@ -64,7 +64,7 @@ wss.on('connection', (ws) => {
     } else if (!ws.me) return;
     else if (m.t === 'relay') { if (ws.peer) send(ws.peer, { t: 'relay', d: m.d }); }
     else if (m.t === 'list') send(ws, { t: 'rooms', rooms: listing() });
-    else if (m.t === 'board') send(ws, { t: 'board', boards: allBoards(board, COOP_MAPS) });
+    else if (m.t === 'board') send(ws, { t: 'board', boards: allBoards(board, COOP_MAPS, ws.me.name) });
     else if (m.t === 'result') {
       // Either phone may report; the second report of the same game is a no-op.
       const gm = ws.game, wave = Math.floor(+m.wave);

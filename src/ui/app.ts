@@ -29,6 +29,7 @@ import { createMenu, rewardHtml, waveChips } from './menu';
 import { adsAvailable, playRewarded, showInterstitial } from '../net/ads';
 import { gameCenterAvailable, signInGameCenter } from '../net/account';
 import { runTour, showWelcome, type TourStep } from './tour';
+import { initAudio, sfxHit, sfxKill, sfxStage } from '../core/audio';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -92,6 +93,7 @@ export function startApp(): Game {
     location.reload();
     return true;
   }
+  initAudio();
   touchDay(meta, Date.now()); save();
   const metaRng = makeRng(Date.now() >>> 0);
 
@@ -140,7 +142,7 @@ export function startApp(): Game {
     } catch (e) {
       const m = String((e as Error)?.message ?? e);
       console.warn('Game Center:', m);
-      return /cancel/i.test(m) ? 'Sign-in was cancelled.' : 'Game Center is not available right now. Play as a guest; you can sign in later in the Shop.';
+      return /cancel/i.test(m) ? 'Sign-in was cancelled.' : 'Game Center is not available right now. Play as a guest; you can log in later from the Menu (the cog at the top).';
     }
   }
   const TOUR: TourStep[] = [
@@ -288,6 +290,7 @@ export function startApp(): Game {
     $('end').classList.remove('show'); $('perk').classList.remove('show'); $('pvDetail').classList.remove('on');
     $('waveMax').textContent = String(g.maxWaves); $('waveOf').hidden = g.endless;
     resize(); renderAll();
+    sfxStage(); // a soft mochi tap as each new stage begins
     toast(coop ? 'Pink side: Player 1 · Blue side: Player 2' : mode === 'challenge' ? `How deep can you go?${tier === 'easy' ? '' : ' · ' + TIER_NAME[tier]}` : `Stage ${stage} · ${g.theme.name}${tier === 'easy' ? '' : ' · ' + TIER_NAME[tier]}`);
   }
   function toMenu(tab?: 'home' | 'rewards') {
@@ -585,6 +588,7 @@ export function startApp(): Game {
 
   function renderAll() { renderPreview(); renderPanel(); renderPerk(); renderEnd(); updateHud(); }
   g.onToast = toast;
+  g.onSfx = (k, el) => { if (k === 'kill') sfxKill(); else if (el) sfxHit(el); };
   g.onChange = () => { if (playing) { renderPreview(); renderPanel(); renderPerk(); renderEnd(); } };
 
   // ---------- input ----------

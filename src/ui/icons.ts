@@ -17,6 +17,11 @@ export const IC = {
   mochi: svg(`<path d="M3.500 14c0-6 3.800-9.500 8.500-9.500s8.500 3.500 8.500 9.500c0 3.500-3.800 5.500-8.500 5.500S3.500 17.500 3.500 14z" ${line}/><path d="M8.500 12.500c.6-.8 1.600-.8 2.200 0M13.300 12.500c.6-.8 1.600-.8 2.200 0" ${line}/>`),
   up: svg(`<path d="M12 20V5M5.500 11.500 12 5l6.500 6.500" ${line}/>`),
   trophy: svg(`<path d="M7.500 4h9v5a4.500 4.500 0 0 1-9 0zM7.500 6H4c0 3 1.500 4.500 3.800 4.800M16.500 6H20c0 3-1.500 4.500-3.800 4.800M12 13.500V17M8.500 20h7M9.500 17h5" ${line}/>`),
+  /** Menu and settings: a little cog. */
+  gear: svg(`<circle cx="12" cy="12" r="3.2" ${line}/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" ${line}/>`),
+  music: svg(`<path d="M9 18V5.500l11-2.500V16" ${line}/><circle cx="6.500" cy="18" r="2.500" ${line}/><circle cx="17.500" cy="16" r="2.500" ${line}/>`),
+  sound: svg(`<path d="M4 9.500h3.500L12 5.500v13L7.500 14.500H4z" ${line}/><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" ${line}/>`),
+  dice: svg(`<rect x="4" y="4" width="16" height="16" rx="4" ${line}/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/>`),
   back: svg(`<path d="M14.500 5 7.500 12l7 7" ${line}/>`),
   check: svg(`<path d="M5 12.500 10 17.500 19.500 7" ${line}/>`),
   lock: svg(`<rect x="5.500" y="11" width="13" height="9.500" rx="2" ${line}/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3" ${line}/>`),

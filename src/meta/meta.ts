@@ -746,6 +746,16 @@ export function totalStars(s: MetaState): number {
 const NAME_A = ['Squishy', 'Sleepy', 'Brave', 'Sweet', 'Bouncy', 'Toasty', 'Sunny', 'Lucky', 'Fluffy', 'Mighty'];
 const NAME_B = ['Daifuku', 'Dango', 'Sakura', 'Matcha', 'Kinako', 'Yomogi', 'Warabi', 'Ichigo', 'Kuri', 'Goma'];
 /** A fresh made-up player name, e.g. "BouncyDango42". */
+/** The player types a name: 3 to 16 letters, numbers or spaces. Returns why it was refused, or null when set. */
+export function setName(s: MetaState, raw: string): string | null {
+  const name = raw.replace(/\s+/g, ' ').trim();
+  if (name.length < 3) return 'Use at least 3 letters.';
+  if (name.length > 16) return 'Use 16 letters or fewer.';
+  if (!/^[\p{L}\p{N} ]+$/u.test(name)) return 'Use only letters, numbers and spaces.';
+  s.name = name;
+  return null;
+}
+
 export function rollName(s: MetaState, rng: Rng): string {
   s.name = NAME_A[rng.int(NAME_A.length)] + NAME_B[rng.int(NAME_B.length)] + (10 + rng.int(90));
   return s.name;

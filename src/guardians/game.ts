@@ -173,6 +173,8 @@ export class Game {
 
   rng: Rng;
   onToast: (msg: string) => void = () => {};
+  /** Sound cues for the screen only (a hit lands, an enemy is defeated). Must not change the game. */
+  onSfx: (kind: 'hit' | 'kill', el?: Element) => void = () => {};
   /** Called when the panel / preview need a full re-render. */
   onChange: () => void = () => {};
 
@@ -606,6 +608,7 @@ export class Game {
         if (e.hp <= 0 && !e.dead) {
           e.dead = true;
           this.kills++;
+          this.onSfx('kill');
           if (e.rw) { this.earnLane(e.lane, this.bounty(e)); this.coins.push({ x: e.x, y: e.y, vx: 0, vy: -1, t: 0.7, life: 0.8 }); }
           continue;
         }
@@ -833,6 +836,7 @@ export class Game {
       }
     }
     e.hp -= d; e.flash = 0.08;
+    this.onSfx('hit', el);
     if (o.slow && !slowProof(e)) { e.slow = o.slow; if (o.frost) e.frost = o.slow; }
     if (o.burn) { e.burnT = RULES.burnDuration; e.burnDps = (d * o.burn) / RULES.burnDuration; }
     if (o.poison) this.poison(e, o.poison * em);
@@ -856,6 +860,7 @@ export class Game {
     if (!e.dead) {
       e.dead = true;
       this.kills++;
+      this.onSfx('kill');
       if (e.rw) {
         this.earnLane(e.lane, this.bounty(e));
         const n = e.cute ? 8 : Math.min(5, 2 + Math.floor(e.rw / 5));

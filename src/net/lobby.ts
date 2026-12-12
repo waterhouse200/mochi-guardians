@@ -14,7 +14,8 @@ export interface StartInfo { me: 0 | 1; seed: number; cfg: RoomCfg; peer: Player
 /** One row of a ranking. Players with the same score share a place: 1, 1, 3. */
 export interface RankRow { pos: number; name: string; score: number }
 /** The 6 co-op rankings (key `map|tier`) and the overall one, from the room server. */
-export interface Boards { maps: Record<string, RankRow[]>; overall: RankRow[]; weight: Record<Tier, number> }
+/** `me`: this player's own row on each ranking (any place, not only the top 10), or null where they have no score. */
+export interface Boards { maps: Record<string, RankRow[]>; overall: RankRow[]; weight: Record<Tier, number>; me: { overall: RankRow | null; maps: Record<string, RankRow | null> } }
 
 export class Lobby {
   private ws: WebSocket;
