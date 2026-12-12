@@ -682,3 +682,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - **Not checked:** an upload to Play Console. SHA-1 of the upload key, for Firebase or Google sign-in settings if ever needed: `10:AA:25:13:72:89:E5:6D:C3:80:0D:F7:78:F7:8E:45:A9:79:7D:AA`.
 - Start sheet fits one screen: element chips instead of a table, team sets + Edit on one row, hero as one chip, Start and Skip side by side. Help rewritten as pictures (steps, element wheel, faces by Air/Land, short tips): owner playtest said long text turns players off.
 - Wave banner and stage pop-up show 30% shorter (2.2 → 1.54 s, 2 → 1.4 s) and 20% smaller: they hid pads the owner wanted to build on. How to play closes with a back button only.
+
+## 2026-12-12 — guided Stage 1
+- New players get a free guided Stage 1 (no energy, no ad) right after the welcome card: glowing ring + one short line per step: build on a pad → pick a mochi → start wave → level up → pick a Lv3 path → clear a tree (first clear free) → hero Meteor (game pauses until used) → How to play sheet. Wave timer holds while a step waits. Then the menu tour. Owner: "level 1 is guided build ... show them that some trees and stones can be removed", and How to play should be part of the intro.
+- Settings › How to play › Show again replays the guided stage.

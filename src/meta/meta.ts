@@ -94,6 +94,8 @@ export interface MetaState {
   account: Account | null;
   /** The first-launch tour has been shown (finished or skipped). */
   tourDone: boolean;
+  /** The guided Level 1 has been played (finished or skipped). Older saves: undefined. */
+  coachDone?: boolean;
   /** Rewarded videos watched today per placement, and runs started today. */
   ads: { day: string; energy: number; double: number; plays: number };
   /** Mochi Pro (paid): no ads, 3× speed always. Set only after the store confirms the purchase. */

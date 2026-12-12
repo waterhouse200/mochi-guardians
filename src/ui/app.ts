@@ -3,15 +3,15 @@ import './styles.css';
 import { makeRng } from '../core/rng';
 import { EL_COLOR, GLYPH } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
-import { MAPS, type MapId } from '../data/maps';
+import { COLS, MAPS, ROWS, type MapId } from '../data/maps';
 import { META } from '../data/meta';
 import { RULES } from '../data/rules';
 import { HEROES } from '../data/heroes';
 import { TOWERS, type TowerId } from '../data/towers';
-import { STAGES } from '../data/stages';
+import { STAGES, stageInfo } from '../data/stages';
 import { Game, type MetaBonus, type Mode } from '../guardians/game';
 import { draw, fitView, type View } from '../guardians/render';
-import { auraOf, branchOf, upCost, type BranchKey, type Owner, targetsOf } from '../guardians/towers';
+import { auraOf, branchOf, upCost, type BranchKey, type Owner, type TowerInst, targetsOf } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 import { TIER_NAME, type Tier } from '../data/rules';
 import { addEnergy, adsLeft, maxSpeed, metaBonus, postGameAd, preGameAd, recordRun, spendEnergy, startPlay, totalStars, touchDay, useAd, type Reward } from '../meta/meta';
@@ -24,6 +24,7 @@ import { applyCmd } from '../net/commands';
 import type { StartInfo } from '../net/lobby';
 import { Session } from '../net/session';
 import { paintPortraits, portraitHtml } from './portrait';
+import { Coach, type CoachStep } from './coach';
 import { createMenu, rewardHtml, waveChips } from './menu';
 import { adsAvailable, playRewarded, showInterstitial } from '../net/ads';
 import { gameCenterAvailable, signInGameCenter } from '../net/account';
@@ -111,7 +112,7 @@ export function startApp(): Game {
   }
   function endNet() { const n = net; net = null; n?.close(); $('game').classList.remove('online'); }
 
-  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun, onOnline: startOnline, onTour: () => tour(), onDeleteData: deleteData, onGameCenter: () => gameCenter().then((err) => { if (err) toast(err, 5); return !err; }), canGameCenter: gameCenterAvailable() });
+  const menu = createMenu({ state: meta, rng: metaRng, now: () => Date.now(), save, onPlay: startRun, onOnline: startOnline, onTour: () => { meta.tourDone = false; startTutorial(); }, onDeleteData: deleteData, onGameCenter: () => gameCenter().then((err) => { if (err) toast(err, 5); return !err; }), canGameCenter: gameCenterAvailable() });
   if (firebaseReady) void syncFromCloud();
 
   // ---------- first launch: welcome (guest or Game Center), then the tour ----------
@@ -156,9 +157,56 @@ export function startApp(): Game {
       if (how === 'guest') meta.account = { kind: 'guest' };
       save();
     }
-    if (!meta.tourDone) tour();
+    if (!meta.coachDone && !meta.tourDone && !meta.stages.length) startTutorial();
+    else if (!meta.tourDone) tour();
   }
-  void firstLaunch();
+
+  // ---------- guided Level 1 (free: no energy) ----------
+  let coach: Coach | null = null;
+  const vis = (sel: string) => { const e = document.querySelector<HTMLElement>(sel); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
+  const cellRect = (x: number, y: number, size = 1) => { const r = cv.getBoundingClientRect(), c = view.cell * size; return new DOMRect(r.left + view.ox + x * view.cell, r.top + view.oy + y * view.cell, c, c); };
+  const laneNear = (x: number, y: number, d: number) => g.map.lanes.reduce((n, l) => n + l.cells.filter(([cx, cy]) => Math.hypot(cx - x, cy - y) <= d).length, 0);
+  function startTutorial() {
+    freeRun = true;
+    void startRun('solo', stageInfo(1).map, false, 1, 'easy');
+    const first = g.loadout[0] ?? 'pip';
+    let P: [number, number] = [0, 0], T: TowerInst | null = null, R: [number, number] | null = null;
+    const topUp = (c: number) => { if (g.gold < c) g.gold = c; };
+    const tw = () => T ?? g.towerAt(P[0], P[1]);
+    const steps: CoachStep[] = [
+      { text: 'Tap the glowing pad to build here.', hold: true,
+        enter: () => { let best = -1; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (g.map.buildable(x, y) && !g.towerAt(x, y)) { const n = laneNear(x, y, 2.2) * 10 - y; if (n > best) { best = n; P = [x, y]; } } },
+        target: () => cellRect(P[0], P[1]),
+        done: () => !!g.towerAt(P[0], P[1]) || (!!g.sel && 'x' in g.sel && g.sel.x === P[0] && g.sel.y === P[1]) },
+      { text: `Pick ${TOWERS[first].name}. Each mochi costs Sugar.`, hold: true,
+        target: () => vis(`[data-a="build"][data-t="${first}"]`) ?? cellRect(P[0], P[1]),
+        done: () => { T = g.towerAt(P[0], P[1]) ?? null; return !!T; } },
+      { text: 'Start wave 1. Your mochi shoots by itself.', target: () => vis('#waveBtn'), done: () => g.wave >= 1 },
+      { text: 'Stop the Spoiled before they reach the jars!', target: () => null, done: () => g.phase === 'build' && g.wave >= 1 },
+      { text: 'Level up your mochi.', hold: true,
+        enter: () => topUp(upCost(tw()!)),
+        target: () => vis('[data-a="up"]') ?? cellRect(tw()!.x, tw()!.y),
+        done: () => tw()!.lvl >= 1 },
+      { text: 'Level 3 splits into a path. Pick one!', hold: true,
+        enter: () => { const t = tw()!; topUp(upCost(t)); g.sel = { tower: t }; g.onChange(); },
+        target: () => vis('#panel .row.split') ?? cellRect(tw()!.x, tw()!.y),
+        done: () => tw()!.lvl >= 2 },
+      { text: 'Rocks and trees block pads. Tap this one, then Clear.', hold: true,
+        enter: () => { let best = -1; R = null; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (g.clearCost(x, y)) { const n = laneNear(x, y, 2.2); if (n > best) { best = n; R = [x, y]; } } if (R) g.gold += g.clearCost(R[0], R[1]); /* the first clear is on the house */ },
+        target: () => !R ? null : vis('[data-a="clear"]') ?? cellRect(R[0], R[1]),
+        done: () => !R || !g.clearCost(R[0], R[1]) },
+      { text: 'Send wave 2.', target: () => vis('#waveBtn'), done: () => g.wave >= 2 },
+      { text: 'Your hero Chef Momo has a Meteor. Tap it, then the Spoiled.',
+        pause: true,
+        when: () => g.phase === 'wave' && g.enemies.length >= 3,
+        target: () => { if (!g.aiming) return vis('#heroBtn'); const e = g.enemies.reduce((a, b) => (b.dist > a.dist ? b : a)); return cellRect(Math.floor(e.x) - 1, Math.floor(e.y) - 1, 3); },
+        done: () => !g.heroReady },
+      { text: 'This is How to play. Open it any time with ?. Tap back to finish the stage.',
+        enter: () => { $('help').classList.add('show'); paintPortraits($('helpTg'), 0); },
+        target: () => vis('#helpBack'), done: () => !$('help').classList.contains('show') },
+    ];
+    coach = new Coach(steps, () => { coach = null; meta.coachDone = true; save(); });
+  }
 
   // The canvas fills the whole play area; the board is scaled to fit and centred inside it.
   function resize() {
@@ -197,10 +245,13 @@ export function startApp(): Game {
   let fastRun = false;
   /** What the run on the results screen paid, and whether its ×2 bonus video was watched. */
   let endReward: Reward = { candy: 0, frags: {} }, bonusWatched = false;
+  let freeRun = false;
   async function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy', online?: { meta: MetaBonus; meta2: MetaBonus; noWait: boolean; help: boolean }) {
-    runPlay = startPlay(meta, Date.now()); save();
+    // The guided Level 1 is free: no energy, no ad, and it does not count toward today's free plays.
+    const free = freeRun; freeRun = false;
+    if (!free) { runPlay = startPlay(meta, Date.now()); save(); }
     // Online runs start in step with the other player, so no ad may hold one side up.
-    if (!online && preGameAd(meta, runPlay, Date.now())) await showInterstitial();
+    if (!free && !online && preGameAd(meta, runPlay, Date.now())) await showInterstitial();
     if (!online) endNet();
     g.mode = mode;
     g.tier = tier;
@@ -217,7 +268,7 @@ export function startApp(): Game {
     recorded = false; playing = true; quitArm = 0; forgeTip = false;
     hud.gold = hud.gold2 = hud.jars = hud.wave = -1;
     menu.hide();
-    if (mode === 'solo' && !coop && (STAGES.rockTip as readonly number[]).includes(stage)) toast(`Rocks and trees cannot be built on. Tap one to clear it for ${STAGES.clearCost} Sugar.`, 8);
+    if (!free && mode === 'solo' && !coop && (STAGES.rockTip as readonly number[]).includes(stage)) toast(`Rocks and trees cannot be built on. Tap one to clear it for ${STAGES.clearCost} Sugar.`, 8);
     $('game').hidden = false;
     $('end').classList.remove('show'); $('perk').classList.remove('show'); $('pvDetail').classList.remove('on');
     $('waveMax').textContent = String(g.maxWaves);
@@ -225,12 +276,14 @@ export function startApp(): Game {
     toast(coop ? 'Pink side: Player 1 · Blue side: Player 2' : mode === 'challenge' ? `How deep can you go?${tier === 'easy' ? '' : ' · ' + TIER_NAME[tier]}` : `Stage ${stage} · ${g.theme.name}${tier === 'easy' ? '' : ' · ' + TIER_NAME[tier]}`);
   }
   function toMenu(tab?: 'home' | 'rewards') {
+    coach?.end();
     playing = false;
     endNet();
     $('game').hidden = true;
     $('end').classList.remove('show'); $('perk').classList.remove('show');
     touchDay(meta, Date.now());
     menu.show(tab);
+    if (!meta.tourDone) window.setTimeout(tour, 400); // after the guided Level 1, the menu tour
   }
 
   // ---------- HUD ----------
@@ -600,10 +653,11 @@ export function startApp(): Game {
       if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('on'); }
       if (quitArm > 0) quitArm -= dt;
-      const paused = $('help').classList.contains('show') || $('fast').classList.contains('show') || !!g.pendingPerks;
+      const paused = $('help').classList.contains('show') || $('fast').classList.contains('show') || !!g.pendingPerks || !!coach?.pausing;
       if (net) net.advance(real); // real time: a slow frame rate must not slow the run for the other player
       else if (!paused) for (let i = 0; i < g.speed; i++) g.update(dt);
       if (g.wave !== lastWave) { lastWave = g.wave; if (g.wave > 0 && g.phase === 'wave' && !g.over) showBanner(); }
+      if (coach) { if (coach.holding && g.phase === 'build' && g.countdown > 0) g.countdown = Math.max(g.countdown, 5); coach.update(); }
       updateHud(); refreshWaveBtn();
       // Screen shake on boss arrival and lost jars.
       const k = g.shake > 0 ? g.shake * 10 : 0;
@@ -619,5 +673,6 @@ export function startApp(): Game {
   $('jarIc').innerHTML = IC.jar;
   menu.show('home');
   requestAnimationFrame(loop);
+  void firstLaunch(); // last, so everything it uses is set up
   return g;
 }
