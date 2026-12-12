@@ -98,6 +98,8 @@ export function startApp(): Game {
   const g = new Game('meadow', Date.now(), { hero: 'momo' });
   let view: View = fitView(360, 520);
   let toastT = 0, bannerT = 0, playing = false, recorded = false, quitArm = 0;
+  /** Revive offer: turned down this run, and videos used for it this run. */
+  let reviveNo = false, reviveVideos = 0;
   let forgeTip = false; // the "spend Sugar at the Forge" note is shown once a run
 
   // Online co-op: when set, every action goes through the session so both phones apply it on the same tick.
@@ -265,7 +267,7 @@ export function startApp(): Game {
     g.reset(map);
     g.speed = 1; $('speedBtn').textContent = '1×'; fastRun = false;
     g.noWait = online ? online.noWait : noWait; paintWait();
-    recorded = false; playing = true; quitArm = 0; forgeTip = false;
+    recorded = false; playing = true; quitArm = 0; forgeTip = false; reviveNo = false; reviveVideos = 0; $('revive').classList.remove('show');
     hud.gold = hud.gold2 = hud.jars = hud.wave = -1;
     menu.hide();
     if (!free && mode === 'solo' && !coop && (STAGES.rockTip as readonly number[]).includes(stage)) toast(`Rocks and trees cannot be built on. Tap one to clear it for ${STAGES.clearCost} Sugar.`, 8);
@@ -489,8 +491,10 @@ export function startApp(): Game {
 
   // ---------- results ----------
   function renderEnd() {
-    if (!g.over) { $('end').classList.remove('show'); return; }
+    if (!g.over) { $('end').classList.remove('show'); $('revive').classList.remove('show'); return; }
     if (recorded) return;
+    // Out of jars: offer a revive before the run is counted (not online: both phones would have to agree).
+    if (!g.won && !g.gaveUp && !reviveNo && !net) { showRevive(); return; }
     recorded = true;
     const waves = g.cleared;
     const sum = recordRun(meta, { mode: g.mode, map: g.mapKey, wave: waves, won: g.won, stars: g.stars, kills: g.kills, used: [...g.used], coop: g.coop && !(g.help && me() === 0), stage: g.stage, tier: g.tier, helper: g.help && me() === 1, anyStage: ADS.testerStages }, Date.now(), metaRng);
@@ -505,11 +509,14 @@ export function startApp(): Game {
       $('endBody').innerHTML = `<div class="stat3"><div><b>${g.kills}</b><small>defeated</small></div><div><b>${g.perksTaken.length}</b><small>perks</small></div><div><b>${g.forgeLvl}</b><small>forge</small></div></div>`
         + `<p class="muted">${sum.place ? `#${sum.place} on your ${MAPS[g.mapKey].name} ranking. ` : ''}${tier ? `${tier.wave - meta.bestWave} more wave${tier.wave - meta.bestWave === 1 ? '' : 's'} to ${tier.name}.` : 'Legend tier reached.'}</p>`;
     } else {
-      $('endTitle').textContent = g.won ? 'Village safe!' : 'The jars were eaten';
+      $('endTitle').textContent = g.won ? 'Village safe!' : 'Stage failed';
       $('endStars').innerHTML = g.won ? '★'.repeat(g.stars) + `<span>${'★'.repeat(3 - g.stars)}</span>` : '';
-      $('endBody').innerHTML = `<p class="muted">${g.won ? `${g.map.def.name} · ${g.jars} of ${RULES.jars} jars left` : `${g.map.def.name} · fell on wave ${g.wave}. Check the strip: match the element and Air or Land.`}</p>`;
+      $('endBody').innerHTML = g.won ? `<p class="muted">${g.map.def.name} · ${g.jars} of ${RULES.jars} jars left</p>`
+        : `<div class="lossChips"><span>${IC.jar}<b>${g.wave}/${g.maxWaves}</b><small>wave</small></span><span>${IC.bolt}<b>${g.kills}</b><small>defeated</small></span></div>`
+          + `<div class="lossTip"><span>💡</span>Match element and Air / Land</div>`;
     }
-    $('endLoot').innerHTML = (sum.box ? `<div class="boxOpen">${IC.chest}<b>Treasure box</b><small>First clear${g.tier === 'easy' ? '' : ' on ' + TIER_NAME[g.tier]}: ${g.stage % 10 === 0 ? 'boss box' : 'stage box'}</small></div>` : '') + rewardHtml(sum.reward);
+    $('end').classList.toggle('lost', !g.won);
+    $('endLoot').innerHTML = (sum.box ? `<div class="boxOpen">${IC.chest}<b>Treasure box</b><small>First clear${g.tier === 'easy' ? '' : ' on ' + TIER_NAME[g.tier]}: ${g.stage % 10 === 0 ? 'boss box' : 'stage box'}</small></div>` : '') + rewardHtml(sum.reward).replace(/<span class="muted">No rewards this time\.<\/span>/, '');
     paintPortraits($('endLoot'), 0);
     // Results: "View Ads ×2 Bonus Rewards" beside "Continue without Bonus". The bonus video stands in for the post-game ad.
     endReward = sum.reward; bonusWatched = false;
@@ -522,6 +529,44 @@ export function startApp(): Game {
     $('againBtn').hidden = $('game').classList.contains('online'); // an online run needs a new room
     $('end').classList.add('show');
   }
+
+  const R = META.revive, reviveCost = R.lives * R.gemsPerLife;
+  function showRevive() {
+    $('rvJars').innerHTML = Array.from({ length: R.lives }, (_, i) => `<i style="animation-delay:${i * 80}ms">${IC.jar}</i>`).join('');
+    $('rvSub').textContent = `Wave ${g.wave} · get ${R.lives} jars back and keep going`;
+    $('rvGemIc').innerHTML = IC.gem;
+    $('rvGemCost').textContent = String(reviveCost);
+    const rich = meta.special >= reviveCost;
+    $('rvGemNote').textContent = rich ? `You have ${meta.special}` : `Need ${reviveCost - meta.special} more`;
+    ($('rvGem') as HTMLButtonElement).disabled = !rich;
+    $('rvAdIc').innerHTML = IC.play;
+    $('rvAd').hidden = !(adsAvailable() && reviveVideos < R.videosPerRun);
+    document.querySelector('#revive .rvRow')!.classList.toggle('single', !!$('rvAd').hidden);
+    $('perk').classList.remove('show'); $('banner').classList.remove('on'); $('toast').classList.remove('on');
+    $('revive').classList.add('show');
+  }
+  function doRevive() {
+    $('revive').classList.remove('show');
+    g.revive(R.lives);
+    hud.jars = -1; updateHud();
+    toast(`+${R.lives} jars. Keep going!`);
+  }
+  $('rvGem').addEventListener('click', () => {
+    if (meta.special < reviveCost) return;
+    meta.special -= reviveCost; save();
+    doRevive();
+  });
+  $('rvAd').addEventListener('click', async () => {
+    const b = $('rvAd') as HTMLButtonElement;
+    if (b.disabled) return;
+    b.disabled = true; b.classList.add('loading');
+    const late = new Promise<boolean>((ok) => setTimeout(() => ok(false), 20000));
+    const ok = await Promise.race([playRewarded().catch(() => false), late]);
+    b.disabled = false; b.classList.remove('loading');
+    if (ok) { reviveVideos++; doRevive(); }
+    else { $('rvSub').textContent = 'No video right now. Try again or use gems.'; }
+  });
+  $('rvNo').addEventListener('click', () => { reviveNo = true; $('revive').classList.remove('show'); renderEnd(); });
 
   function renderAll() { renderPreview(); renderPanel(); renderPerk(); renderEnd(); updateHud(); }
   g.onToast = toast;

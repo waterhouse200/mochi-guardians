@@ -163,6 +163,8 @@ export class Game {
   speed = 1;
   over = false;
   won = false;
+  /** The player quit from the menu (no revive offer). */
+  gaveUp = false;
   stars = 0;
   bubbleCd = 0;
   heavy = 0;
@@ -194,7 +196,7 @@ export class Game {
     this.enemies = []; this.towers = []; this.proj = []; this.floats = []; this.rains = []; this.coins = []; this.smoke = []; this.queue = [];
     this.spawned = {};
     this.spawnT = 0; this.hpMul = 1; this.gap = 0.8; this.sel = null; this.speed = 1;
-    this.over = false; this.won = false; this.stars = 0; this.bubbleCd = 0; this.heavy = 0;
+    this.over = false; this.won = false; this.gaveUp = false; this.stars = 0; this.bubbleCd = 0; this.heavy = 0;
     this.mods = freshMods(); this.forgeLvls = [0, 0]; this.pendingPerks = null; this.perksTaken = [];
     this.kills = 0; this.used = new Set(); this.shake = 0;
     const ex = this.map.exits[0];
@@ -887,7 +889,16 @@ export class Game {
 
   /** Give up the run (used by the menu's quit button). */
   quit(): void {
-    if (!this.over) this.endGame(false);
+    if (!this.over) { this.gaveUp = true; this.endGame(false); }
+  }
+
+  /** Back from a loss with `jars` jars: the run carries on from where it stopped. */
+  revive(jars: number): boolean {
+    if (!this.over || this.won || this.gaveUp) return false;
+    this.over = false;
+    this.jars = jars;
+    this.onChange();
+    return true;
   }
 
   private endGame(won: boolean): void {

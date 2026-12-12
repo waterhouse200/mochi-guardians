@@ -980,3 +980,37 @@ body{padding-top:0;padding-bottom:0}
 #coach .cTip{position:absolute;left:50%;transform:translateX(-50%);width:min(320px,88vw);background:#fff8e8;color:#5a3a12;border:2px solid #e9c98a;border-radius:16px;padding:10px 14px 6px;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:auto}
 #coach .cTip p{margin:0;font-weight:800;font-size:15px;line-height:1.3}
 #coach .cTip .linkBtn{font-size:11px;color:#a5865a;background:none;border:0;padding:4px;margin-top:2px}
+/* Out of jars: revive with gems or a video. */
+#revive{z-index:12}
+#revive .box{padding:20px 18px 12px;max-width:360px}
+#revive h2{margin:4px 0 2px;font-size:26px;color:#5a3a12}
+#revive .rvSub{margin:0 0 14px;color:#8a6a45;font-size:14px}
+#revive .rvJars{display:flex;justify-content:center;gap:4px;margin-top:2px}
+#revive .rvJars i{width:34px;height:34px;display:block;filter:grayscale(1) opacity(.45);animation:rvJar 1.6s ease-in-out infinite}
+#revive .rvJars i svg{width:100%;height:100%}
+@keyframes rvJar{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#revive .rvRow{display:flex;gap:10px}
+#revive .rvRow.single .rvOpt{flex:1}
+#revive .rvOpt{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px 10px;border-radius:18px;border:2px solid #fff;font-weight:800;min-height:118px;justify-content:center}
+#revive .rvOpt .rvIc{width:38px;height:38px;display:grid;place-items:center}
+#revive .rvOpt .rvIc svg{width:34px;height:34px}
+#revive .rvOpt b{font-size:24px;line-height:1.1}
+#revive .rvOpt small{font-size:12px;font-weight:700;opacity:.85}
+#revive .rvOpt.gem{background:linear-gradient(180deg,#e7d4ff 0,#b58cff 55%,#8a5cf0 100%);color:#2e1663;box-shadow:0 4px 0 #5b36b5,0 8px 14px rgba(91,54,181,.25),inset 0 2px 0 rgba(255,255,255,.7)}
+#revive .rvOpt.ad{background:linear-gradient(180deg,#c9f7b0 0,#7ddc62 50%,#43b84a 100%);color:#153d12;box-shadow:0 4px 0 #2a7a33,0 8px 14px rgba(42,122,51,.25),inset 0 2px 0 rgba(255,255,255,.7)}
+#revive .rvOpt.ad .rvIc{background:#fff;border-radius:50%;width:38px;height:38px;color:#2f8f3a}
+#revive .rvOpt.ad .rvIc svg{width:22px;height:22px}
+#revive .rvOpt:disabled{filter:grayscale(.7) opacity(.6)}
+#revive .rvNo{margin-top:10px;font-size:13px;color:#a5865a;background:none;border:0;padding:6px 14px}
+/* Lost results: two chips and one tip instead of a sentence. */
+#end .lossChips{display:flex;justify-content:center;gap:10px;margin:8px 0}
+#end .lossChips span{display:flex;flex-direction:column;align-items:center;background:#fff3dc;border-radius:14px;padding:8px 16px;min-width:88px}
+#end .lossChips span svg{width:22px;height:22px}
+#end .lossChips b{font-size:20px;color:#5a3a12}
+#end .lossChips small{font-size:11px;color:#8a6a45}
+#end .lossTip{display:inline-flex;gap:6px;align-items:center;background:#eef6ff;color:#2d4a6b;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;margin:2px 0 6px}
+#revive .rvNo{box-shadow:none!important;text-decoration:underline;text-underline-offset:3px}
+#revive .rvOpt.ad.loading .rvIc{animation:rvSpin 1s linear infinite}
+#revive .rvOpt.ad.loading small::after{content:'…'}
+@keyframes rvSpin{to{transform:rotate(360deg)}}
+#end .lossChips span{flex:0 0 112px}
