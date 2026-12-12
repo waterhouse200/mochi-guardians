@@ -1079,3 +1079,7 @@ body{padding-top:0;padding-bottom:0}
 #me .panelCard .quest span{color:#3a2606;font-weight:800}
 #me .volName{color:#3a2606}
 #me .secHead{margin-top:4px}
+/* Double Sugar: the video bar sits above Start and lowers its price. */
+#sheet .vidBar{display:flex;align-items:center;justify-content:center;gap:5px;margin:6px 0 0;font-weight:800}
+#sheet .vidBar .ic,#sheet .vidDone .ic{width:15px;height:15px}
+#sheet .vidDone{display:flex;align-items:center;justify-content:center;gap:4px;margin:8px 0 0;font-size:13px;font-weight:800;color:#3f8a3a}
