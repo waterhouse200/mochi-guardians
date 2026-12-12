@@ -13,6 +13,8 @@ export interface TourStep {
 }
 
 const PAD = 6;
+/** A pop-up a tap step can open (the Daily Surprise reward). The tour steps aside until it is closed. */
+const POPUP = '#reward.show';
 
 /** Welcome card. Resolves with the choice; Game Center only when offered. */
 /** `tryGameCenter` resolves with null when signed in, or the reason it did not work. */
@@ -89,6 +91,10 @@ export function runTour(steps: TourStep[], done: () => void): void {
     let tries = 0;
     root.classList.add('wait');
     timer = window.setInterval(() => {
+      // While a reward pop-up is open, get out of the way so its button can be pressed; go on once it closes.
+      const popup = !!document.querySelector(POPUP);
+      root.classList.toggle('paused', popup);
+      if (popup) return;
       const el = document.querySelector<HTMLElement>(st.sel);
       if (!el && ++tries < 15) return;
       clearInterval(timer);
