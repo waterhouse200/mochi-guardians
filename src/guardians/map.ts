@@ -1,3 +1,4 @@
+import { dist } from '../core/dmath';
 import { COLS, ROWS, type MapDef, type Pt } from '../data/maps';
 
 export interface Lane {
@@ -118,7 +119,7 @@ export function doubleCover(map: LoadedMap, range: number, gap = 4): Pt[] {
       const twice = map.lanes.some((lane) => {
         let last = -1, passes = 0;
         lane.cells.forEach(([cx, cy], i) => {
-          if (Math.hypot(cx - x, cy - y) > range) return;
+          if (dist(cx - x, cy - y) > range) return;
           if (last < 0 || i - last > gap) passes++;
           last = i;
         });

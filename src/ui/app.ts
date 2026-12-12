@@ -100,6 +100,8 @@ export function startApp(): Game {
   let toastT = 0, bannerT = 0, playing = false, recorded = false, quitArm = 0;
   /** Revive offer: turned down this run, and videos used for it this run. */
   let reviveNo = false, reviveVideos = 0;
+  /** Why an online run stopped early (partner left, phones out of step); empty otherwise. */
+  let endNote = '';
   let forgeTip = false; // the "spend Sugar at the Forge" note is shown once a run
 
   // Online co-op: when set, every action goes through the session so both phones apply it on the same tick.
@@ -228,7 +230,8 @@ export function startApp(): Game {
   // ---------- screens ----------
   function startOnline(info: StartInfo) {
     endNet();
-    const mine = metaBonus(meta), theirs = info.peer.profile ?? { rank: 0, char: {} };
+    // Use the profile this phone sent, not a fresh one: the other phone only knows the sent copy.
+    const mine = info.self.profile ?? metaBonus(meta), theirs = info.peer.profile ?? { rank: 0, char: {} };
     // Same seed and same settings on both phones; each player's guardians use that player's own upgrades.
     g.rng = makeRng(info.seed);
     const stage = info.cfg.stage ?? 0;
@@ -239,11 +242,11 @@ export function startApp(): Game {
       // Partner gone before wave 1 was cleared: give back the energy this game took.
       if (g.cleared === 0) {
         addEnergy(meta, stage && info.me === 0 ? META.energy.helpCost : META.energy.cost, Date.now()); save();
-        toast(`${info.peer.name} left. Your energy is back.`);
-      } else toast(`${info.peer.name} left. The run ends here and you keep your rewards.`);
+        endNote = `${info.peer.name} left. Your energy is back.`;
+      } else endNote = `${info.peer.name} left.`;
       g.quit();
     };
-    net.onDesync = () => { toast('The two phones fell out of step. The run ends here and you keep your rewards.'); g.quit(); };
+    net.onDesync = () => { endNote = 'The two phones fell out of step.'; g.quit(); };
     renderAll();
     toast(stage ? (info.me ? `Helping ${info.peer.name} with stage ${stage}. Build anywhere with your own Sugar.` : `${info.peer.name} is here to help. You both build anywhere with your own Sugar.`)
       : `You are Player ${info.me + 1}: the ${info.me ? 'blue' : 'pink'} side. Partner: ${info.peer.name}`);
@@ -274,7 +277,7 @@ export function startApp(): Game {
     g.reset(map);
     g.speed = 1; $('speedBtn').textContent = '1×'; fastRun = false;
     g.noWait = online ? online.noWait : noWait; paintWait();
-    recorded = false; playing = true; quitArm = 0; forgeTip = false; reviveNo = false; reviveVideos = 0; $('revive').classList.remove('show');
+    recorded = false; playing = true; quitArm = 0; forgeTip = false; reviveNo = false; reviveVideos = 0; endNote = ''; $('revive').classList.remove('show');
     hud.gold = hud.gold2 = hud.jars = hud.wave = -1;
     menu.hide();
     if (!free && mode === 'solo' && !coop && (STAGES.rockTip as readonly number[]).includes(stage)) toast(`Rocks and trees cannot be built on. Tap one to clear it for ${STAGES.clearCost} Sugar.`, 8);
@@ -516,11 +519,11 @@ export function startApp(): Game {
       $('endBody').innerHTML = `<div class="stat3"><div><b>${g.kills}</b><small>defeated</small></div><div><b>${g.perksTaken.length}</b><small>perks</small></div><div><b>${g.forgeLvl}</b><small>forge</small></div></div>`
         + `<p class="muted">${sum.place ? `#${sum.place} on your ${MAPS[g.mapKey].name} ranking. ` : ''}${tier ? `${tier.wave - meta.bestWave} more wave${tier.wave - meta.bestWave === 1 ? '' : 's'} to ${tier.name}.` : 'Legend tier reached.'}</p>`;
     } else {
-      $('endTitle').textContent = g.won ? 'Village safe!' : 'Stage failed';
+      $('endTitle').textContent = g.won ? 'Village safe!' : endNote ? 'Game ended' : 'Stage failed';
       $('endStars').innerHTML = g.won ? '★'.repeat(g.stars) + `<span>${'★'.repeat(3 - g.stars)}</span>` : '';
       $('endBody').innerHTML = g.won ? `<p class="muted">${g.map.def.name} · ${g.jars} of ${RULES.jars} jars left</p>`
         : `<div class="lossChips"><span>${IC.jar}<b>${g.wave}/${g.maxWaves}</b><small>wave</small></span><span>${IC.bolt}<b>${g.kills}</b><small>defeated</small></span></div>`
-          + `<div class="lossTip"><span>💡</span>Match element and Air / Land</div>`;
+          + (endNote ? `<p class="muted">${endNote}</p>` : `<div class="lossTip"><span>💡</span>Match element and Air / Land</div>`);
     }
     $('end').classList.toggle('lost', !g.won);
     $('endLoot').innerHTML = (sum.box ? `<div class="boxOpen">${IC.chest}<b>Treasure box</b><small>First clear${g.tier === 'easy' ? '' : ' on ' + TIER_NAME[g.tier]}: ${g.stage % 10 === 0 ? 'boss box' : 'stage box'}</small></div>` : '') + rewardHtml(sum.reward).replace(/<span class="muted">No rewards this time\.<\/span>/, '');
@@ -587,7 +590,15 @@ export function startApp(): Game {
     const theirs = "That is your partner's side";
     if (a === 'next') act({ a: 'next' });
     else if (a === 'forge') act({ a: 'forge' }, net ? me() : +(b.dataset.p ?? 0) as 0 | 1);
-    else if (a === 'clear') { const c = g.sel; if (c && 'x' in c && !g.clearTile(c.x, c.y)) toast('Not enough Sugar'); }
+    else if (a === 'clear') {
+      // A shared action, like building: online it must happen on both phones.
+      const c = g.sel;
+      if (!c || !('x' in c)) return;
+      if (net && !g.help && g.zone(c.x, c.y) !== me()) { toast(theirs); return; }
+      const p = net ? me() : g.coop ? (g.zone(c.x, c.y) === 1 ? 1 : 0) : 0;
+      if (!g.canPay(p, g.clearCost(c.x, c.y) ?? 0)) { toast('Not enough Sugar'); return; }
+      act({ a: 'clear', x: c.x, y: c.y }, p);
+    }
     else if (a === 'build') {
       if (!s || 'tower' in s) { toast('Tap a grass pad first'); return; }
       if (net && !g.help && g.zone(s.x, s.y) !== me()) { toast(theirs); return; }

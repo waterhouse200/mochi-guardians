@@ -1,3 +1,4 @@
+import { dist } from '../core/dmath';
 import { RULES } from '../data/rules';
 import { TOWERS, type Branch, type Targets, type TowerId } from '../data/towers';
 
@@ -141,7 +142,7 @@ export function applyAuras(towers: TowerInst[]): void {
     for (const l of lanterns) {
       const a = auraOf(l)!;
       const d = a.d + (TOWERS[t.type].el === 'wood' ? a.wood : 0);
-      if (Math.hypot(l.x - t.x, l.y - t.y) <= a.rad && d + a.r > best) {
+      if (dist(l.x - t.x, l.y - t.y) <= a.rad && d + a.r > best) {
         best = d + a.r;
         t.buff = a.range ? { d, r: a.r, range: a.range } : { d, r: a.r };
       }

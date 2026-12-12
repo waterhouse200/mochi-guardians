@@ -9,7 +9,8 @@ export interface PlayerInfo { name: string; stars: number; profile: MetaBonus | 
 /** `stage` set = the host wants help on that journey stage; otherwise a co-op Challenge or Level 1 run. */
 export interface RoomCfg { mode: Mode; map: MapId; tier: Tier; noWait: boolean; stage?: number }
 export interface RoomInfo { id: number; name: string; stars: number; minStars: number; cfg: RoomCfg }
-export interface StartInfo { me: 0 | 1; seed: number; cfg: RoomCfg; peer: PlayerInfo; link: Link }
+/** `self` is exactly what this phone told the server; the other phone plays with that same copy. */
+export interface StartInfo { me: 0 | 1; seed: number; cfg: RoomCfg; peer: PlayerInfo; self: PlayerInfo; link: Link }
 
 export class Lobby {
   private ws: WebSocket;
@@ -26,7 +27,7 @@ export class Lobby {
   onStart: (s: StartInfo) => void = () => {};
   onError: (msg: string) => void = () => {};
 
-  constructor(url: string, me: PlayerInfo) {
+  constructor(url: string, private me: PlayerInfo) {
     this.ws = new WebSocket(url);
     this.ws.onopen = () => {
       this.open = true; this.state = 'ready';
@@ -51,7 +52,7 @@ export class Lobby {
           close: () => this.close(),
         };
         this.link = link;
-        this.onStart({ me: m.me as 0 | 1, seed: m.seed as number, cfg: m.cfg as RoomCfg, peer: m.peer as PlayerInfo, link });
+        this.onStart({ me: m.me as 0 | 1, seed: m.seed as number, cfg: m.cfg as RoomCfg, peer: m.peer as PlayerInfo, self: this.me, link });
       }
     };
     const down = () => {

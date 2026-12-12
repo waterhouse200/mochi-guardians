@@ -21,11 +21,11 @@ function pairLinks(delay: number) {
   const pump = () => { now++; for (let i = 0; i < box.length;) if (box[i].at <= now) { const x = box.splice(i, 1)[0]; x.to.onMessage(JSON.parse(x.m)); } else i++; };
   return { a, b, pump };
 }
-const mkGame = (seed: number) => new Game('lanes', seed, { coop: true, mode: 'challenge', hero: 'momo' });
+const mkGame = (seed: number, mode: 'challenge' | 'solo' = 'challenge') => new Game('lanes', seed, { coop: true, mode, hero: 'momo' });
 
 describe('online co-op', () => {
-  it('two phones fed the same frames stay identical, with lag, uneven frame rates and both players acting', () => {
-    const g0 = mkGame(77), g1 = mkGame(77);
+  it.each(['challenge', 'solo'] as const)('two phones fed the same frames stay identical (%s), with lag, uneven frame rates and both players acting', (mode) => {
+    const g0 = mkGame(77, mode), g1 = mkGame(77, mode);
     g1.meta2 = g0.meta2 = { rank: 3, char: { pip: 0.04 } };
     const { a, b, pump } = pairLinks(3);
     const host = new Session(g0, a, 0), guest = new Session(g1, b, 1);
@@ -38,7 +38,7 @@ describe('online co-op', () => {
         if (rng() < 0.03) {
           const x = Math.floor(rng() * 9), y = Math.floor(rng() * 13), k = rng();
           const c: Cmd = k < 0.5 ? { a: 'build', p, x, y, t: types[Math.floor(rng() * 4)] } : k < 0.7 ? { a: 'up', p, x, y } : k < 0.8 ? { a: 'branch', p, x, y, b: 'a' }
-            : k < 0.85 ? { a: 'sell', p, x, y } : k < 0.9 ? { a: 'forge', p } : k < 0.95 ? { a: 'meteor', p, x: x + 0.5, y: y + 0.5 } : { a: 'next', p };
+            : k < 0.85 ? { a: 'sell', p, x, y } : k < 0.9 ? { a: 'forge', p } : k < 0.93 ? { a: 'meteor', p, x: x + 0.5, y: y + 0.5 } : k < 0.98 ? { a: 'clear', p, x, y } : { a: 'next', p };
           s.act(c);
         }
         if (s.g.pendingPerks && rng() < 0.2) s.act({ a: 'perk', p, i: 0 });
@@ -53,7 +53,7 @@ describe('online co-op', () => {
     // The host may still be playing its last sealed frame: let it catch up to the guest's clock before comparing.
     for (let i = 0; i < 2000 && g0.clock < g1.clock - 1e-9; i++) host.advance(0.002);
     expect(desync).toBe(false);
-    expect(g0.wave).toBeGreaterThan(3);
+    expect(g0.wave).toBeGreaterThan(mode === 'solo' ? 1 : 3);
     expect(g0.towers.length).toBeGreaterThan(2);
     expect(g0.towers.some((t) => t.owner === 1)).toBe(true);
     expect([g1.clock, g1.wave, g1.gold, g1.gold2, g1.jars, g1.kills]).toEqual([g0.clock, g0.wave, g0.gold, g0.gold2, g0.jars, g0.kills]);

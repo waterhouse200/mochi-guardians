@@ -13,6 +13,7 @@ export type Cmd =
   | { a: 'perk'; p: 0 | 1; i: number }
   | { a: 'meteor'; p: 0 | 1; x: number; y: number }
   | { a: 'puff'; p: 0 | 1; x: number; y: number }
+  | { a: 'clear'; p: 0 | 1; x: number; y: number }
   | { a: 'quit'; p: 0 | 1 };
 
 /** Apply one command. The local selection and aiming are the viewer's own and are left as they were. */
@@ -24,6 +25,7 @@ export function applyCmd(g: Game, c: Cmd): void {
     case 'up': { const t = own(c.x, c.y); if (t) g.upgrade(t); break; }
     case 'branch': { const t = own(c.x, c.y); if (t) g.chooseBranch(t, c.b); break; }
     case 'sell': { const t = own(c.x, c.y); if (t) g.sell(t); break; }
+    case 'clear': if (mine(c.x, c.y)) g.clearTile(c.x, c.y, c.p); break;
     case 'forge': g.forge(c.p); break;
     case 'next': g.startWave(); break;
     case 'perk': g.pickPerk(c.i); break;

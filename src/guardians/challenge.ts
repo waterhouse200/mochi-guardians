@@ -1,3 +1,4 @@
+import { powi } from '../core/dmath';
 import { RULES } from '../data/rules';
 import { makeRng, type Rng } from '../core/rng';
 import { CHALLENGE, PERKS, type PerkDef } from '../data/challenge';
@@ -63,5 +64,5 @@ export function rollPerks(rng: Rng, allow: (p: PerkDef) => boolean = () => true)
 /** Price of Forge level `level + 1` when the first level costs `start`. */
 export function forgeCost(level: number, start: number = C.forge.start): number {
   const F = RULES.forge;
-  return Math.floor((start * Math.pow(F.growth, level)) / F.roundTo) * F.roundTo;
+  return Math.floor((start * powi(F.growth, level)) / F.roundTo) * F.roundTo;
 }

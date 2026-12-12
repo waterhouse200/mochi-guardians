@@ -1,4 +1,5 @@
 // Guardians simulation. No DOM, no canvas: the UI reads this state and calls its actions.
+import { dist, powi } from '../core/dmath';
 import { elMult, totalMult } from '../core/elements';
 import { TIER_RESIST, type Resist } from '../data/elements';
 import { makeRng, type Rng } from '../core/rng';
@@ -325,11 +326,10 @@ export class Game {
     return !this.coop && this.map.clearable(x, y) ? (this.mode === 'challenge' ? CHALLENGE.clearCost : STAGES.clearCost) : 0;
   }
 
-  /** Pay to clear a tree or rock; the tile becomes a pad for the rest of the run. */
-  clearTile(x: number, y: number): boolean {
+  /** Clear a rock or tree. In co-op the player `o` pays from their own Sugar. */
+  clearTile(x: number, y: number, o: 0 | 1 = 0): boolean {
     const c = this.clearCost(x, y);
-    if (!c || this.over || this.gold < c) return false;
-    this.gold -= c;
+    if (!c || this.over || !this.pay(o, c)) return false;
     this.map.clear(x, y);
     this.sel = { x, y };
     this.addFloat(x + 0.5, y + 0.3, 'cleared', '#ffd27a', 1, true);
@@ -376,7 +376,7 @@ export class Game {
     this.gap = Math.max(RULES.spawnGap.min, RULES.spawnGap.base - this.wave * RULES.spawnGap.perWave);
     this.hpMul = this.mode === 'challenge'
       ? challengeHp(this.wave) * (this.coop ? 1 : STAGES.tierHp[this.tier]) // solo Challenge can be played on Hard or Hell
-      : Math.pow(RULES.hpPerWave, this.wave - 1) * Math.pow(RULES.hpPerLevel, this.level - 1) * (this.coop && !this.help ? RULES.tierHp[this.tier] : STAGES.tierHp[this.tier] * stageHp(this.stage));
+      : powi(RULES.hpPerWave, this.wave - 1) * powi(RULES.hpPerLevel, this.level - 1) * (this.coop && !this.help ? RULES.tierHp[this.tier] : STAGES.tierHp[this.tier] * stageHp(this.stage));
     this.spawnT = 0;
     this.phase = 'wave';
     this.onChange();
@@ -438,7 +438,7 @@ export class Game {
       this.onChange();
       return;
     }
-    const puff = this.enemies.find((e) => e.homeGold && !e.dead && Math.hypot(e.x - px, e.y - py) < RULES.puff.tapRadius);
+    const puff = this.enemies.find((e) => e.homeGold && !e.dead && dist(e.x - px, e.y - py) < RULES.puff.tapRadius);
     if (puff) {
       if (this.bubbleCd <= 0) {
         puff.bubble = RULES.puff.shield; this.bubbleCd = RULES.puff.cooldown;
@@ -468,7 +468,7 @@ export class Game {
   private spawn(q: QueueItem): void {
     const b = ENEMIES[q.type];
     const hp = Math.round(b.hp * this.hpMul);
-    const rw = Math.round(b.rw * Math.pow(RULES.rewardPerLevel, this.level - 1) * (this.mode === 'solo' ? stageKillMul(this.stage) : 1));
+    const rw = Math.round(b.rw * powi(RULES.rewardPerLevel, this.level - 1) * (this.mode === 'solo' ? stageKillMul(this.stage) : 1));
     const wps = this.map.lanes[q.lane].wp;
     this.spawned[q.type] = (this.spawned[q.type] || 0) + 1;
     this.enemies.push({
@@ -499,7 +499,7 @@ export class Game {
   private pushBack(e: EnemyInst, d: number): void {
     const wps = this.map.lanes[e.lane].wp;
     while (d > 0 && e.wp >= 1) {
-      const [px, py] = wps[e.wp - 1], dx = px - e.x, dy = py - e.y, len = Math.hypot(dx, dy);
+      const [px, py] = wps[e.wp - 1], dx = px - e.x, dy = py - e.y, len = dist(dx, dy);
       if (len <= d) {
         e.x = px; e.y = py; e.dist -= len; d -= len;
         if (e.wp === 1) break;
@@ -516,7 +516,7 @@ export class Game {
         if (e.timers[i] > 0) return;
         let best: TowerInst | null = null, bd = a.radius;
         for (const t of this.towers) {
-          const d = Math.hypot(t.x + 0.5 - e.x, t.y + 0.5 - e.y);
+          const d = dist(t.x + 0.5 - e.x, t.y + 0.5 - e.y);
           if (!(t.off! > 0) && d <= bd) { bd = d; best = t; }
         }
         if (!best) return; // keeps trying until a guardian is in reach
@@ -535,7 +535,7 @@ export class Game {
         }
       } else if (a.kind === 'heal') {
         for (const x of this.enemies)
-          if (x !== e && !x.dead && !x.air && x.hp < x.maxHp && Math.hypot(x.x - e.x, x.y - e.y) <= a.radius)
+          if (x !== e && !x.dead && !x.air && x.hp < x.maxHp && dist(x.x - e.x, x.y - e.y) <= a.radius)
             x.hp = Math.min(x.maxHp, x.hp + x.maxHp * a.pct * dt);
       } else if (a.kind === 'shield') {
         e.timers[i] -= dt;
@@ -615,7 +615,7 @@ export class Game {
       const wps = this.map.lanes[e.lane].wp;
       let rem = e.sp * Math.max(CHALLENGE.minEnemySpeed, 1 + this.mods.enemySpeed) * Math.min(e.slow > 0 ? e.slowAmt : 1, e.mist > 0 ? RULES.mistFactor : 1) * dt;
       while (rem > 0 && e.wp < wps.length) {
-        const [tx, ty] = wps[e.wp], dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
+        const [tx, ty] = wps[e.wp], dx = tx - e.x, dy = ty - e.y, d = dist(dx, dy);
         if (d <= rem) { e.x = tx; e.y = ty; rem -= d; e.dist += d; e.wp++; }
         else { e.x += (dx / d) * rem; e.y += (dy / d) * rem; e.dist += rem; rem = 0; }
       }
@@ -655,14 +655,14 @@ export class Game {
       }
       if (st.mist) {
         for (const e of this.enemies)
-          if (!e.bubble && !slowProof(e) && canTarget(t, e) && Math.hypot(e.x - cx, e.y - cy) <= st.range) e.mist = RULES.mistLinger;
+          if (!e.bubble && !slowProof(e) && canTarget(t, e) && dist(e.x - cx, e.y - cy) <= st.range) e.mist = RULES.mistLinger;
         t.squash = 0.2 * (0.5 + 0.5 * Math.sin(this.clock * 4));
         continue;
       }
       t.cd -= dt;
       if (t.cd > 0) continue;
       if (b.pulse) {
-        const hits = this.enemies.filter((e) => !e.bubble && canTarget(t, e) && Math.hypot(e.x - cx, e.y - cy) <= st.range);
+        const hits = this.enemies.filter((e) => !e.bubble && canTarget(t, e) && dist(e.x - cx, e.y - cy) <= st.range);
         if (hits.length) {
           t.cd = 1 / st.rate; t.squash = 0.8;
           for (const e of hits) {
@@ -680,7 +680,7 @@ export class Game {
       }
       let best: EnemyInst | null = null;
       for (const e of this.enemies)
-        if (!e.bubble && canTarget(t, e) && Math.hypot(e.x - cx, e.y - cy) <= st.range && (!best || e.dist > best.dist)) best = e;
+        if (!e.bubble && canTarget(t, e) && dist(e.x - cx, e.y - cy) <= st.range && (!best || e.dist > best.dist)) best = e;
       if (best) {
         t.cd = 1 / st.rate; t.angle = Math.atan2(best.y - cy, best.x - cx); t.squash = 0.5;
         this.proj.push({ x: cx, y: cy, tgt: best, sp: b.proj!, t });
@@ -704,7 +704,7 @@ export class Game {
     for (const p of this.proj) {
       const e = p.tgt, sp = p.t ? this.statsOf(p.t) : null;
       if (e.dead && !sp?.splash) { p.done = true; continue; }
-      const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy), step = p.sp * dt;
+      const dx = e.x - p.x, dy = e.y - p.y, d = dist(dx, dy), step = p.sp * dt;
       if (d <= step || d < 0.1) {
         p.done = true;
         if (sp) this.impact(p, sp);
@@ -732,7 +732,7 @@ export class Game {
     const t = p.t!, b = TOWERS[t.type];
     if (sp.splash) {
       for (const e of this.enemies)
-        if (!e.dead && !e.bubble && canTarget(t, e) && Math.hypot(e.x - p.x, e.y - p.y) <= sp.splash)
+        if (!e.dead && !e.bubble && canTarget(t, e) && dist(e.x - p.x, e.y - p.y) <= sp.splash)
           this.hit(e, sp.dmg, t, { splash: true, burn: sp.burn, knock: sp.knock });
       this.floats.push({ x: p.x, y: p.y, ring: true, r: sp.splash, t: 0.3, life: 0.3, color: b.color });
     } else {
@@ -742,7 +742,7 @@ export class Game {
       this.hit(prim, sp.dmg, t, o);
       if (sp.poisonSplash) {
         for (const e of this.enemies)
-          if (e !== prim && !e.dead && !e.bubble && canTarget(t, e) && Math.hypot(e.x - prim.x, e.y - prim.y) <= sp.poisonSplash)
+          if (e !== prim && !e.dead && !e.bubble && canTarget(t, e) && dist(e.x - prim.x, e.y - prim.y) <= sp.poisonSplash)
             this.poison(e, sp.poison * totalMult(b.el, e.el, e.trait, this.resist));
         this.floats.push({ x: prim.x, y: prim.y, ring: true, r: sp.poisonSplash, t: 0.3, life: 0.3, color: b.color });
       }
@@ -751,7 +751,7 @@ export class Game {
         const rad = sp.multiRad;
         for (const e of this.enemies) {
           if (n >= sp.multi) break;
-          if (e !== prim && !e.dead && !e.bubble && canTarget(t, e) && Math.hypot(e.x - prim.x, e.y - prim.y) <= rad) {
+          if (e !== prim && !e.dead && !e.bubble && canTarget(t, e) && dist(e.x - prim.x, e.y - prim.y) <= rad) {
             this.hit(e, sp.dmg, t, o);
             n++;
           }
@@ -820,7 +820,7 @@ export class Game {
     if (e.runner) {
       // A Bodyguard nearby takes its share of the hit.
       const B = RULES.bodyguard;
-      const guard = this.enemies.find((x) => !x.dead && x.trait?.kind === 'bodyguard' && Math.hypot(x.x - e.x, x.y - e.y) <= B.radius);
+      const guard = this.enemies.find((x) => !x.dead && x.trait?.kind === 'bodyguard' && dist(x.x - e.x, x.y - e.y) <= B.radius);
       if (guard) {
         guard.hp -= d * B.share; guard.flash = 0.08; d *= 1 - B.share;
         if (guard.hp <= 0) this.kill(guard);
@@ -859,7 +859,7 @@ export class Game {
         let tipper: TowerInst | null = null, tip = 0;
         for (const t of this.towers) {
           const v = stats(t).tip;
-          if (v > tip && Math.hypot(e.x - t.x - 0.5, e.y - t.y - 0.5) <= RULES.tipRadius) { tip = v; tipper = t; }
+          if (v > tip && dist(e.x - t.x - 0.5, e.y - t.y - 0.5) <= RULES.tipRadius) { tip = v; tipper = t; }
         }
         if (tipper) {
           this.earnTo(tipper.owner, tip);
