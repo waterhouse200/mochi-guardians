@@ -26,7 +26,8 @@ const shownBoard = () => Object.fromEntries(Object.entries(board).filter(([n]) =
 const PORT = +(process.env.PORT ?? 8787);
 // Plain HTTP answers "ok" (for the host's health checks); phones upgrade to a WebSocket on the same port.
 const http = createServer((_, res) => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('ok'); });
-const wss = new WebSocketServer({ server: http });
+// A game message is a few hundred bytes; refuse anything far bigger (the library's default limit is 100 MB).
+const wss = new WebSocketServer({ server: http, maxPayload: 64 * 1024 });
 http.listen(PORT);
 // Phones that vanish without closing (lost signal, app killed) are dropped after one missed ping.
 setInterval(() => {
@@ -80,6 +81,9 @@ const fits = (room, me, wantStars) => !room.code && room.host !== me && !blocks(
 wss.on('connection', (ws) => {
   ws.alive = true;
   ws.on('pong', () => { ws.alive = true; });
+  // A broken or oversized message raises an error on that one socket; without this handler it would stop the whole
+  // server for every player. The socket closes itself afterwards.
+  ws.on('error', (e) => console.warn('socket error', e.message));
   ws.on('message', (raw) => {
     let m;
     try { m = JSON.parse(String(raw)); } catch { return; }

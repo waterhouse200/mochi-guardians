@@ -3,8 +3,8 @@
 import { Capacitor } from '@capacitor/core';
 import { CLOUD, EMULATOR, FIREBASE, firebaseReady } from '../data/cloud';
 
-type Firestore = typeof import('firebase/firestore');
-interface Conn { F: Firestore; A: typeof import('firebase/auth'); auth: import('firebase/auth').Auth; db: import('firebase/firestore').Firestore; uid: string }
+type Firestore = typeof import('firebase/firestore/lite');
+interface Conn { F: Firestore; A: typeof import('firebase/auth'); auth: import('firebase/auth').Auth; db: import('firebase/firestore/lite').Firestore; uid: string }
 
 /** What the cloud keeps per player. `save` is the same JSON as the local save. */
 export interface CloudSave { save: string; at: number }
@@ -18,7 +18,7 @@ let conn: Promise<Conn | null> | null = null;
 export function connect(): Promise<Conn | null> {
   if (!firebaseReady) return Promise.resolve(null);
   conn ??= (async () => {
-    const [{ initializeApp }, A, F] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')]);
+    const [{ initializeApp }, A, F] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore/lite')]);
     const app = initializeApp(FIREBASE);
     // initializeAuth with explicit persistence: getAuth() hangs inside the iOS app's web view.
     const auth = A.initializeAuth(app, { persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence] });
