@@ -331,6 +331,12 @@ export function startApp(): Game {
     if (n > g.maxWaves) { box.innerHTML = '<span class="muted">All waves cleared</span>'; $('pvDetail').innerHTML = ''; return; }
     const laneCount = g.map.lanes.length;
     const pv = wavePreview(g.waveDef(n), n, laneCount);
+    // During a wave: just the wave number. The intro banner already showed who is coming; the board stays clear.
+    if (g.phase === 'wave') {
+      box.innerHTML = `<b class="pvNow">Wave ${n}</b>` + (pv.label ? `<span class="tag ${pv.label === 'boss' ? 'red' : ''}">${pv.label}</span>` : '');
+      $('pvDetail').classList.remove('on'); $('pvDetail').innerHTML = '';
+      return;
+    }
     box.innerHTML = waveChips(pv)
       + (pv.label ? `<span class="tag ${pv.label === 'boss' ? 'red' : ''}">${pv.label}</span>` : '')
       + (laneCount > 1 && !g.coop ? `<span class="muted">60% ${g.map.entrances[0][0] === g.map.entrances[1][0] ? (pv.heavy === 0 ? 'top' : 'bottom') : pv.heavy === 0 ? 'left' : 'right'}</span>` : '');
@@ -689,7 +695,8 @@ export function startApp(): Game {
   $('helpBtn').addEventListener('click', () => { $('help').classList.add('show'); paintPortraits($('helpTg'), 0); });
   $('helpBack').innerHTML = IC.back;
   $('helpBack').addEventListener('click', () => $('help').classList.remove('show'));
-  $('preview').addEventListener('click', () => $('pvDetail').classList.toggle('on'));
+  // Wave details only between waves (planning time).
+  $('preview').addEventListener('click', () => { if (g.phase !== 'wave') $('pvDetail').classList.toggle('on'); });
   /** Leaving the results: the post-game ad plays here unless the bonus video already did. */
   let leaving = false;
   async function leaveResults(then: () => void) {
