@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Big transparent mochi renders for store art. Served by the dev server; scripts/store-art.mjs reads window.__sprites. -->
+<html><body style="margin:0;background:#888">
+<script type="module">
+import { drawMochi } from '/src/core/drawMochi.ts';
+import { TOWERS } from '/src/data/towers.ts';
+const out = {};
+const size = 900, cell = size * 0.8;
+for (const id of Object.keys(TOWERS)) {
+  const b = TOWERS[id], cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  ctx.translate(size / 2 - cell / 2, size / 2 - cell / 2 + size * 0.08);
+  drawMochi(ctx, { kind: 'guardian', id, el: b.el, color: b.color, aura: false, lvl: 0, branch: null, evo: 0 }, { cell, clock: 0.4, x: 0, y: 0, angle: -0.5, bare: true });
+  out[id] = cv.toDataURL('image/png');
+}
+window.__sprites = out;
+</script>
+</body></html>
