@@ -64,10 +64,11 @@ def lineup(im, row, base_y, sizes):
         x = int(W * fx - sp.width / 2); y = int(base_y - sp.height)
         im.paste(sp, (x, y), sp)
 
-def make(W, H, ground, rows, cy, scale, name):
+def make(W, H, ground, rows, cy, scale, name, out_size=None):
     im = scene(W, H, ground).convert('RGBA')
     for row, base, sizes in rows: lineup(im, row, H * base, sizes)
     title_block(im, W / 2, H * cy, scale)
+    if out_size: im = im.resize(out_size, Image.LANCZOS)
     im.convert('RGB').save(f'{OUT}/{name}', optimize=True)
     print('saved', name, im.size)
 
@@ -76,6 +77,12 @@ make(3840, 1646, 0.62,
      [([('kuri', 0.04), ('saku', 0.13), ('mitsu', 0.27), ('yuki', 0.73), ('sobe', 0.87), ('macchi', 0.965)], 0.80, [300, 330, 300, 340, 330, 290]),
       ([('taro', 0.10), ('ichi', 0.21), ('pip', 0.33), ('mimi', 0.67), ('goma', 0.79), ('wabi', 0.90)], 0.97, [400, 440, 380, 440, 450, 400])],
      0.36, 1.0, 'header.png')
+
+# Google Play feature graphic 1024x500: the header scene drawn at 3840x1875 (same shape), then scaled down.
+make(3840, 1875, 0.60,
+     [([('kuri', 0.05), ('saku', 0.14), ('mitsu', 0.27), ('yuki', 0.73), ('sobe', 0.86), ('macchi', 0.955)], 0.79, [340, 370, 340, 380, 370, 330]),
+      ([('taro', 0.10), ('ichi', 0.21), ('pip', 0.33), ('mimi', 0.67), ('goma', 0.79), ('wabi', 0.90)], 0.97, [460, 500, 440, 500, 510, 460])],
+     0.35, 1.1, 'play-feature.png', (1024, 500))
 
 # Search results 3840x2560: title up top, a big crowd of mochi on the meadow below.
 make(3840, 2560, 0.55,
