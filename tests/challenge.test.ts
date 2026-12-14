@@ -159,3 +159,17 @@ describe('Challenge depth with a scripted player', () => {
     for (const g of runs) expect(g.cleared).toBeGreaterThanOrEqual(15);
   }, 120000);
 });
+
+describe('Challenge difficulty', () => {
+  it('Hard sends 20% and Hell 50% more minions, never more bosses or cute units', async () => {
+    const { ENEMIES } = await import('../src/data/enemies');
+    for (const n of [1, 4, 5, 10, 50, 100, 137, 200]) {
+      const easy = challengeWave(n), hard = challengeWave(n, 'hard'), hell = challengeWave(n, 'abyss');
+      easy.forEach(([id, c], i) => {
+        const fixed = ENEMIES[id].boss || ENEMIES[id].cute;
+        expect(hard[i]).toEqual([id, fixed ? c : Math.round(c * 1.2)]);
+        expect(hell[i]).toEqual([id, fixed ? c : Math.round(c * 1.5)]);
+      });
+    }
+  });
+});

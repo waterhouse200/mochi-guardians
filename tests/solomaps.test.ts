@@ -37,8 +37,8 @@ describe('solo Challenge', () => {
   });
   it('Hard and Hell raise enemy HP and pay more Star Candy; runs are tagged with the difficulty', () => {
     const hp = (tier: 'easy' | 'hard' | 'abyss') => { const g = new Game('maze', 1, { mode: 'challenge' }); g.tier = tier; g.startWave(); return g.hpMul; };
-    expect(hp('hard') / hp('easy')).toBeCloseTo(STAGES.tierHp.hard);
-    expect(hp('abyss') / hp('easy')).toBeCloseTo(STAGES.tierHp.abyss);
+    expect(hp('hard') / hp('easy')).toBeCloseTo(CHALLENGE.tier.hard.hp);
+    expect(hp('abyss') / hp('easy')).toBeCloseTo(CHALLENGE.tier.abyss.hp);
     const run = { mode: 'challenge' as const, map: 'maze' as const, wave: 10, won: false, stars: 0, kills: 0, used: ['pip' as const] };
     const a = newMeta(), b = newMeta();
     const easy = recordRun(a, run, 1, makeRng(1)), hell = recordRun(b, { ...run, tier: 'abyss' }, 1, makeRng(1));

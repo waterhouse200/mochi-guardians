@@ -46,6 +46,11 @@ export const CHALLENGE = {
    */
   income: { bonusBase: 20, bonusStep: 3, bonusEvery: 5, killMul: 0.85 },
   minEnemySpeed: 0.5,
+  /**
+   * Solo Challenge difficulty (owner request 2026-12-14: Hard and Hell were too easy).
+   * units: minions per wave × this (bosses and the Bunny, Bee and Puff are not counted). hp: enemy HP × this.
+   */
+  tier: { easy: { units: 1, hp: 1 }, hard: { units: 1.2, hp: 1.4 }, abyss: { units: 1.5, hp: 1.8 } },
 } as const;
 
 export interface PerkMod {

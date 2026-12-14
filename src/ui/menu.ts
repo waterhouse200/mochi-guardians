@@ -5,6 +5,7 @@ import type { Rng } from '../core/rng';
 import { EL_COLOR, GLYPH, TIER_RESIST } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
 import { CHALLENGE_MAPS, COOP_MAPS, MAPS, type MapId } from '../data/maps';
+import { CHALLENGE } from '../data/challenge';
 import { META } from '../data/meta';
 import { RULES, TIERS, TIER_NAME, type Tier } from '../data/rules';
 import { STAGES, THEMES, stageInfo } from '../data/stages';
@@ -555,14 +556,14 @@ export function createMenu(d: MenuDeps) {
     const keep = $('sheetBox').scrollTop;
     const lanes = MAPS[sheetMap].lanes.length;
     const count = sheetMode === 'challenge' ? 6 : RULES.wavesPerLevel;
-    const waves = Array.from({ length: count }, (_, i) => wavePreview(sheetMode === 'challenge' ? challengeWave(i + 1) : isStage() ? stageWave(sheetStage, i + 1) : soloWave(i + 1), i + 1, lanes));
+    const waves = Array.from({ length: count }, (_, i) => wavePreview(sheetMode === 'challenge' ? challengeWave(i + 1, sheetCoop ? 'easy' : sheetTier) : isStage() ? stageWave(sheetStage, i + 1) : soloWave(i + 1), i + 1, lanes));
     $('sheetBox').innerHTML = `
       <div class="row sheetHead"><button class="backBtn" data-close aria-label="Back">${IC.back}</button><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetCoop ? 'Twin lanes' : sheetMode === 'challenge' ? '200-Wave Challenge' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3>${isStage() && stageStars(s, sheetStage, sheetTier) !== undefined ? `<span class="bestStars">${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</span>` : ''}</div>
       ${sheetCoop ? `<div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div><p class="coopNote">Endless: play until the jars run out · a full wave on each side${sheetTier === 'easy' ? '' : ` · +${pct(RULES.tierHp[sheetTier] - 1)} HP`} · rewards ×${META.coop.candyMul * META.stageBox.tierMul[sheetTier]}</p>` : ''}
       ${isStage() ? `<div class="stageTop"><canvas class="mini" data-mini="${sheetMap}" style="width:32px;height:46px"></canvas><div class="grow">${tierSeg('data-stier', sheetTier)}</div></div>` : `<small class="muted">Pick a map</small>
       <div class="maps">${(sheetCoop ? COOP_MAPS : CHALLENGE_MAPS).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : sheetMode === 'challenge' ? `${doubleCover(loadMap(MAPS[k]), 2).length} two-pass spots` : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
       ${sheetMode === 'challenge' && !sheetCoop ? `<p class="mazeTip"><b>↩ Lane doubles back:</b> build between bends to hit twice.</p>
-        <div class="row between lineHead"><small class="muted">Difficulty</small><small class="muted">${sheetTier === 'easy' ? 'normal enemies' : `+${pct(STAGES.tierHp[sheetTier] - 1)} HP · wrong element ×${TIER_RESIST[sheetTier].weak} · Star Candy ×${META.stageBox.tierMul[sheetTier]}`}</small></div>
+        <div class="row between lineHead"><small class="muted">Difficulty</small><small class="muted">${sheetTier === 'easy' ? 'normal enemies' : `+${pct(CHALLENGE.tier[sheetTier].units - 1)} enemies · +${pct(CHALLENGE.tier[sheetTier].hp - 1)} HP · wrong element ×${TIER_RESIST[sheetTier].weak} · Star Candy ×${META.stageBox.tierMul[sheetTier]}`}</small></div>
         <div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div>` : ''}
       <div class="teamRow">${teamSets()}<button class="editTeam" data-act="editTeam">${IC.up}Edit</button></div>
       <div class="lineFaces">${s.loadout.map((k) => `<span style="--e:${EL_COLOR[TOWERS[k].el]}">${portraitHtml(k, 38)}</span>`).join('')}${Array.from({ length: RULES.loadoutSize - s.loadout.length }, () => '<span class="empty">+</span>').join('')}</div>

@@ -226,7 +226,7 @@ export class Game {
 
   waveDef(n: number): WaveDef {
     // Endless co-op: the ten level waves first, then the Challenge wave list (bosses every 10, air raids, bounties).
-    return this.mode === 'challenge' ? challengeWave(n) : this.endless ? (n <= RULES.wavesPerLevel ? soloWave(n) : challengeWave(n)) : stageWave(this.stage, n);
+    return this.mode === 'challenge' ? challengeWave(n, this.coop ? 'easy' : this.tier) : this.endless ? (n <= RULES.wavesPerLevel ? soloWave(n) : challengeWave(n)) : stageWave(this.stage, n);
   }
 
   /** Tower stats with every bonus applied: aura, meta rank, character stars, perks, forge. */
@@ -385,7 +385,7 @@ export class Game {
     this.spawned = {};
     this.gap = Math.max(RULES.spawnGap.min, RULES.spawnGap.base - this.wave * RULES.spawnGap.perWave);
     this.hpMul = this.mode === 'challenge'
-      ? challengeHp(this.wave) * (this.coop ? 1 : STAGES.tierHp[this.tier]) // solo Challenge can be played on Hard or Hell
+      ? challengeHp(this.wave) * (this.coop ? 1 : CHALLENGE.tier[this.tier].hp) // solo Challenge can be played on Hard or Hell
       : powi(RULES.hpPerWave, this.wave - 1) * powi(RULES.hpPerLevel, this.level - 1) * (this.coop && !this.help ? RULES.tierHp[this.tier] : STAGES.tierHp[this.tier] * stageHp(this.stage));
     this.spawnT = 0;
     this.phase = 'wave';

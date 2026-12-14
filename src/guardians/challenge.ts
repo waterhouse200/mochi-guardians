@@ -1,5 +1,5 @@
 import { powi } from '../core/dmath';
-import { RULES } from '../data/rules';
+import { RULES, type Tier } from '../data/rules';
 import { makeRng, type Rng } from '../core/rng';
 import { CHALLENGE, PERKS, type PerkDef } from '../data/challenge';
 import { ENEMIES, type EnemyId } from '../data/enemies';
@@ -19,8 +19,16 @@ function count(budget: number, id: EnemyId, min: number): number {
   return Math.max(min, Math.round(budget / (C.weight[id] ?? 1)));
 }
 
-/** Wave `n` of the Challenge (1..200). Same for every player; never more than two enemy types. */
-export function challengeWave(n: number): WaveDef {
+/** Wave `n` of the Challenge (1..200) on a difficulty: Hard and Hell send more minions (never more bosses or cute units). */
+export function challengeWave(n: number, tier: Tier = 'easy'): WaveDef {
+  const k = C.tier[tier].units;
+  const def = baseWave(n);
+  if (k === 1) return def;
+  return def.map(([id, c]) => [id, ENEMIES[id].boss || ENEMIES[id].cute ? c : Math.round(c * k)]);
+}
+
+/** Wave `n` of the Challenge on Easy. Same for every player; never more than two enemy types. */
+function baseWave(n: number): WaveDef {
   const rng = makeRng(C.seed + n * 7919);
   const pick = (ids: EnemyId[]) => ids[rng.int(ids.length)];
   const budget = Math.min(C.budget.max, C.budget.base + C.budget.perWave * n);
