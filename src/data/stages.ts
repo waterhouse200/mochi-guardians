@@ -43,10 +43,20 @@ export const STAGES = {
   perWorld: 20,
   /** Mazes in rotation: one lane each, since the journey is single player. */
   mazes: SOLO_MAPS,
-  /** The first stages use only the open mazes with plenty of pads; Canyon (9 pads between rock walls) joins after them. */
+  /** The first stages use only the open mazes with plenty of pads; Canyon (its own rocks and trees are replaced by the stage roll) joins after them. */
   intro: { stages: 10, mazes: ['meadow', 'ribbon', 'hook'] as MapId[] },
   /** Stages that open with the "rocks and trees block building" tip: the first one after the opener, and the first Canyon. */
   rockTip: [2, 14],
+  /**
+   * Rocks and trees on a journey stage (owner rule 2026-12-14), as a share of the map's non-path tiles.
+   * Each stage rolls a share inside its range: the `start` range up to stage rampFrom, sliding evenly to the `end` range at rampTo.
+   * Seeded by stage and difficulty, so a stage always looks the same. Tiles by an entrance count too. rockShare of them are rocks, the rest trees.
+   */
+  obstacles: {
+    start: { easy: [0.06, 0.10], hard: [0.10, 0.15], abyss: [0.10, 0.15] },
+    end: { easy: [0.10, 0.19], hard: [0.20, 0.28], abyss: [0.30, 0.46] },
+    rampFrom: 10, rampTo: 100, rockShare: 0.3,
+  },
   seed: 20261211,
   /** Enemy HP grows by this much per stage on top of the per-wave growth. First-pass value. */
   hpPerStage: 0.012,
@@ -55,7 +65,8 @@ export const STAGES = {
    * (stage 1–10 +0, 11–20 +50, …). Kill Sugar is multiplied by 1 + `killPerStage`·(stage − 1), so it grows with the
    * enemies' HP (`hpPerStage`). Check a change with `npx vite-node scripts/audit-stages.ts`.
    */
-  start: { step: 50, every: 10 },
+  /** Start Sugar (owner table 2026-12-14): base, +step every `every` stages; from stage lateFrom the step is lateStep. Same on every maze. */
+  start: { base: 200, step: 20, every: 5, lateFrom: 81, lateStep: 25 },
   killPerStage: 0.012,
   /** Wave size in the Challenge's weight units: base + perWave·wave + perStage·stage, capped. */
   budget: { base: 7, perWave: 1.8, perStage: 0.03, max: 30 },

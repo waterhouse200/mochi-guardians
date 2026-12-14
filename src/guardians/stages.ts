@@ -2,6 +2,9 @@ import { makeRng } from '../core/rng';
 import { CHALLENGE } from '../data/challenge';
 import { ENEMIES, type EnemyId } from '../data/enemies';
 import { STAGES, stageInfo } from '../data/stages';
+import { COLS, ROWS, type MapDef, type Pt } from '../data/maps';
+import type { Tier } from '../data/rules';
+import { loadMap } from './map';
 import { WAVES, type WaveDef } from '../data/waves';
 
 const S = STAGES, C = CHALLENGE;
@@ -11,8 +14,10 @@ export function stageHp(stage: number): number {
 }
 
 /** Start Sugar on a journey stage (before the co-op share). */
-export function stageStartSugar(mapGold: number, stage: number): number {
-  return mapGold + S.start.step * Math.floor((stage - 1) / S.start.every);
+export function stageStartSugar(stage: number): number {
+  const T = S.start, early = Math.min(stage, T.lateFrom - 1);
+  const late = stage >= T.lateFrom ? Math.floor((stage - T.lateFrom) / T.every) + 1 : 0;
+  return T.base + T.step * Math.floor((early - 1) / T.every) + T.lateStep * late;
 }
 
 /** Kill Sugar multiplier on a journey stage. */
@@ -55,4 +60,31 @@ export function stageWave(n: number, w: number): WaveDef {
   if (!rest.length || (!partners && rng.next() >= C.secondaryChance)) return [[main, count(budget, main, 4)]];
   const sec = pick(rest);
   return [[main, count(budget * (1 - C.secondaryShare), main, 3)], [sec, count(budget * C.secondaryShare, sec, 2)]];
+}
+
+/** The [lowest, highest] share of non-path tiles that rocks and trees cover on this stage and difficulty. */
+export function stageObstacleRange(stage: number, tier: Tier): [number, number] {
+  const O = S.obstacles;
+  const t = Math.min(1, Math.max(0, (stage - O.rampFrom) / (O.rampTo - O.rampFrom)));
+  const [a0, b0] = O.start[tier], [a1, b1] = O.end[tier];
+  return [a0 + (a1 - a0) * t, b0 + (b1 - b0) * t];
+}
+
+export function stageMapDef(def: MapDef, stage: number, tier: Tier): MapDef {
+  const O = S.obstacles;
+  const bare: MapDef = { ...def, trees: [], rocks: [], pads: undefined };
+  const m = loadMap(bare);
+  const free: Pt[] = [];
+  let kept = 0, total = 0;
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    if (m.isPath(x, y)) continue;
+    total++;
+    if (m.buildable(x, y)) free.push([x, y]); else kept++;
+  }
+  const rng = makeRng(9001 + stage * 31 + (tier === 'easy' ? 0 : tier === 'hard' ? 7 : 13));
+  const [lo, hi] = stageObstacleRange(stage, tier);
+  const want = Math.max(0, Math.round((lo + (hi - lo) * rng.next()) * total) - kept);
+  const picks = rng.shuffle(free).slice(0, want);
+  const nRocks = Math.round(picks.length * O.rockShare);
+  return { ...bare, rocks: picks.slice(0, nRocks), trees: picks.slice(nRocks) };
 }

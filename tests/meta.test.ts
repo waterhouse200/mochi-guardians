@@ -15,19 +15,18 @@ const HOUR = 3600000, DAY = 24 * HOUR;
 const rng = () => makeRng(1);
 
 describe('mochi levels', () => {
-  it('each mochi has its own level: cost 30 × 1.45^level, +4% each, capped at 10', () => {
+  it('each mochi has its own level: costs and damage from the owner table, capped at 10', () => {
     const s = newMeta();
     s.candy = 100000;
     const costs: number[] = [];
     while (rankCost(s, 'pip') !== null) { costs.push(rankCost(s, 'pip')!); expect(buyRank(s, 'pip')).toBe(true); }
-    expect(costs.slice(0, 4)).toEqual([30, 44, 63, 91]);
-    expect(costs.reduce((a, b) => a + b, 0)).toBeGreaterThan(2500); // a full mochi is a long-term goal
+    expect(costs).toEqual([30, 50, 80, 120, 180, 220, 280, 350, 425, 525]);
     expect(s.ranks.pip).toBe(10);
     expect(buyRank(s, 'pip')).toBe(false);
     expect(s.ranks.ichi).toBe(0); // nobody else moved
     const m = metaBonus(s);
     expect(m.rank).toBe(0);
-    expect(m.char.pip).toBeCloseTo(0.4);
+    expect(m.char.pip).toBeCloseTo(0.18);
     expect(m.char.ichi).toBe(0);
   });
   it('the hero fights at the average level of the line-up, rounded down', () => {
@@ -36,16 +35,16 @@ describe('mochi levels', () => {
     s.ranks.pip = 5; s.ranks.ichi = 2;
     expect(metaBonus(s).heroRank).toBe(3);
   });
-  it('each evolution unlocks 5 more levels at +2%, dearer than level 10; 5 stars reach level 30', () => {
+  it('each evolution unlocks 5 more levels, dearer than level 10; 5 stars reach level 30', () => {
     const s = newMeta();
     s.candy = 1e7;
     while (buyRank(s, 'pip'));
     expect(s.ranks.pip).toBe(10);
     expect(needsEvolve(s, 'pip')).toBe(true);
-    s.frags.pip = 1000;
+    s.frags.pip = 10000;
     expect(upgradeChar(s, 'pip')).toBe(true); // 2 stars
     expect(rankCap(s, 'pip')).toBe(15);
-    expect(rankCost(s, 'pip')).toBe(1275); // level 11: level 10's 850 × 1.5
+    expect(rankCost(s, 'pip')).toBe(575); // level 11 in the owner table
     expect(rankCost(s, 'pip')!).toBeGreaterThan(levelCost(9));
     while (buyRank(s, 'pip'));
     expect(s.ranks.pip).toBe(15);
@@ -55,8 +54,8 @@ describe('mochi levels', () => {
     expect(RANK_TOP).toBe(30);
     expect(needsEvolve(s, 'pip')).toBe(false);
     expect(rankCost(s, 'pip')).toBeNull();
-    // +40% from levels 1-10, +40% from levels 11-30, times the 5-star +8%
-    expect(metaBonus(s).char.pip).toBeCloseTo(1.8 * 1.08 - 1);
+    // +55% at level 30, times the 5-star +8%
+    expect(metaBonus(s).char.pip).toBeCloseTo(1.55 * 1.08 - 1);
   });
   it('evolve levels do not raise the hero past the normal 10-level scale', () => {
     const s = newMeta();
@@ -80,11 +79,11 @@ describe('mochi levels', () => {
 });
 
 describe('character fragments', () => {
-  it('stars cost 10/20/40/80 fragments and cap at +8%', () => {
+  it('stars cost 75/150/300/500 fragments and cap at +8%', () => {
     const s = newMeta();
-    s.frags.pip = 9;
+    s.frags.pip = 74;
     expect(upgradeChar(s, 'pip')).toBe(false);
-    s.frags.pip = 150;
+    s.frags.pip = 1025;
     for (let i = 0; i < 4; i++) expect(upgradeChar(s, 'pip')).toBe(true);
     expect(s.frags.pip).toBe(0);
     expect(charBonus(s, 'pip')).toBe(0.08);
@@ -313,5 +312,14 @@ describe('test builds: stages played ahead of progress', () => {
     win(s, 1, 1);
     expect(s.stages).toEqual([1, 2, 3]);
     expect(s.aheadStars?.[2]).toBeUndefined();
+  });
+});
+
+describe('owner tables 2026-12-14', () => {
+  it('start Sugar: 200, +20 every 5 stages to 500, then +25 every 5 stages to 600', async () => {
+    const { stageStartSugar } = await import('../src/guardians/stages');
+    const want = Array.from({ length: 100 }, (_, i) => (i < 80 ? 200 + 20 * Math.floor(i / 5) : 500 + 25 * (Math.floor((i - 80) / 5) + 1)));
+    expect(Array.from({ length: 100 }, (_, i) => stageStartSugar(i + 1))).toEqual(want);
+    expect([stageStartSugar(55), stageStartSugar(80), stageStartSugar(81), stageStartSugar(100)]).toEqual([400, 500, 525, 600]);
   });
 });

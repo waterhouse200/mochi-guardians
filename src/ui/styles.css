@@ -1112,3 +1112,22 @@ body{padding-top:0;padding-bottom:0}
 .pips{flex-wrap:wrap}.pips i{min-width:12px;flex-basis:calc(10% - 4px)}
 #tabBody:not([data-tab="home"]) .pips i.evo{background:#f3d3e2}
 #tabBody:not([data-tab="home"]) .pips i.evo.on{background:linear-gradient(180deg,#ff9cc4,#e8578f)}
+
+/* Stage map: the path turns down at the end of each row (5→6, 10→11, 15→16) and runs on into the next world (20→21).
+   Rows are 50 px stops 30 px apart from 4 px down, so row centres sit at 29, 109, 189 and 269 px; columns 1 and 5 at 10% and 90%. */
+.trail{position:relative;z-index:0}
+.world>.row,.world>small{position:relative;z-index:1}
+.trail .tl{position:absolute;width:8px;background:var(--p);z-index:-1;pointer-events:none}
+.trail .tl.r1{left:calc(90% - 4px);top:29px;height:80px}
+.trail .tl.r2{left:calc(10% - 4px);top:109px;height:80px}
+.trail .tl.r3{left:calc(90% - 4px);top:189px;height:80px}
+.trail .tl.out{left:calc(10% - 4px);top:269px;height:300px}
+.trail .tl.in{left:calc(10% - 4px);top:-300px;height:329px}
+.wLink{display:block;position:relative;height:14px;margin:-14px 0 0}
+.wLink::before{content:'';position:absolute;top:-6px;bottom:-6px;left:calc(14px + (100% - 28px) / 10);width:8px;translate:-50% 0;background:var(--p)}
+
+/* Home mode buttons: bigger words and one shade darker so the white text reads (owner, 2026-12-14). */
+.modes b{font-size:17px}.modes small{font-size:13px;font-weight:600}
+.modes button{background:linear-gradient(#5aa6ea,#2f63c4);box-shadow:0 4px 0 #183a80,inset 0 2px 0 rgba(255,255,255,.25);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.modes button+button{background:linear-gradient(#f07fa3,#c2457f);box-shadow:0 4px 0 #7d2350,inset 0 2px 0 rgba(255,255,255,.25)}
+.modes button::before{background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,.02))}

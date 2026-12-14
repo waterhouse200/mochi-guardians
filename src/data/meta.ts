@@ -1,15 +1,19 @@
 // Out-of-level progression: Star Candy, fragments, daily rewards, milestones. First-pass numbers.
 export const META = {
-  /** Base damage ranks: +4% each, cap +40%. Cost of rank r (1-based) = baseCost × growth^(r−1). */
-  /** Level of one mochi (each has its own). Cost of the next level = baseCost × growth^level. +dmg per level. */
-  rank: { max: 10, baseCost: 30, growth: 1.45, dmg: 0.04 },
+  /** Level of one mochi (each has its own). Up to `max` before any evolution. */
+  rank: { max: 10 },
   /**
-   * Owner decision 2026-12-14: each evolution (star) unlocks `levelsPerStar` more levels past rank.max (5 stars = 30).
-   * They give `dmg` each. Level n past the cap costs the last normal level × `costMul` × `growth`^(n − max − 1).
+   * Owner table 2026-12-14 (balance sheet "What to Change Candy" and "Damage" columns).
+   * cost[i] = Star Candy for level i+1. dmg[i] = total damage bonus at level i+1 (not per level).
    */
-  evolveLevels: { levelsPerStar: 5, dmg: 0.02, costMul: 1.5, growth: 1.12 },
+  levels: {
+    cost: [30, 50, 80, 120, 180, 220, 280, 350, 425, 525, 575, 625, 700, 775, 875, 925, 975, 1050, 1150, 1325, 1400, 1475, 1575, 1700, 1950, 2050, 2150, 2300, 2500, 2750],
+    dmg: [0.03, 0.045, 0.06, 0.075, 0.1, 0.115, 0.13, 0.145, 0.16, 0.18, 0.195, 0.21, 0.225, 0.24, 0.27, 0.285, 0.3, 0.315, 0.33, 0.37, 0.385, 0.4, 0.415, 0.43, 0.46, 0.475, 0.49, 0.505, 0.52, 0.55],
+  },
+  /** Owner decision 2026-12-14: each evolution (star) unlocks `levelsPerStar` more levels past rank.max (5 stars = 30). */
+  evolveLevels: { levelsPerStar: 5 },
   /** Character stars from fragments. need[i] = fragments to go from star i+1 to i+2. Bonus caps at +8% (BRIEF §1 pillar 5). */
-  star: { need: [10, 20, 40, 80], bonus: [0, 0.02, 0.04, 0.06, 0.08] },
+  star: { need: [75, 150, 300, 500], bonus: [0, 0.02, 0.04, 0.06, 0.08] },
   /** Each star is an evolution: it unlocks a look the player can wear (looks[i] at i+1 stars). Looks change nothing but the drawing. */
   looks: ['Classic', 'Sprinkle', 'Ribbon', 'Crown', 'Radiant'],
   /**

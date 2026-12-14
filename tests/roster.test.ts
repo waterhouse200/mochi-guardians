@@ -107,7 +107,7 @@ describe('new guardians', () => {
     expect(froze).toBe(true);
   });
   it('Yomo gives +10% damage to guardians touching it, and auras still do not stack', () => {
-    const g = new Game('meadow', 1);
+    const g = new Game('meadow', 1, { mode: 'challenge' }); // fixed maze layout (journey stages roll their own rocks and trees)
     g.gold = 99999;
     const yomo = g.build(4, 6, 'yomo')!, near = g.build(3, 6, 'pip')!, diag = g.build(5, 5, 'macchi')!, far = g.build(6, 6, 'pip')!;
     applyAuras(g.towers);
@@ -128,7 +128,7 @@ describe('new guardians', () => {
     expect(far.buff!.d).toBeCloseTo(0.1);
   });
   it('Canopy adds range to guardians touching Yomo', () => {
-    const g = new Game('meadow', 1);
+    const g = new Game('meadow', 1, { mode: 'challenge' }); // fixed maze layout (journey stages roll their own rocks and trees)
     g.gold = 99999;
     const yomo = g.build(4, 6, 'yomo')!, near = g.build(3, 6, 'pip')!;
     g.upgrade(yomo); g.chooseBranch(yomo, 'b');
@@ -235,7 +235,7 @@ describe('five levels', () => {
     expect(g.gold).toBe(864);
   });
   it('Pip splits three ways: long range, Air only, buff ring', () => {
-    const g = new Game('meadow', 1);
+    const g = new Game('meadow', 1, { mode: 'challenge' }); // fixed maze layout (journey stages roll their own rocks and trees)
     g.gold = 99999;
     const mk = (x: number, y: number, br: 'a' | 'b' | 'c') => { const t = g.build(x, y, 'pip')!; g.upgrade(t); g.chooseBranch(t, br); return t; };
     const long = mk(3, 3, 'a'), sky = mk(5, 3, 'b'), flag = mk(3, 5, 'c'), near = g.build(3, 6, 'ichi')!;

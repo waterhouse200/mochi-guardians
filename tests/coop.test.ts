@@ -1,3 +1,4 @@
+import { stageStartSugar } from '../src/guardians/stages';
 import { describe, expect, it } from 'vitest';
 import { COLS, COOP_MAPS, MAPS, ROWS } from '../src/data/maps';
 import { RULES } from '../src/data/rules';
@@ -136,6 +137,6 @@ describe('co-op rules', () => {
     const g = new Game('twin', 1);
     expect(g.zone(6, 4)).toBe(0);
     expect(g.build(6, 4, 'mimi')!.owner).toBe(0);
-    expect([g.gold, g.gold2]).toEqual([MAPS.twin.gold - TOWERS.mimi.cost, 0]);
+    expect([g.gold, g.gold2]).toEqual([stageStartSugar(1) - TOWERS.mimi.cost, 0]);
   });
 });

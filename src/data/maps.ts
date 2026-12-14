@@ -55,7 +55,10 @@ export const MAPS: Record<MapId, MapDef> = {
   canyon: {
     id: 'canyon', name: 'Canyon', gold: 260,
     lanes: [[[0, 3], [7, 3], [7, 9], [0, 9]]],
-    pads: [[2, 2], [5, 2], [8, 4], [8, 8], [3, 5], [5, 5], [3, 7], [5, 7], [2, 10], [5, 10]],
+    // Owner rule 2026-12-14: rocks and trees cover at most half of the non-path tiles. These are the 48 tiles nearest the path.
+    pads: [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [8, 3], [3, 4], [4, 4], [5, 4], [6, 4], [8, 4],
+      [0, 5], [1, 5], [2, 5], [3, 5], [6, 5], [8, 5], [6, 6], [8, 6], [6, 7], [8, 7], [0, 8], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [6, 8], [8, 8], [8, 9],
+      [0, 10], [1, 10], [2, 10], [3, 10], [4, 10], [5, 10], [6, 10], [7, 10], [8, 10]],
   },
   // Single-player Challenge mazes: one lane, one player.
   ribbon: {

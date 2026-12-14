@@ -46,7 +46,7 @@ for (let n = 1; n <= STAGES.count; n++) {
     waves.push(...rows);
     killSugar += wKill; waveSugar += bonus(w);
   }
-  const start = stageStartSugar(MAPS[info.map].gold, n);
+  const start = stageStartSugar(n);
   stages.push([n, info.theme.name, MAPS[info.map].name, ENEMIES[info.theme.boss].name, start, units, killSugar, waveSugar, start + killSugar + waveSugar, ...hpTot]);
 }
 
@@ -58,7 +58,7 @@ const notes: (string | number)[][] = [
   ['Traits', 'Brittle +25% from one element, Soaked/Armoured -25% from one element, Shielded: immune to one element until a shield of 20% HP breaks, Evasive: dodges 20% of single shots.'],
   ['Sugar per kill', `Base Sugar x (1 + ${STAGES.killPerStage} x (stage-1)). Same on every difficulty. Units a boss spawns pay no Sugar.`],
   ['End-of-wave Sugar', `${RULES.waveBonusBase} + ${RULES.waveBonusPerWave} x wave number`],
-  ['Start Sugar', `Maze Sugar + ${STAGES.start.step} for every ${STAGES.start.every} stages`],
+  ['Start Sugar', `${STAGES.start.base}, +${STAGES.start.step} every ${STAGES.start.every} stages, +${STAGES.start.lateStep} from stage ${STAGES.start.lateFrom}. Same on every maze`],
   ['Not counted', 'Sugar Mill income, Double Sugar, perks and the Puff\'s escape Sugar.'],
 ];
 writeFileSync(join(out, 'waves.csv'), csv(waves));

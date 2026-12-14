@@ -151,6 +151,7 @@ export function startApp(): Game {
   }
   const TOUR: TourStep[] = [
     { sel: '#energyBtn', text: `Energy. Each game costs ${META.energy.cost}. It refills by itself.` },
+    { sel: '.cur[title="Star Candy"]', text: 'Star Candy. You win it from stages and spend it here to level up your mochi. In a game you use Sugar instead: every Spoiled you stop drops Sugar.' },
     { sel: '[data-act="stage"]', text: 'Start here. Each stage is 10 waves.' },
     { sel: '.railBtn[data-tab="mochi"]', text: 'Your mochi team. Save up to 3 teams.' },
     { sel: '.railBtn[data-tab="upgrades"]', text: 'Spend Star Candy to make your mochi stronger.' },
@@ -182,7 +183,7 @@ export function startApp(): Game {
     freeRun = true;
     void startRun('solo', stageInfo(1).map, false, 1, 'easy');
     const first = g.loadout[0] ?? 'pip';
-    let P: [number, number] = [0, 0], T: TowerInst | null = null, R: [number, number] | null = null;
+    let P: [number, number] = [0, 0], T: TowerInst | null = null, R: [number, number] | null = null, tipAt = 0;
     const topUp = (c: number) => { if (g.gold < c) g.gold = c; };
     const tw = () => T ?? g.towerAt(P[0], P[1]);
     const steps: CoachStep[] = [
@@ -195,8 +196,16 @@ export function startApp(): Game {
         done: () => { T = g.towerAt(P[0], P[1]) ?? null; return !!T; } },
       { text: 'Start wave 1. Your mochi shoots by itself.', target: () => vis('#waveBtn'), done: () => g.wave >= 1 },
       { text: 'Stop the Spoiled before they reach the jars!', target: () => null, done: () => g.phase === 'build' && g.wave >= 1 },
+      { text: 'Sugar left over? Spend it! Build more mochi on the pads. One mochi is not enough.', hold: true,
+        enter: () => { let best = -1; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (g.map.buildable(x, y) && !g.towerAt(x, y)) { const n = laneNear(x, y, 2.2) * 10 - y; if (n > best) { best = n; P = [x, y]; } } topUp(Math.min(...g.loadout.map((k) => TOWERS[k].cost))); },
+        target: () => g.towerAt(P[0], P[1]) ? null : vis('[data-a="build"]') ?? cellRect(P[0], P[1]),
+        done: () => g.towers.length >= 2 },
+      { text: 'The circle is its range. A mochi only hits the Spoiled inside it, so build next to the path.', hold: true,
+        enter: () => { const t = tw(); tipAt = performance.now(); if (t) { g.sel = { tower: t }; g.onChange(); } },
+        target: () => { const t = tw(); return t ? cellRect(t.x, t.y) : null; },
+        done: () => performance.now() - tipAt > 5000 },
       { text: 'Level up your mochi.', hold: true,
-        enter: () => topUp(upCost(tw()!)),
+        enter: () => { const t = tw()!; topUp(upCost(t)); g.sel = { tower: t }; g.onChange(); },
         target: () => vis('[data-a="up"]') ?? cellRect(tw()!.x, tw()!.y),
         done: () => tw()!.lvl >= 1 },
       { text: 'Level 3 splits into a path. Pick one!', hold: true,
@@ -207,6 +216,10 @@ export function startApp(): Game {
         enter: () => { let best = -1; R = null; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (g.clearCost(x, y)) { const n = laneNear(x, y, 2.2); if (n > best) { best = n; R = [x, y]; } } if (R) g.gold += g.clearCost(R[0], R[1]); /* the first clear is on the house */ },
         target: () => !R ? null : vis('[data-a="clear"]') ?? cellRect(R[0], R[1]),
         done: () => !R || !g.clearCost(R[0], R[1]) },
+      { text: 'Lots of Sugar and no room left? The Forge makes every mochi hit harder.', hold: true,
+        enter: () => { tipAt = performance.now(); },
+        target: () => vis('[data-a="forge"]'),
+        done: () => g.forgeLvl > 0 || performance.now() - tipAt > 5000 },
       { text: 'Send wave 2.', target: () => vis('#waveBtn'), done: () => g.wave >= 2 },
       { text: 'Your hero Chef Momo has a Meteor. Tap it, then the Spoiled.',
         pause: true,

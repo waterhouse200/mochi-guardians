@@ -359,16 +359,16 @@ export function rankCap(s: MetaState, id: TowerId): number {
 /** Highest level any mochi can reach (all stars). */
 export const RANK_TOP = META.rank.max + META.evolveLevels.levelsPerStar * (META.star.need.length);
 
-/** Damage bonus from levels alone: rank.dmg for each normal level, evolveLevels.dmg for each level past rank.max. */
+/** Total damage bonus at level `lv` (0 = none), from the owner's level table. */
 export function levelDmg(lv: number): number {
-  return Math.min(lv, META.rank.max) * META.rank.dmg + Math.max(0, lv - META.rank.max) * META.evolveLevels.dmg;
+  const d = META.levels.dmg;
+  return lv <= 0 ? 0 : d[Math.min(lv, d.length) - 1];
 }
 
 /** Star Candy for the level after `lv` (0-based count of levels owned), ignoring the cap. */
 export function levelCost(lv: number): number {
-  const R = META.rank, E = META.evolveLevels;
-  if (lv < R.max) return Math.round(R.baseCost * Math.pow(R.growth, lv));
-  return Math.round(R.baseCost * Math.pow(R.growth, R.max - 1) * E.costMul * Math.pow(E.growth, lv - R.max));
+  const c = META.levels.cost;
+  return c[Math.min(lv, c.length - 1)];
 }
 
 /** Price of the next level, or null at this mochi's cap (evolve it, or it is at the top). */

@@ -708,3 +708,18 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 ## 2026-12-14 — Challenge (200 waves): Hard and Hell harder
 - Change: in the solo 200-wave Challenge, Hard sends 20% more minions per wave and Hell 50% more (bosses, Bunny, Bee and Puff unchanged). Enemy HP vs Easy: Hard ×1.3 → ×1.4, Hell ×1.6 → ×1.8. New `CHALLENGE.tier`; Journey stages still use `STAGES.tierHp`.
 - Why: owner playtest. Hard and Hell sent the same number of enemies as Easy and could be cleared without clearing any trees.
+
+## 2026-12-14 — Owner tables from the balance sheet
+- Change: mochi level costs and damage now come from the owner's table (`META.levels`): Lv 1 costs 30, Lv 10 525, Lv 30 2,750; damage +3% at Lv 1, +18% at Lv 10, +55% at Lv 30 (was +40% / +80%). Fragments to evolve 75/150/300/500 (was 10/20/40/80). Journey start Sugar 200, +20 every 5 stages to 500 at stage 80, then +25 every 5 stages to 600; same on every maze (was maze Sugar + 50 every 10 stages).
+- Why: owner played the game and set these numbers in the balance sheet.
+- Note: with both lower damage and lower start Sugar, the test bot (a weak scripted player, Star Candy from first clears only) loses stage 50 (Canyon) on Easy at wave 10. Either change alone still clears it.
+
+## 2026-12-14 — Obstacles capped at 50%
+- Change: Canyon opened from 9 pads to 48 of its 96 non-path tiles (the ones nearest the path); the rest stay rock walls. New test: no map may have more than 50% of its non-path tiles blocked by rocks and trees.
+- Why: owner rule. Nobody fills 99% of a map with obstacles; 50% is the most. Canyon was 91% blocked; other maps are 14–21%.
+- Effect: the test bot clears stage 50 (a Canyon stage) on Easy again with the new level and start-Sugar tables.
+
+## 2026-12-14 — Random rocks and trees by difficulty (journey stages)
+- Change: journey stages no longer use each maze's fixed rocks, trees and pads. Each stage rolls its own spread inside a range, seeded by stage and difficulty so a stage always looks the same. Ranges (share of non-path tiles): Easy 6–10% for stages 1–10 sliding evenly to 10–19% at stage 100; Hard 10–15% → 20–28%; Hell 10–15% → 30–46%. About 3 in 10 are rocks. Tiles by an entrance count. Values in `STAGES.obstacles`. The 200-wave Challenge and Co-op keep the mazes' own fixed layouts.
+- Measured over stages 1–100: Easy 6–19%, Hard 10–27%, Hell 11–43%.
+- Why: owner rule. Harder modes get more obstacles, random from stage to stage, never outside the range. Canyon's 9-pad layout is gone from journey stages as a result.

@@ -94,7 +94,7 @@ describe('evolutions', () => {
     const { setSkin, upgradeChar, metaBonus } = await import('../src/meta/meta');
     const s = newMeta();
     expect(setSkin(s, 'pip', 1)).toBe(false);
-    s.frags.pip = 10;
+    s.frags.pip = META.star.need[0];
     expect(upgradeChar(s, 'pip')).toBe(true);
     expect(s.skins.pip).toBe(1);
     expect(setSkin(s, 'pip', 0)).toBe(true);

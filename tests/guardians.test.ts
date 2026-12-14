@@ -167,7 +167,7 @@ describe('economy rules', () => {
     expect(g.phase).toBe('wave');
   });
   it('cannot build on path, trees, rocks or entrance pads', () => {
-    const g = new Game('meadow', 9);
+    const g = new Game('meadow', 9, { mode: 'challenge' }); // the maze's own fixed trees and rocks
     expect(g.build(3, 1, 'pip')).toBeNull(); // path
     expect(g.build(3, 0, 'pip')).toBeNull(); // tree
     expect(g.build(3, 9, 'pip')).toBeNull(); // rock

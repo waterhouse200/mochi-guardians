@@ -109,10 +109,13 @@ describe('stage Sugar Forge and clearing', () => {
     expect(new Game('lanes', 1, { coop: true }).hasForge).toBe(false);
   });
   it('a tree or rock can be cleared for Sugar and built on (stages pay a tenth of the Challenge price); the lane and entrance tiles cannot', () => {
-    const g = new Game('meadow', 1), [tx, ty] = MAPS.meadow.trees![0], [rx, ry] = MAPS.meadow.rocks![0];
+    // Stage 100 on Hell rolls plenty of rocks and trees; take the first of each.
+    const g = new Game('meadow', 1); g.stage = 100; g.tier = 'abyss'; g.reset('meadow');
+    const tiles = Array.from({ length: 9 * 13 }, (_, i): [number, number] => [i % 9, Math.floor(i / 9)]);
+    const [tx, ty] = tiles.find(([x, y]) => g.map.tileKind(x, y) === 'tree' && g.map.clearable(x, y))!, [rx, ry] = tiles.find(([x, y]) => g.map.tileKind(x, y) === 'rock')!;
     expect(STAGES.clearCost).toBe(CHALLENGE.clearCost / 10);
     expect(g.clearCost(tx, ty)).toBe(200);
-    expect(new Game('meadow', 1, { mode: 'challenge' }).clearCost(tx, ty)).toBe(2000);
+    expect(new Game('meadow', 1, { mode: 'challenge' }).clearCost(...MAPS.meadow.trees![0])).toBe(2000);
     expect(g.map.buildable(tx, ty)).toBe(false);
     g.gold = STAGES.clearCost - 1;
     expect(g.clearTile(tx, ty)).toBe(false);
@@ -128,7 +131,8 @@ describe('stage Sugar Forge and clearing', () => {
     expect(g.clearCost(lx, ly)).toBe(0);
     const [ex, ey] = g.map.entrances[0];
     for (const [dx, dy] of [[0, 1], [0, -1], [1, 0]]) if (!g.map.isPath(ex + dx, ey + dy) && ey + dy >= 0) expect(g.clearCost(ex + dx, ey + dy)).toBe(0);
-    expect(new Game('meadow', 1).map.buildable(tx, ty)).toBe(false); // a new run has the tree back
+    const again = new Game('meadow', 1); again.stage = 100; again.tier = 'abyss'; again.reset('meadow');
+    expect(again.map.buildable(tx, ty)).toBe(false); // a new run of the same stage has the tree back
     const c = new Game('twin', 1, { coop: true }), [cx, cy] = MAPS.twin.trees![0];
     expect(c.clearCost(cx, cy)).toBe(0);
   });

@@ -42,7 +42,7 @@ p('');
 p('| Stage | Map | Kill × | Enemies | Small enemy | Big enemy | Bounty (Bunny/Bee) | Boss | Start | After wave 1 | After wave 3 | After wave 5 | After wave 10 | Enemy HP all 10 waves | HP per Sugar |');
 p('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
 for (const st of (process.env.STAGES ?? '1,5,10,20,30,40,50,60,70,80,90,100').split(',').map(Number)) {
-  const m = stageKillMul(st), map = stageInfo(st).map, start = stageStartSugar(MAPS[map].gold, st);
+  const m = stageKillMul(st), map = stageInfo(st).map, start = stageStartSugar(st);
   let have = start, hp = 0, n = 0; const at: Record<number, number> = {};
   for (let w = 1; w <= 10; w++) {
     for (const [id, c] of stageWave(st, w)) { have += Math.round(ENEMIES[id].rw * m) * c; n += c; hp += ENEMIES[id].hp * Math.pow(RULES.hpPerWave, w - 1) * stageHp(st) * c; }

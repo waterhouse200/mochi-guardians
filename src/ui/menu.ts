@@ -157,7 +157,7 @@ export function createMenu(d: MenuDeps) {
         </div>
         <div class="modes">
           <button data-act="play" data-mode="challenge"><b>200-Wave Challenge</b><small>Best wave ${s.bestWave}</small></button>
-          <button data-act="play" data-mode="solo" data-coop="1"><b>Co-op</b><small><span class="pp p1">P1</span>+<span class="pp p2">P2</span></small></button>
+          <button data-act="play" data-mode="solo" data-coop="1"><b>Co-op</b><small>Play with a friend</small></button>
         </div>
       </div>`;
   }
@@ -168,10 +168,10 @@ export function createMenu(d: MenuDeps) {
       const first = w * STAGES.perWorld + 1;
       let got = 0, open = false;
       for (let n = first; n < first + STAGES.perWorld; n++) { got += stageStars(s, n, s.tier) ?? 0; open ||= stageOpen(s, n, s.tier); }
-      return `<section class="world ${open ? '' : 'shut'}" id="world-${w}" style="--s1:${th.sky[0]};--s2:${th.sky[1]};--g:${th.grass[0]};--p:${th.path[1]}">
+      return `${w ? '<i class="wLink" style="--p:' + th.path[1] + '"></i>' : ''}<section class="world ${open ? '' : 'shut'}${w ? ' next' : ''}" id="world-${w}" style="--s1:${th.sky[0]};--s2:${th.sky[1]};--g:${th.grass[0]};--p:${th.path[1]}">
         <div class="row between"><b>World ${w + 1} · ${th.name}</b><small>★ ${got}/${STAGES.perWorld * 3}</small></div>
         <small>Spoiled here: ${elGlyphs(th.els)} · Boss: ${ENEMIES[th.boss].name}</small>
-        <div class="trail">${Array.from({ length: STAGES.perWorld }, (_, i) => step(first + i)).join('')}</div>
+        <div class="trail">${Array.from({ length: STAGES.perWorld }, (_, i) => step(first + i)).join('')}<i class="tl r1"></i><i class="tl r2"></i><i class="tl r3"></i>${w < THEMES.length - 1 ? '<i class="tl out"></i>' : ''}${w ? '<i class="tl in"></i>' : ''}</div>
       </section>`;
     }).join('') + '<p class="foot">Each stage is 10 waves. Mazes repeat; the world, the Spoiled and the boss change every 20 stages. Clear a stage to open the next. Hard opens for a stage once you clear it on Easy, and Hell once you clear it on Hard; each first clear opens a bigger treasure box.</p>';
   }
@@ -310,7 +310,7 @@ export function createMenu(d: MenuDeps) {
       <div class="rankHero">
         <div class="ring" style="--p:${total / (roster(s).length * RANK_TOP)}"><b>${total}</b><small>levels</small></div>
         <div class="grow"><b>Level up your mochi</b>
-          <small>Pick a mochi and pay Star Candy to raise its level. Levels 1–${META.rank.max} add +${pct(META.rank.dmg)} each. Every evolution unlocks ${META.evolveLevels.levelsPerStar} more levels (up to ${RANK_TOP}) at +${pct(META.evolveLevels.dmg)} each. Each level costs more than the last.</small></div>
+          <small>Pick a mochi and pay Star Candy to raise its level. Lv ${META.rank.max} gives +${pct(levelDmg(META.rank.max))} damage. Every evolution unlocks ${META.evolveLevels.levelsPerStar} more levels, up to Lv ${RANK_TOP} at +${pct(levelDmg(RANK_TOP))}. Each level costs more than the last.</small></div>
       </div>
       <div class="row between secHead"><b>Your mochi</b><small class="muted">line-up first</small></div>
       <div class="upGrid">
@@ -326,7 +326,7 @@ export function createMenu(d: MenuDeps) {
             ${!b.dmg ? '<span class="tag">Nothing to level</span>' : c === null ? (needsEvolve(s, k) ? `<button class="chunky wide" data-act="goChar" data-id="${k}">Evolve to unlock Lv ${lv + 1}</button>` : '<span class="tag gold">Max level</span>') : `<button class="chunky wide ${ok ? 'primary' : ''}" data-act="rank" data-id="${k}" ${ok ? '' : 'disabled'}>Level ${lv + 1} · ${IC.candy} ${c}</button>`}
           </div>`; }).join('')}
       </div>
-      <p class="foot">Damage shown is one hit at guardian level 1 in a stage. +${pct(META.rank.dmg)} per level up to Lv ${META.rank.max}, then +${pct(META.evolveLevels.dmg)} per level unlocked by evolving (${META.evolveLevels.levelsPerStar} per star, up to Lv ${RANK_TOP}); stars from fragments add up to +${pct(META.star.bonus[META.star.bonus.length - 1])} more. Chef Momo fights at the average level of your line-up. Tap a picture to open that mochi and change its look.</p>`;
+      <p class="foot">Damage shown is one hit at guardian level 1 in a stage. Levels add +${pct(levelDmg(META.rank.max))} by Lv ${META.rank.max} and +${pct(levelDmg(RANK_TOP))} by Lv ${RANK_TOP} (each evolution unlocks ${META.evolveLevels.levelsPerStar} more levels); stars from fragments add up to +${pct(META.star.bonus[META.star.bonus.length - 1])} more. Chef Momo fights at the average level of your line-up. Tap a picture to open that mochi and change its look.</p>`;
   }
 
   function chart(): string {
