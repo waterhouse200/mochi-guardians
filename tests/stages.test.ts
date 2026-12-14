@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES } from '../src/data/enemies';
-import { MAP_ORDER } from '../src/data/maps';
+import { MAPS } from '../src/data/maps';
 import { STAGES, THEMES, stageInfo } from '../src/data/stages';
 import { MAX_TYPES_PER_WAVE, WAVES } from '../src/data/waves';
 import { Game } from '../src/guardians/game';
@@ -11,13 +11,14 @@ import { makeRng } from '../src/core/rng';
 describe('journey stages', () => {
   it('100 stages in 5 worlds; mazes repeat, worlds change every 20', () => {
     expect(THEMES.length * STAGES.perWorld).toBe(STAGES.count);
-    expect(stageInfo(1)).toMatchObject({ world: 0, map: MAP_ORDER[0] });
-    expect(stageInfo(5).map).toBe(STAGES.intro.mazes[1]);
+    expect(stageInfo(1)).toMatchObject({ world: 0 });
+    // Owner's stage map planner: stages 1–10 cycle Meadow, Ribbon Road, Honey Hook.
+    expect([1, 2, 3, 5].map((n) => stageInfo(n).map)).toEqual(['stMeadow', 'stRibbon', 'stHook', 'stRibbon']);
+    for (let n = 1; n <= STAGES.count; n++) expect(MAPS[stageInfo(n).map]).toBeDefined();
     // Beginners get the open mazes first; Canyon and its rock tip come later.
     const firstCanyon = Array.from({ length: STAGES.count }, (_, i) => i + 1).find((n) => stageInfo(n).map === 'canyon');
     expect(firstCanyon).toBe(14);
     expect(STAGES.rockTip).toEqual([2, firstCanyon]);
-    expect(stageInfo(2).map).toBe('ribbon');
     expect(stageInfo(20).theme).toBe(THEMES[0]);
     expect(stageInfo(21).theme).toBe(THEMES[1]);
     expect(stageInfo(100).theme).toBe(THEMES[4]);

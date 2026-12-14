@@ -63,7 +63,7 @@ for (let st = from; st <= to; st++) {
   const g0 = fresh(st); maxSugar = g0.gold;
   for (let w = 1; w <= 10; w++) {
     for (const [id, c] of stageWave(st, w)) { maxSugar += ENEMIES[id].rw * c; hp += ENEMIES[id].hp * Math.pow(RULES.hpPerWave, w - 1) * stageHp(st) * c; }
-    maxSugar += RULES.waveBonusBase + w * RULES.waveBonusPerWave;
+    maxSugar += RULES.waveBonus.easy;
   }
   rows.push(JSON.stringify({ st, map: stageInfo(st).map, start: g0.gold, maxSugar, hp: Math.round(hp),
     bot: { won: bot.won, jars: bot.jars, wave: bot.wave, earned: bot.earned, spent: bot.spent, guardians: g.towers.length },

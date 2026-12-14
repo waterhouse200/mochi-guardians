@@ -1,3 +1,4 @@
+import { ENEMIES } from '../src/data/enemies';
 import { stageStartSugar } from '../src/guardians/stages';
 import { describe, expect, it } from 'vitest';
 import { COLS, COOP_MAPS, MAPS, ROWS } from '../src/data/maps';
@@ -91,9 +92,9 @@ describe('co-op rules', () => {
     while (g.phase === 'wave' && guard++ < 20000) g.update(DT);
     expect(g.kills).toBe(16);
     expect(perLane).toEqual([8, 8]); // co-op sends the whole wave down each lane
-    const bonus = 23;
-    expect(g.gold - a).toBe(perLane[0] * 5 + Math.ceil(bonus / 2));
-    expect(g.gold2 - b).toBe(perLane[1] * 5 + Math.floor(bonus / 2));
+    const bonus = RULES.waveBonus.easy;
+    expect(g.gold - a).toBe(perLane[0] * ENEMIES.crumb.rw + Math.ceil(bonus / 2));
+    expect(g.gold2 - b).toBe(perLane[1] * ENEMIES.crumb.rw + Math.floor(bonus / 2));
   });
   it('co-op is endless: wave 11 comes after wave 10, and the game ends only when the jars run out', () => {
     const g = coop();

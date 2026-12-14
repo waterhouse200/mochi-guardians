@@ -2,7 +2,8 @@
 export const COLS = 9;
 export const ROWS = 13;
 
-export type MapId = 'meadow' | 'twin' | 'cross' | 'canyon' | 'lanes' | 'ribbon' | 'hook' | 'maze';
+export type MapId = 'meadow' | 'twin' | 'cross' | 'canyon' | 'lanes' | 'ribbon' | 'hook' | 'maze'
+  | 'stMeadow' | 'stRibbon' | 'stHook' | 'longDrive' | 'pathyNewy' | 'uTurn';
 export type Pt = [number, number];
 
 export interface MapDef {
@@ -54,12 +55,19 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   canyon: {
     id: 'canyon', name: 'Canyon', gold: 260,
-    lanes: [[[0, 3], [7, 3], [7, 9], [0, 9]]],
-    // Owner rule 2026-12-14: rocks and trees cover at most half of the non-path tiles. These are the 48 tiles nearest the path.
-    pads: [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [8, 3], [3, 4], [4, 4], [5, 4], [6, 4], [8, 4],
-      [0, 5], [1, 5], [2, 5], [3, 5], [6, 5], [8, 5], [6, 6], [8, 6], [6, 7], [8, 7], [0, 8], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [6, 8], [8, 8], [8, 9],
-      [0, 10], [1, 10], [2, 10], [3, 10], [4, 10], [5, 10], [6, 10], [7, 10], [8, 10]],
+    // Owner 2026-12-14: drawn by the owner in the stage map planner (41 tiles; before that 25, and 21 at first).
+    lanes: [[[0, 1], [7, 1], [7, 5], [5, 5], [5, 3], [3, 3], [3, 9], [5, 9], [5, 7], [7, 7], [7, 11], [0, 11]]],
   },
+
+  // Journey stage mazes drawn by the owner in the stage map planner (2026-12-14). Stages only: the Challenge and
+  // Co-op keep their own Meadow, Ribbon Road and Honey Hook above. Rocks and trees come from the stage roll.
+  stMeadow: { id: 'stMeadow', name: 'Meadow', gold: 220, lanes: [[[0, 1], [7, 1], [7, 4], [1, 4], [1, 7], [7, 7], [7, 9], [1, 9], [1, 11], [5, 11], [5, 12]]] },
+  stRibbon: { id: 'stRibbon', name: 'Ribbon Road', gold: 220, lanes: [[[1, 0], [1, 11], [4, 11], [4, 1], [7, 1], [7, 12]]] },
+  stHook: { id: 'stHook', name: 'Honey Hook', gold: 220, lanes: [[[7, 0], [7, 2], [1, 2], [1, 4], [7, 4], [7, 6], [2, 6], [2, 11], [4, 11], [4, 8], [6, 8], [6, 11], [8, 11]]] },
+  longDrive: { id: 'longDrive', name: 'Long Drive', gold: 220, lanes: [[[0, 5], [1, 5], [1, 11], [3, 11], [3, 5], [5, 5], [5, 11], [7, 11], [7, 3], [1, 3], [1, 1], [8, 1]]] },
+  pathyNewy: { id: 'pathyNewy', name: 'Pathy Newy', gold: 220, lanes: [[[0, 1], [1, 1], [1, 4], [4, 4], [4, 8], [1, 8], [1, 11], [7, 11], [7, 2], [3, 2], [3, 0]]] },
+  uTurn: { id: 'uTurn', name: 'U Turn', gold: 220, lanes: [[[0, 5], [5, 5], [5, 7], [0, 7], [0, 10], [7, 10], [7, 2], [0, 2], [0, 4]]] },
+
   // Single-player Challenge mazes: one lane, one player.
   ribbon: {
     id: 'ribbon', name: 'Ribbon Road', gold: 220,
@@ -99,7 +107,7 @@ export const MAPS: Record<MapId, MapDef> = {
 export const MAP_ORDER: MapId[] = ['meadow', 'twin', 'cross', 'canyon'];
 /** Maps playable in co-op: two lanes that merge in the centre. */
 export const COOP_MAPS: MapId[] = ['lanes', 'twin'];
-/** Mazes for the single-player 200-Wave Challenge: one lane each. Two-lane mazes belong to co-op. */
-export const SOLO_MAPS: MapId[] = ['meadow', 'canyon', 'ribbon', 'hook'];
+/** The journey's stage mazes (owner's stage map planner, 2026-12-14), in planner order. */
+export const STAGE_MAPS: MapId[] = ['stMeadow', 'canyon', 'stRibbon', 'stHook', 'maze', 'longDrive', 'pathyNewy', 'uTurn'];
 /** Mazes for the solo 200-Wave Challenge: winding lanes that pass the same guardians more than once. */
 export const CHALLENGE_MAPS: MapId[] = ['maze', 'meadow', 'ribbon', 'hook'];

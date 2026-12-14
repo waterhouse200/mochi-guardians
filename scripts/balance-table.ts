@@ -101,7 +101,7 @@ for (const st of [1, 2, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100]) {
     const mul = Math.pow(RULES.hpPerWave, w - 1) * STAGES.tierHp.easy * stageHp(st);
     let h = 0;
     for (const [id, c] of stageWave(st, w)) { h += ENEMIES[id].hp * mul * c; sugar += ENEMIES[id].rw * c; }
-    sugar += RULES.waveBonusBase + w * RULES.waveBonusPerWave;
+    sugar += RULES.waveBonus.easy;
     hp += h; if (w === 10) w10 = h;
   }
   p(`| ${st} | ${f(stageHp(st), 2)} | ${start} | ${sugar} | ${Math.round(hp)} | ${f(hp / (start + sugar), 2)} | ${Math.round(w10)} |`);

@@ -6,8 +6,8 @@ export const RULES = {
   autoStart: 20,
   /** With the player's "No wait" option on, the next wave is sent this soon instead (s). No Sugar is paid for it. */
   noWaitStart: 0.8,
-  waveBonusBase: 20,
-  waveBonusPerWave: 3,
+  /** Sugar paid at the end of every stage wave, by difficulty (owner 2026-12-14; was 20 + 3 × wave on all). Co-op pays Easy's. */
+  waveBonus: { easy: 45, hard: 60, abyss: 75 },
 
   hpPerWave: 1.14,
   hpPerLevel: 1.25,

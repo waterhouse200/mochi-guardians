@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/rng';
 import { CHALLENGE, PERKS } from '../src/data/challenge';
 import { ENEMIES } from '../src/data/enemies';
+import { RULES } from '../src/data/rules';
 import { TOWERS } from '../src/data/towers';
 import { MAX_TYPES_PER_WAVE, WAVES } from '../src/data/waves';
 import { challengeHp, challengeWave, forgeCost, rollPerks } from '../src/guardians/challenge';
@@ -131,7 +132,7 @@ describe('exploit fixes', () => {
     const one = run(1), three = run(3);
     expect(one.kills).toBe(8);
     expect(three.kills).toBe(8);
-    const noTips = 8 * 5 + 23; // 8 crumbs + wave 1 bonus
+    const noTips = 8 * ENEMIES.crumb.rw + RULES.waveBonus.easy; // 8 crumbs + wave 1 bonus
     expect(one.gain).toBeGreaterThan(noTips);
     // At most one +3 tip per kill, however many Tip Jars are in reach.
     expect(three.gain).toBeGreaterThan(noTips);

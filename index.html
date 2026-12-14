@@ -58,7 +58,7 @@
   </div>
   <h4>Elements</h4>
   <div class="hWheel"><span style="--c:var(--earth)">▲</span><em>›</em><span style="--c:var(--water)">●</span><em>›</em><span style="--c:var(--fire)">✦</span><em>›</em><span style="--c:var(--wood)">✿</span><em>›</em><span style="--c:var(--earth)">▲</span></div>
-  <div class="hKey"><span class="w">› beats ×1.5</span><span class="r">‹ weak ×0.5</span><span>○ Neutral ×1</span></div>
+  <div class="hKey" id="helpKey"><span class="w">› beats ×1.5</span><span class="r">‹ weak ×0.7</span><span>○ Neutral ×1</span></div>
   <h4>Who hits what</h4>
   <div class="hTg" id="helpTg"></div>
   <h4>Watch out</h4>
@@ -94,15 +94,13 @@
 <div id="quitAsk" class="modal"><div class="box center">
   <h3>Do you want to quit?</h3>
   <p class="muted" id="quitSub">This run ends now.</p>
-  <button id="quitYes" class="primary" style="width:100%;margin-top:12px">Yes, quit</button>
-  <button id="quitNo" style="width:100%;margin-top:8px">No, keep playing</button>
+  <div class="endRow"><button id="quitYes" class="primary">Yes, quit</button><button id="quitNo">No, keep playing</button></div>
 </div></div>
 
 <div id="fast" class="modal"><div class="box center">
   <h3>3× speed</h3>
   <p class="muted" id="fastSub">Watch a video to play this run at 3×. Mochi Pro has 3× always, with no ads.</p>
-  <button id="fastAdBtn" class="primary" style="width:100%;margin-top:12px">Watch a video</button>
-  <button id="fastNoBtn" style="width:100%;margin-top:8px">Not now</button>
+  <div class="endRow"><button id="fastAdBtn" class="primary">Watch a video</button><button id="fastNoBtn">Not now</button></div>
 </div></div>
 
 <div id="perk" class="modal"><div class="box center">

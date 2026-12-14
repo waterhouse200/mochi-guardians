@@ -20,9 +20,9 @@ export function traitMult(att: Element, trait?: DamageTrait): number {
   return m ?? 1;
 }
 
-/** E × T, clamped to [0.4, 2.0]. On Hard and Hell, `resist` deepens the not-effective case and lowers the floor. */
+/** E × T, clamped to [floor, 2.0]. `resist` (the difficulty's numbers) replaces the not-effective and effective hits and the floor. */
 export function totalMult(att: Element, def: Element, trait?: DamageTrait, resist?: Resist): number {
   const e = elMult(att, def);
-  const m = (e < 1 && resist ? resist.weak : e) * traitMult(att, trait);
+  const m = (resist && e < 1 ? resist.weak : resist?.strong && e > 1 ? resist.strong : e) * traitMult(att, trait);
   return Math.min(MULT_CLAMP[1], Math.max(resist?.floor ?? MULT_CLAMP[0], m));
 }

@@ -46,7 +46,7 @@ for (const st of (process.env.STAGES ?? '1,5,10,20,30,40,50,60,70,80,90,100').sp
   let have = start, hp = 0, n = 0; const at: Record<number, number> = {};
   for (let w = 1; w <= 10; w++) {
     for (const [id, c] of stageWave(st, w)) { have += Math.round(ENEMIES[id].rw * m) * c; n += c; hp += ENEMIES[id].hp * Math.pow(RULES.hpPerWave, w - 1) * stageHp(st) * c; }
-    have += RULES.waveBonusBase + w * RULES.waveBonusPerWave; at[w] = have;
+    have += RULES.waveBonus.easy; at[w] = have;
   }
   const r = (v: number) => Math.round(v * m);
   p(`| ${st} | ${map} | ${f(m, 2)} | ${n} | ${r(5)}–${r(6)} | ${r(10)}–${r(12)} | ${r(40)} | ${r(120)} | ${start} | ${f(at[1])} | ${f(at[3])} | ${f(at[5])} | ${f(at[10])} | ${f(hp)} | ${f(hp / at[10], 1)} |`);

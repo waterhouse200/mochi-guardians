@@ -53,7 +53,11 @@ export function stageWave(n: number, w: number): WaveDef {
     return [[main, count(budget * (1 - C.secondaryShare), main, 4)], [other, count(budget * C.secondaryShare, other, 2)]];
   }
   if (w === S.bountyAt) { const main = pick(pool(false)); return [[main, count(budget, main, 4)], [C.bounties[n % C.bounties.length], 1]]; }
-  if (w === S.puffAt) { const main = pick(pool(false)); return [[main, count(budget, main, 4)], ['puff', 1]]; }
+  if (w === S.puffAt) {
+    const main = pick(pool(false));
+    // Two types at most per wave (owner rule), so the mini boss takes the Lost Puff's place.
+    return [[w === S.miniBoss.at && n >= S.miniBoss.from ? theme.boss : 'puff', 1], [main, count(budget, main, 4)]];
+  }
   const main = pick(pool(null));
   const partners = C.partners[main];
   const rest = partners ?? pool(null).filter((k) => k !== main);

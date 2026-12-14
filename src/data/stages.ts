@@ -2,7 +2,7 @@
 // Mazes repeat; what changes from world to world is the environment, the enemy mix and the boss.
 import type { Element } from './elements';
 import type { EnemyId } from './enemies';
-import { SOLO_MAPS, type MapId } from './maps';
+import { type MapId } from './maps';
 
 export interface Theme {
   id: string;
@@ -41,10 +41,18 @@ export const SPARE_THEMES: Theme[] = [
 export const STAGES = {
   count: 100,
   perWorld: 20,
-  /** Mazes in rotation: one lane each, since the journey is single player. */
-  mazes: SOLO_MAPS,
-  /** The first stages use only the open mazes with plenty of pads; Canyon (its own rocks and trees are replaced by the stage roll) joins after them. */
-  intro: { stages: 10, mazes: ['meadow', 'ribbon', 'hook'] as MapId[] },
+  /**
+   * Owner 2026-12-14 (stage map planner): the maze each stage uses, one letter per stage, one string per world of 20.
+   * M Meadow · C Canyon · R Ribbon Road · H Honey Hook · Z Mochi Maze · L Long Drive · P Pathy Newy · U U Turn.
+   */
+  plan: [
+    'MRHMRHMRHMRHMCRHMCRH',
+    'MCRHMCRHMCRHMCRHMCRH',
+    'MCRHMCRHMCRHMCRHMCRH',
+    'MCRHMCRHMCRHMCRHMCRH',
+    'MCRHMCRHMCRHMCRHMCRH',
+  ].join(''),
+  planKey: { M: 'stMeadow', C: 'canyon', R: 'stRibbon', H: 'stHook', Z: 'maze', L: 'longDrive', P: 'pathyNewy', U: 'uTurn' } as Record<string, MapId>,
   /** Stages that open with the "rocks and trees block building" tip: the first one after the opener, and the first Canyon. */
   rockTip: [2, 14],
   /**
@@ -82,6 +90,11 @@ export const STAGES = {
   puffAt: 5,
   airRaidAt: 7,
   bossAt: 10,
+  /**
+   * Mini boss (owner idea 2026-12-14): from stage miniFrom, wave miniAt also brings a smaller copy of the world's boss.
+   * It has `hp` of the boss's HP, no abilities, and pays `sugar` (times the stage bonus) so a good player can spend it in the same stage.
+   */
+  miniBoss: { at: 5, from: 2, hp: 0.4, sugar: 150, size: 0.75 },
   /** Enemy HP on each difficulty of the journey, on top of the stage's own HP. */
   tierHp: { easy: 1, hard: 1.3, abyss: 1.6 },
   /**
@@ -101,5 +114,5 @@ export interface StageInfo { n: number; world: number; theme: Theme; map: MapId 
 
 export function stageInfo(n: number): StageInfo {
   const world = Math.floor((n - 1) / STAGES.perWorld);
-  return { n, world, theme: THEMES[world % THEMES.length], map: n <= STAGES.intro.stages ? STAGES.intro.mazes[(n - 1) % STAGES.intro.mazes.length] : STAGES.mazes[(n - 1) % STAGES.mazes.length] };
+  return { n, world, theme: THEMES[world % THEMES.length], map: STAGES.planKey[STAGES.plan[n - 1]] };
 }

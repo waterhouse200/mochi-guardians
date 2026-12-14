@@ -1,6 +1,6 @@
 import { CHALLENGE } from '../src/data/challenge';
 import { describe, expect, it } from 'vitest';
-import { CHALLENGE_MAPS, COLS, COOP_MAPS, MAPS, ROWS, SOLO_MAPS } from '../src/data/maps';
+import { CHALLENGE_MAPS, COLS, COOP_MAPS, MAPS, ROWS, STAGE_MAPS } from '../src/data/maps';
 import { META } from '../src/data/meta';
 import { STAGES } from '../src/data/stages';
 import { Game } from '../src/guardians/game';
@@ -9,9 +9,14 @@ import { makeRng } from '../src/core/rng';
 import { doubleCover, loadMap } from '../src/guardians/map';
 import { botPlay } from './bot';
 
-describe('single-player Challenge mazes', () => {
-  it('are one lane each and never a co-op maze', () => {
-    for (const id of SOLO_MAPS) { expect(MAPS[id].lanes.length).toBe(1); expect(COOP_MAPS).not.toContain(id); expect(MAPS[id].coop).toBeUndefined(); }
+describe('single-player mazes', () => {
+  it('stage mazes are one lane each, edge to edge, never crossing, and never a co-op maze', () => {
+    for (const id of STAGE_MAPS) {
+      const m = loadMap(MAPS[id]), cells = m.lanes[0].cells;
+      expect(new Set(cells.map(([x, y]) => x + ',' + y)).size).toBe(cells.length);
+      for (const [x, y] of [m.entrances[0], m.exits[0]]) expect(x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1).toBe(true);
+    }
+    for (const id of STAGE_MAPS) { expect(MAPS[id].lanes.length).toBe(1); expect(COOP_MAPS).not.toContain(id); expect(MAPS[id].coop).toBeUndefined(); }
   });
   for (const id of ['ribbon', 'hook', 'maze'] as const)
     it(`${MAPS[id].name}: lane runs edge to edge without crossing itself, with room to build, and a bot gets past wave 10`, () => {
@@ -49,25 +54,24 @@ describe('solo Challenge', () => {
 });
 
 describe('difficulty and elements', () => {
-  it('Hard and Hell deepen the wrong-element penalty; effective and neutral hits are unchanged', async () => {
+  it('element hits by difficulty (owner 2026-12-14): weak 0.7 / 0.6 / 0.5, strong 1.5 / 1.65 / 1.85, neutral 1', async () => {
     const { totalMult } = await import('../src/core/elements');
-    const { TIER_RESIST } = await import('../src/data/elements');
-    expect(totalMult('water', 'earth')).toBe(0.5);
-    expect(totalMult('water', 'earth', undefined, TIER_RESIST.hard)).toBe(0.4);
-    expect(totalMult('water', 'earth', undefined, TIER_RESIST.abyss)).toBe(0.25);
-    for (const r of [TIER_RESIST.hard, TIER_RESIST.abyss]) {
-      expect(totalMult('wood', 'earth', undefined, r)).toBe(1.5);
+    const { TIER_RESIST: R } = await import('../src/data/elements');
+    expect([R.easy, R.hard, R.abyss].map((r) => totalMult('water', 'earth', undefined, r))).toEqual([0.7, 0.6, 0.5]);
+    expect([R.easy, R.hard, R.abyss].map((r) => totalMult('wood', 'earth', undefined, r))).toEqual([1.5, 1.65, 1.85]);
+    for (const r of [R.easy, R.hard, R.abyss]) {
       expect(totalMult('neutral', 'earth', undefined, r)).toBe(1);
       expect(totalMult('fire', 'fire', undefined, r)).toBe(1);
     }
     const g = new Game('maze', 1, { mode: 'challenge' });
-    expect(g.resist).toBeUndefined();
+    expect(g.resist).toEqual(R.easy);
     g.tier = 'abyss';
-    expect(g.resist).toEqual(TIER_RESIST.abyss);
+    expect(g.resist).toEqual(R.abyss);
     const c = new Game('lanes', 1, { coop: true });
     c.tier = 'abyss';
-    expect(c.resist).toBeUndefined();
+    expect(c.resist).toEqual(R.easy);
   });
+
 });
 
 describe('no wait option', () => {

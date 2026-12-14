@@ -227,7 +227,7 @@ export function startApp(): Game {
         target: () => { if (!g.aiming) return vis('#heroBtn'); const e = g.enemies.reduce((a, b) => (b.dist > a.dist ? b : a)); return cellRect(Math.floor(e.x) - 1, Math.floor(e.y) - 1, 3); },
         done: () => !g.heroReady },
       { text: 'This is How to play. Open it any time with ?. Tap back to finish the stage.',
-        enter: () => { $('help').classList.add('show'); paintPortraits($('helpTg'), 0); },
+        enter: () => { helpKey(); $('help').classList.add('show'); paintPortraits($('helpTg'), 0); },
         target: () => vis('#helpBack'), done: () => !$('help').classList.contains('show') },
     ];
     coach = new Coach(steps, () => { coach = null; meta.coachDone = true; save(); });
@@ -711,7 +711,8 @@ export function startApp(): Game {
   // Help "Who hits what": faces grouped by Air / Land, built from the data so it never goes stale.
   $('helpTg').innerHTML = ([['both', `${IC.air}+${IC.land}`], ['air', `${IC.air} Air`], ['ground', `${IC.land} Land`]] as const)
     .map(([tg, label]) => `<div><b>${label}</b><span>${(Object.keys(TOWERS) as TowerId[]).filter((k) => TOWERS[k].tg === tg).map((k) => portraitHtml(k, 30)).join('')}</span></div>`).join('');
-  $('helpBtn').addEventListener('click', () => { $('help').classList.add('show'); paintPortraits($('helpTg'), 0); });
+  const helpKey = () => { const r = g.resist; $('helpKey').innerHTML = `<span class="w">› beats ×${r.strong}</span><span class="r">‹ weak ×${r.weak}</span><span>○ Neutral ×1</span>`; };
+  $('helpBtn').addEventListener('click', () => { helpKey(); $('help').classList.add('show'); paintPortraits($('helpTg'), 0); });
   $('helpBack').innerHTML = IC.back;
   $('helpBack').addEventListener('click', () => $('help').classList.remove('show'));
   // Wave details only between waves (planning time).

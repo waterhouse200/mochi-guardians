@@ -1,0 +1,140 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mochi Guardians · path editor</title>
+<style>
+  body{font:14px system-ui;background:#faf6ee;color:#333;margin:16px;max-width:760px}
+  h1{font-size:20px;margin:0 0 4px}
+  p{margin:6px 0}
+  .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+  #board{display:grid;grid-template-columns:repeat(9,38px);gap:3px;padding:10px;background:#bfe0a0;border-radius:12px;user-select:none;touch-action:none}
+  .c{width:38px;height:38px;border-radius:6px;background:#cfe8b0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#7a5a2a;cursor:pointer}
+  .c.p{background:#d9b27c}
+  .c.s{background:#e0457b;color:#fff}
+  .c.e{background:#3f6fe0;color:#fff}
+  .c.next{outline:2px dashed #e0457b}
+  .side{flex:1;min-width:240px}
+  .stats{display:grid;grid-template-columns:auto auto;gap:4px 14px;background:#fff;border:1px solid #e5dccb;border-radius:10px;padding:10px;margin:10px 0}
+  .stats b{font-size:18px}
+  button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #c9bda6;background:#fff;cursor:pointer;margin:0 6px 6px 0}
+  button.go{background:#4caf50;color:#fff;border-color:#3d8f40}
+  textarea{width:100%;height:70px;font:12px ui-monospace,monospace;border-radius:8px;border:1px solid #c9bda6;padding:6px;box-sizing:border-box}
+  .msg{min-height:20px;color:#c0392b}
+  .ok{color:#2e7d32}
+  .ref{font-size:12px;color:#777}
+</style>
+
+<h1>Path editor</h1>
+<p>Tap or drag across the tiles to draw the path in order. Start on an edge (pink = enemies come in) and finish on an edge (blue = snack jars). Each new tile must touch the last one.</p>
+
+<div class="wrap">
+  <div id="board"></div>
+  <div class="side">
+    <div class="stats">
+      <span>Path length</span><b id="len">0</b>
+      <span>Turns</span><b id="turns">0</b>
+      <span>Tiles off the path</span><b id="free">0</b>
+    </div>
+    <p class="ref">For comparison: Canyon now 25 tiles, 2 turns · Honey Hook 31 · Ribbon Road 35 · Meadow 38.</p>
+    <div class="msg" id="msg"></div>
+    <button id="undo">Undo last tile</button>
+    <button id="clear">Clear all</button>
+    <button id="reset">Back to current Canyon</button>
+    <p><b>When you are happy:</b></p>
+    <button class="go" id="copy">Copy path</button>
+    <textarea id="out" readonly></textarea>
+    <p class="ref">Paste the copied text to Claude in chat, and say which maze it is for.</p>
+  </div>
+</div>
+
+<script>
+const COLS = 9, ROWS = 13;
+const CANYON = [[0, 1], [7, 1], [7, 11], [0, 11]];
+let path = [];
+
+const board = document.getElementById('board');
+const cells = [];
+for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+  const d = document.createElement('div');
+  d.className = 'c'; d.dataset.x = x; d.dataset.y = y;
+  board.appendChild(d); cells.push(d);
+}
+const cell = (x, y) => cells[y * COLS + x];
+const onEdge = ([x, y]) => x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1;
+const has = (x, y) => path.some(([a, b]) => a === x && b === y);
+const msg = (t, ok) => { const m = document.getElementById('msg'); m.textContent = t || ''; m.className = 'msg' + (ok ? ' ok' : ''); };
+
+function fromCorners(pts) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    let [x, y] = pts[i]; const [x2, y2] = pts[i + 1];
+    const dx = Math.sign(x2 - x), dy = Math.sign(y2 - y);
+    while (x !== x2 || y !== y2) { out.push([x, y]); x += dx; y += dy; }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+function corners() {
+  if (path.length < 2) return path.slice();
+  const out = [path[0]];
+  for (let i = 1; i < path.length - 1; i++) {
+    const [a, b] = path[i - 1], [c, d] = path[i], [e, f] = path[i + 1];
+    if (c - a !== e - c || d - b !== f - d) out.push(path[i]);
+  }
+  out.push(path[path.length - 1]);
+  return out;
+}
+
+function add(x, y) {
+  if (has(x, y)) return;
+  if (!path.length) {
+    if (!onEdge([x, y])) return msg('Start on an edge tile.');
+    path.push([x, y]); return draw();
+  }
+  const [lx, ly] = path[path.length - 1];
+  if (Math.abs(lx - x) + Math.abs(ly - y) !== 1) return msg('The next tile must touch the last one (no diagonals).');
+  path.push([x, y]); draw();
+}
+
+function draw() {
+  const ends = path.length > 1;
+  const free = COLS * ROWS - path.length;
+  cells.forEach((c) => { c.className = 'c'; c.textContent = ''; });
+  path.forEach(([x, y], i) => { const c = cell(x, y); c.classList.add('p'); c.textContent = i + 1; });
+  if (path.length) cell(...path[0]).classList.add('s');
+  const last = path[path.length - 1];
+  if (ends && onEdge(last)) cell(...last).classList.add('e');
+  else if (last) cell(...last).classList.add('next');
+  const cs = corners();
+  document.getElementById('len').textContent = path.length;
+  document.getElementById('turns').textContent = Math.max(0, cs.length - 2);
+  document.getElementById('free').textContent = free;
+  const done = ends && onEdge(last) && path.length >= 10;
+  document.getElementById('out').value = done ? `[${cs.map(([x, y]) => `[${x}, ${y}]`).join(', ')}]` : '';
+  if (!path.length) msg('Tap an edge tile to start.');
+  else if (!done) msg(onEdge(last) && ends ? 'Path is very short — keep going.' : 'Keep going until you reach an edge.');
+  else msg('Path complete. Copy it when you are happy.', true);
+}
+
+let down = false;
+const tileAt = (e) => {
+  const t = document.elementFromPoint(e.clientX, e.clientY);
+  return t && t.classList.contains('c') ? [+t.dataset.x, +t.dataset.y] : null;
+};
+board.addEventListener('pointerdown', (e) => { down = true; const t = tileAt(e); if (t) add(...t); });
+board.addEventListener('pointermove', (e) => { if (!down) return; const t = tileAt(e); if (t) add(...t); });
+window.addEventListener('pointerup', () => { down = false; });
+
+document.getElementById('undo').onclick = () => { path.pop(); draw(); };
+document.getElementById('clear').onclick = () => { path = []; draw(); };
+document.getElementById('reset').onclick = () => { path = fromCorners(CANYON); draw(); };
+document.getElementById('copy').onclick = async () => {
+  const t = document.getElementById('out').value;
+  if (!t) return msg('Finish the path on an edge first.');
+  try { await navigator.clipboard.writeText(t); msg('Copied. Paste it in the chat.', true); }
+  catch { document.getElementById('out').select(); msg('Select the text in the box and copy it.', true); }
+};
+
+path = fromCorners(CANYON);
+draw();
+</script>

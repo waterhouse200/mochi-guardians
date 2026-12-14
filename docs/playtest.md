@@ -723,3 +723,25 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Change: journey stages no longer use each maze's fixed rocks, trees and pads. Each stage rolls its own spread inside a range, seeded by stage and difficulty so a stage always looks the same. Ranges (share of non-path tiles): Easy 6–10% for stages 1–10 sliding evenly to 10–19% at stage 100; Hard 10–15% → 20–28%; Hell 10–15% → 30–46%. About 3 in 10 are rocks. Tiles by an entrance count. Values in `STAGES.obstacles`. The 200-wave Challenge and Co-op keep the mazes' own fixed layouts.
 - Measured over stages 1–100: Easy 6–19%, Hard 10–27%, Hell 11–43%.
 - Why: owner rule. Harder modes get more obstacles, random from stage to stage, never outside the range. Canyon's 9-pad layout is gone from journey stages as a result.
+
+## 2026-12-14 — Meteor stronger; Canyon path longer
+- Meteor: 160 → 320 damage (owner: x2, "too little damage"). On Hard x1.5 (480) and Hell x2 (640): owner asked for even higher on Hard and Hell; the 1.5 / 2 steps are Claude's pick. `HEROES.momo.ability.tierMul`.
+- Canyon path: 21 tiles → the owner's own drawing from the path editor, 25 tiles: [0,1] → [7,1] → [7,11] → [0,11] (owner: the old one was too short). A 36-tile snake was tried first and replaced at the owner's choice. The old fixed pads are gone; journey stages roll rocks and trees as on every maze.
+
+## 2026-12-14 — Sugar per kill raised (owner table)
+- Change (base Sugar per kill, before the stage bonus): small 5–6 → 6–7 (Crumb, Leaf Bun 6; runners Rush, Spark, Hare 7 — the 6/7 split is Claude's pick inside the owner's "6–7"); flyers Bat, Ghost 8 → 10; medium Toad, Spore, Tortoise 10 → 14; big Dumpling, Rock Cake, Crust, Ray 12 → 15; cute Sugar Bunny, Honey Bee 40 → 50. Bosses stay 120. Lives in the enemy table, so it applies to stages, the Challenge and Co-op alike.
+- Why: owner. Kills paid too little to build with during a stage. Bosses die at the end of the last wave, so their Sugar cannot be spent; it is left as it is until the owner decides.
+
+## 2026-12-14 — Mini boss on wave 5
+- Change: from stage 2, wave 5 of every journey stage brings a mini boss: the world's boss at 40% HP, 75% size, no abilities, paying 150 Sugar × the stage bonus (150 on stage 2, about 240 on stage 50, 330 on stage 100). Values in `STAGES.miniBoss`. The mini boss takes the Lost Puff's place in wave 5 (two enemy types per wave at most). Stage 1 is unchanged.
+- Why: owner idea. Sugar never carries to the next stage and the wave-10 boss dies at the end, so its Sugar cannot be spent. A mid-stage boss gives a good player a big Sugar boost to spend in the same stage. 40% HP, 75% size and 150 Sugar are Claude's first-pass numbers.
+
+## 2026-12-14 — Element hits: kinder on the wrong element, bigger on the right one
+- Change: wrong-element (not effective) hit ×0.7 Easy, ×0.6 Hard, ×0.5 Hell (was ×0.5 / ×0.4 / ×0.25). Right-element (effective) hit ×1.5 Easy, ×1.65 Hard, ×1.85 Hell (was ×1.5 everywhere). Neutral ×1. Floors 0.4 / 0.3 / 0.2 and the 2.0 cap unchanged. Co-op uses Easy's numbers (it used the old base ×0.5). The in-game help shows the numbers for the difficulty being played.
+- Why: owner. The 2026-12-11 Hard/Hell penalty was too brutal with no upside; harder modes now also reward picking the right element.
+
+## 2026-12-14 — Owner's stage maps and round-end Sugar by difficulty
+- Change: journey stages now use the 8 mazes the owner drew in the stage map planner (`STAGE_MAPS`, `STAGES.plan`): Meadow 41 tiles, Canyon 41 (was 25), Ribbon Road 39, Honey Hook 41 (owner redrew it after the first run; 37 before), Mochi Maze 48, plus new Long Drive 49, Pathy Newy 39 and U Turn 40. The stage list keeps the old order (stages 1–10 Meadow / Ribbon / Hook, then Meadow / Canyon / Ribbon / Hook); Mochi Maze, Long Drive, Pathy Newy and U Turn are not on any stage yet. The Challenge and Co-op keep their own mazes.
+- Change: Sugar at the end of every stage wave is flat by difficulty: Easy 45, Hard 60, Hell 75 (was 20 + 3 x wave on all, 315 usable per stage; now 405 / 540 / 675). Co-op pays Easy's.
+- Why: owner found Canyon too short (stage 50 failing) and Hard/Hell short of Sugar since enemies have more HP but paid the same.
+- Test player (starts at level 0, earns its levels, picks counter elements), 3★ stages before -> after: Easy 72 -> 98, Hard 47 -> 91, Hell 22 -> 75; Hell losses 2 -> 0 (1★: 15 -> 2). At max level (Lv 30, 4 evolutions): Easy 100, Hard 98, Hell 97.

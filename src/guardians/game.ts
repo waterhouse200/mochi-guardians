@@ -477,7 +477,10 @@ export class Game {
   }
 
   private spawn(q: QueueItem): void {
-    const b = ENEMIES[q.type];
+    const M = STAGES.miniBoss;
+    // A boss in the mini-boss wave of a journey stage is the mini boss: smaller, weaker, no abilities, big Sugar.
+    const mini = !!ENEMIES[q.type].boss && this.mode === 'solo' && !(this.coop && !this.help) && this.wave === M.at && this.stage >= M.from;
+    const b = mini ? { ...ENEMIES[q.type], name: 'Mini ' + ENEMIES[q.type].name, hp: ENEMIES[q.type].hp * M.hp, rw: M.sugar, size: ENEMIES[q.type].size * M.size, abilities: undefined } : ENEMIES[q.type];
     const hp = Math.round(b.hp * this.hpMul);
     const rw = Math.round(b.rw * powi(RULES.rewardPerLevel, this.level - 1) * (this.mode === 'solo' ? stageKillMul(this.stage) : 1));
     const wps = this.map.lanes[q.lane].wp;
@@ -492,6 +495,7 @@ export class Game {
       timers: (b.abilities ?? []).map((a) => ('every' in a ? a.every / 2 : 0)),
     });
     if (b.boss) this.shake = 0.6;
+    if (mini) this.addFloat(wps[0][0], wps[0][1], 'Mini boss! Big Sugar', '#ffd27a', 1.6, true);
   }
 
   /** A unit spawned by a boss, at the boss's position. Pays no Sugar, so it cannot be farmed. */
@@ -774,8 +778,8 @@ export class Game {
 
   /** Hero damage gets the menu rank, perks and the forge, like guardians. */
   /** How strongly the Spoiled resist the wrong element on this difficulty. */
-  get resist(): Resist | undefined {
-    return (this.coop && !this.help) || this.tier === 'easy' ? undefined : TIER_RESIST[this.tier];
+  get resist(): Resist {
+    return TIER_RESIST[this.coop && !this.help ? 'easy' : this.tier];
   }
 
   private heroDmg(el: Element, base: number): number {
@@ -793,7 +797,7 @@ export class Game {
     const A = HEROES[h.id].ability, cx = Math.floor(px) + 0.5, cy = Math.floor(py) + 0.5, half = A.size / 2;
     h.ability = A.cd; h.squash = 1; this.aiming = false;
     // The damage is shared by the drops; the first lands at once, the rest over the rain time.
-    const r: Rain = { x: cx, y: cy, half, t: A.rain, life: A.rain, n: 0, drops: A.drops, dmg: this.heroDmg(A.el, A.dmg) / A.drops, el: A.el, burn: A.burn };
+    const r: Rain = { x: cx, y: cy, half, t: A.rain, life: A.rain, n: 0, drops: A.drops, dmg: this.heroDmg(A.el, A.dmg * A.tierMul[this.tier]) / A.drops, el: A.el, burn: A.burn };
     this.rains.push(r);
     this.rainDrop(r);
     this.addFloat(cx, cy - 0.3, A.name + '!', '#ffd27a', 1, true);
@@ -895,10 +899,10 @@ export class Game {
     return Math.round(e.rw * k * (1 + this.mods.reward));
   }
 
-  /** Sugar paid when wave `n` ends. Stages grow it every wave; the Challenge only once every few waves. */
+  /** Sugar paid when wave `n` ends. Stages pay a flat amount by difficulty; the Challenge grows it once every few waves. */
   waveBonus(n: number): number {
     const I = CHALLENGE.income;
-    return this.mode === 'challenge' ? I.bonusBase + I.bonusStep * Math.floor(n / I.bonusEvery) : RULES.waveBonusBase + n * RULES.waveBonusPerWave;
+    return this.mode === 'challenge' ? I.bonusBase + I.bonusStep * Math.floor(n / I.bonusEvery) : RULES.waveBonus[this.coop && !this.help ? 'easy' : this.tier];
   }
 
   /** Give up the run (used by the menu's quit button). */

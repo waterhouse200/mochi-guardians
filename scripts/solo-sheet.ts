@@ -17,7 +17,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const csv = (rows: (string | number)[][]) => rows.map((r) => r.map((v) => (typeof v === 'string' && /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)).join(',')).join('\n') + '\n';
 const resists = (el: Element) => ELEMENTS.filter((a) => MATRIX[a][el] < 1).map(cap).join(', ') || '-';
 const wavePow = (w: number) => Math.pow(RULES.hpPerWave, w - 1);
-const bonus = (w: number) => RULES.waveBonusBase + w * RULES.waveBonusPerWave;
+const bonus = (w: number) => RULES.waveBonus.easy;
 
 const waves: (string | number)[][] = [[
   'Stage', 'World', 'Maze', 'Wave', 'Enemy', 'Units sent', 'Element', 'Weak to (x1.5)', 'Resists', 'Trait', 'Air', 'Boss', 'Speed (tiles/s)',
@@ -57,7 +57,7 @@ const notes: (string | number)[][] = [
   ['Defence (element)', TIERS.map((t) => `${TIER_NAME[t]}: wrong element does x${TIER_RESIST[t].weak} (lowest x${TIER_RESIST[t].floor})`).join('; ') + '. Right element always x1.5, Neutral x1.'],
   ['Traits', 'Brittle +25% from one element, Soaked/Armoured -25% from one element, Shielded: immune to one element until a shield of 20% HP breaks, Evasive: dodges 20% of single shots.'],
   ['Sugar per kill', `Base Sugar x (1 + ${STAGES.killPerStage} x (stage-1)). Same on every difficulty. Units a boss spawns pay no Sugar.`],
-  ['End-of-wave Sugar', `${RULES.waveBonusBase} + ${RULES.waveBonusPerWave} x wave number`],
+  [`End-of-wave Sugar`, `Easy ${RULES.waveBonus.easy} · Hard ${RULES.waveBonus.hard} · Hell ${RULES.waveBonus.abyss} every wave`],
   ['Start Sugar', `${STAGES.start.base}, +${STAGES.start.step} every ${STAGES.start.every} stages, +${STAGES.start.lateStep} from stage ${STAGES.start.lateFrom}. Same on every maze`],
   ['Not counted', 'Sugar Mill income, Double Sugar, perks and the Puff\'s escape Sugar.'],
 ];
