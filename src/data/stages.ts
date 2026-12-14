@@ -75,6 +75,8 @@ export const STAGES = {
    */
   /** Start Sugar (owner table 2026-12-14): base, +step every `every` stages; from stage lateFrom the step is lateStep. Same on every maze. */
   start: { base: 200, step: 20, every: 5, lateFrom: 81, lateStep: 25 },
+  /** Start Sugar on Hard and Hell: Easy's x this, rounded up to the next 10 (owner 2026-12-14). */
+  startTierMul: { easy: 1, hard: 1.1, abyss: 1.2 },
   killPerStage: 0.012,
   /** Wave size in the Challenge's weight units: base + perWave·wave + perStage·stage, capped. */
   budget: { base: 7, perWave: 1.8, perStage: 0.03, max: 30 },

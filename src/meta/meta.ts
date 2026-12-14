@@ -667,7 +667,7 @@ export function recordRun(s: MetaState, run: RunResult, now: number, rng: Rng): 
       if (to) reward.frags[to] = B.replayFrags;
     } else if (run.won && run.stage && !run.coop) {
       const tier = run.tier ?? 'easy';
-      if ((run.anyStage && tier === 'easy') || tierOpen(s, run.stage, tier)) {
+      if (run.anyStage || tierOpen(s, run.stage, tier)) {
         const prev = stageStars(s, run.stage, tier), B = META.stageBox, mul = B.tierMul[tier];
         firstClear = prev === undefined;
         const full = (META.solo.base + META.solo.perStar * run.stars) * mul;

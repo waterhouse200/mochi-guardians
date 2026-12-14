@@ -14,10 +14,11 @@ export function stageHp(stage: number): number {
 }
 
 /** Start Sugar on a journey stage (before the co-op share). */
-export function stageStartSugar(stage: number): number {
+export function stageStartSugar(stage: number, tier: Tier = 'easy'): number {
   const T = S.start, early = Math.min(stage, T.lateFrom - 1);
   const late = stage >= T.lateFrom ? Math.floor((stage - T.lateFrom) / T.every) + 1 : 0;
-  return T.base + T.step * Math.floor((early - 1) / T.every) + T.lateStep * late;
+  const easy = T.base + T.step * Math.floor((early - 1) / T.every) + T.lateStep * late;
+  return tier === 'easy' ? easy : Math.ceil(Math.round(easy * S.startTierMul[tier] * 100) / 1000) * 10;
 }
 
 /** Kill Sugar multiplier on a journey stage. */

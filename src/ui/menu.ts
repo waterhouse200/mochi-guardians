@@ -101,8 +101,8 @@ export function createMenu(d: MenuDeps) {
     return `<button class="railBtn" data-tab="${id}">${icon}<span>${label}</span>${dot ? '<i class="ndot on"></i>' : ''}</button>`;
   }
 
-  /** Owner test builds open every Easy stage; otherwise the normal unlock rules. */
-  const stageOpen = (m: MetaState, n: number, tier: Tier) => (tier === 'easy' && ADS.testerStages) || tierOpen(m, n, tier);
+  /** Owner test builds open every stage on every difficulty; otherwise the normal unlock rules. */
+  const stageOpen = (m: MetaState, n: number, tier: Tier) => ADS.testerStages || tierOpen(m, n, tier);
   /** The stage to play next (the last one once everything is cleared). */
   const curStage = (tier: Tier = s.tier) => {
     if (tier === 'easy') return Math.min(STAGES.count, s.stages.length + 1);

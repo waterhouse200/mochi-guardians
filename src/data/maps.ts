@@ -55,15 +55,15 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   canyon: {
     id: 'canyon', name: 'Canyon', gold: 260,
-    // Owner 2026-12-14: drawn by the owner in the stage map planner (41 tiles; before that 25, and 21 at first).
+    // Owner 2026-12-14: drawn by the owner in the stage map planner (41 tiles; tried 43, before that 25, and 21 at first).
     lanes: [[[0, 1], [7, 1], [7, 5], [5, 5], [5, 3], [3, 3], [3, 9], [5, 9], [5, 7], [7, 7], [7, 11], [0, 11]]],
   },
 
   // Journey stage mazes drawn by the owner in the stage map planner (2026-12-14). Stages only: the Challenge and
   // Co-op keep their own Meadow, Ribbon Road and Honey Hook above. Rocks and trees come from the stage roll.
   stMeadow: { id: 'stMeadow', name: 'Meadow', gold: 220, lanes: [[[0, 1], [7, 1], [7, 4], [1, 4], [1, 7], [7, 7], [7, 9], [1, 9], [1, 11], [5, 11], [5, 12]]] },
-  stRibbon: { id: 'stRibbon', name: 'Ribbon Road', gold: 220, lanes: [[[1, 0], [1, 11], [4, 11], [4, 1], [7, 1], [7, 12]]] },
-  stHook: { id: 'stHook', name: 'Honey Hook', gold: 220, lanes: [[[7, 0], [7, 2], [1, 2], [1, 4], [7, 4], [7, 6], [2, 6], [2, 11], [4, 11], [4, 8], [6, 8], [6, 11], [8, 11]]] },
+  stRibbon: { id: 'stRibbon', name: 'Ribbon Road', gold: 220, lanes: [[[1, 0], [1, 11], [4, 11], [4, 1], [7, 1], [7, 4], [6, 4], [6, 8], [7, 8], [7, 12]]] },
+  stHook: { id: 'stHook', name: 'Honey Hook', gold: 220, lanes: [[[8, 0], [7, 0], [7, 2], [1, 2], [1, 5], [7, 5], [7, 7], [1, 7], [1, 10], [7, 10], [7, 12], [8, 12]]] },
   longDrive: { id: 'longDrive', name: 'Long Drive', gold: 220, lanes: [[[0, 5], [1, 5], [1, 11], [3, 11], [3, 5], [5, 5], [5, 11], [7, 11], [7, 3], [1, 3], [1, 1], [8, 1]]] },
   pathyNewy: { id: 'pathyNewy', name: 'Pathy Newy', gold: 220, lanes: [[[0, 1], [1, 1], [1, 4], [4, 4], [4, 8], [1, 8], [1, 11], [7, 11], [7, 2], [3, 2], [3, 0]]] },
   uTurn: { id: 'uTurn', name: 'U Turn', gold: 220, lanes: [[[0, 5], [5, 5], [5, 7], [0, 7], [0, 10], [7, 10], [7, 2], [0, 2], [0, 4]]] },

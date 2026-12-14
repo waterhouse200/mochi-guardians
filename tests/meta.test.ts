@@ -321,5 +321,8 @@ describe('owner tables 2026-12-14', () => {
     const want = Array.from({ length: 100 }, (_, i) => (i < 80 ? 200 + 20 * Math.floor(i / 5) : 500 + 25 * (Math.floor((i - 80) / 5) + 1)));
     expect(Array.from({ length: 100 }, (_, i) => stageStartSugar(i + 1))).toEqual(want);
     expect([stageStartSugar(55), stageStartSugar(80), stageStartSugar(81), stageStartSugar(100)]).toEqual([400, 500, 525, 600]);
+    // Hard +10%, Hell +20%, rounded up to the next 10.
+    expect([1, 50, 81, 100].map((n) => stageStartSugar(n, 'hard'))).toEqual([220, 420, 580, 660]);
+    expect([1, 50, 81, 100].map((n) => stageStartSugar(n, 'abyss'))).toEqual([240, 460, 630, 720]);
   });
 });

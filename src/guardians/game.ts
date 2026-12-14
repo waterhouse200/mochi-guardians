@@ -195,8 +195,8 @@ export class Game {
     // Journey stages (solo, or a helper on someone's stage) get their own random rocks and trees for the difficulty.
     this.map = loadMap(this.mode === 'solo' && (!this.coop || this.help) ? stageMapDef(MAPS[mapKey], this.stage, this.tier) : MAPS[mapKey]);
     this.gold = this.map.def.gold; this.gold2 = 0; this.oddTo = 0;
-    if (this.mode === 'solo' && !this.coop) this.gold = Math.round(stageStartSugar(this.stage) * this.startMul);
-    if (this.coop) this.gold = this.gold2 = Math.round((this.help ? stageStartSugar(this.stage) : this.map.def.gold) * RULES.coop.startShare);
+    if (this.mode === 'solo' && !this.coop) this.gold = Math.round(stageStartSugar(this.stage, this.tier) * this.startMul);
+    if (this.coop) this.gold = this.gold2 = Math.round((this.help ? stageStartSugar(this.stage, this.tier) : this.map.def.gold) * RULES.coop.startShare);
     this.jars = RULES.jars;
     this.wave = 0; this.phase = 'build'; this.countdown = -1;
     this.enemies = []; this.towers = []; this.proj = []; this.floats = []; this.rains = []; this.coins = []; this.smoke = []; this.queue = [];
