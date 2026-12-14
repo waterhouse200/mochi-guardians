@@ -30,6 +30,7 @@ import { adsAvailable, playRewarded, showInterstitial } from '../net/ads';
 import { gameCenterAvailable, signInGameCenter } from '../net/account';
 import { runTour, showWelcome, type TourStep } from './tour';
 import { initAudio, sfxHit, sfxKill, sfxStage } from '../core/audio';
+import { playCollect, playDouble } from './collectFx';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -99,7 +100,7 @@ export function startApp(): Game {
 
   const g = new Game('meadow', Date.now(), { hero: 'momo' });
   let view: View = fitView(360, 520);
-  let toastT = 0, bannerT = 0, playing = false, recorded = false, quitArm = 0;
+  let toastT = 0, bannerT = 0, playing = false, recorded = false;
   /** Revive offer: turned down this run, and videos used for it this run. */
   let reviveNo = false, reviveVideos = 0;
   /** Why an online run stopped early (partner left, phones out of step); empty otherwise. */
@@ -288,7 +289,7 @@ export function startApp(): Game {
     g.reset(map);
     g.speed = 1; $('speedBtn').textContent = '1×'; fastRun = false;
     g.noWait = online ? online.noWait : noWait; paintWait();
-    recorded = false; playing = true; quitArm = 0; forgeTip = false; reviveNo = false; reviveVideos = 0; endNote = ''; netReport = null; if (!online) peerReport = null; $('revive').classList.remove('show');
+    recorded = false; playing = true; forgeTip = false; reviveNo = false; reviveVideos = 0; endNote = ''; netReport = null; if (!online) peerReport = null; $('revive').classList.remove('show'); $('quitAsk').classList.remove('show');
     hud.gold = hud.gold2 = hud.jars = hud.wave = -1;
     menu.hide();
     if (!free && mode === 'solo' && !coop && (STAGES.rockTip as readonly number[]).includes(stage)) toast(`Rocks and trees cannot be built on. Tap one to clear it for ${STAGES.clearCost} Sugar.`, 8);
@@ -519,7 +520,7 @@ export function startApp(): Game {
 
   // ---------- results ----------
   function renderEnd() {
-    if (!g.over) { $('end').classList.remove('show'); $('revive').classList.remove('show'); return; }
+    if (!g.over) { $('end').classList.remove('show'); $('revive').classList.remove('show'); $('quitAsk').classList.remove('show'); return; }
     if (recorded) return;
     // Out of jars: offer a revive before the run is counted (not online: both phones would have to agree).
     if (!g.won && !g.gaveUp && !reviveNo && !net) { showRevive(); return; }
@@ -578,7 +579,7 @@ export function startApp(): Game {
     $('revive').classList.add('show');
   }
   function doRevive() {
-    $('revive').classList.remove('show');
+    $('revive').classList.remove('show'); $('quitAsk').classList.remove('show');
     g.revive(R.lives);
     hud.jars = -1; updateHud();
     toast(`+${R.lives} jars. Keep going!`);
@@ -598,7 +599,7 @@ export function startApp(): Game {
     if (ok) { reviveVideos++; doRevive(); }
     else { $('rvSub').textContent = 'No video right now. Try again or use diamonds.'; }
   });
-  $('rvNo').addEventListener('click', () => { reviveNo = true; $('revive').classList.remove('show'); renderEnd(); });
+  $('rvNo').addEventListener('click', () => { reviveNo = true; $('revive').classList.remove('show'); $('quitAsk').classList.remove('show'); renderEnd(); });
 
   function renderAll() { renderPreview(); renderPanel(); renderPerk(); renderEnd(); updateHud(); }
   g.onToast = toast;
@@ -683,11 +684,16 @@ export function startApp(): Game {
     g.speed = ADS.maxSpeed; $('speedBtn').textContent = g.speed + '×';
     toast('3× unlocked for this run');
   });
+  // Back in a run asks first (a tap by accident must not end it). The game pauses while the box is open, except online.
   $('quitBtn').addEventListener('click', () => {
-    if (g.wave === 0) { toMenu('home'); return; }
-    if (quitArm > 0) { if (net) act({ a: 'quit' }); else g.quit(); return; }
-    quitArm = 3;
-    toast(net ? 'Tap again to end the run for both players' : 'Tap again to end the run and collect rewards');
+    $('quitSub').textContent = net ? 'The run ends for both players.' : g.wave === 0 ? 'You go back to the menu. The energy for this game is not returned.' : 'The run ends now and you collect what you have earned.';
+    $('quitAsk').classList.add('show');
+  });
+  $('quitNo').addEventListener('click', () => $('quitAsk').classList.remove('show'));
+  $('quitYes').addEventListener('click', () => {
+    $('quitAsk').classList.remove('show');
+    if (g.wave === 0 && !net) { toMenu('home'); return; }
+    if (net) act({ a: 'quit' }); else g.quit();
   });
   // Help "Who hits what": faces grouped by Air / Land, built from the data so it never goes stale.
   $('helpTg').innerHTML = ([['both', `${IC.air}+${IC.land}`], ['air', `${IC.air} Air`], ['ground', `${IC.land} Land`]] as const)
@@ -699,10 +705,19 @@ export function startApp(): Game {
   $('preview').addEventListener('click', () => { if (g.phase !== 'wave') $('pvDetail').classList.toggle('on'); });
   /** Leaving the results: the post-game ad plays here unless the bonus video already did. */
   let leaving = false;
+  /** Collect effect: the rewards (already in the save) fly into Star Candy and fragment counters that run up. */
+  function collectFx(): Promise<void> {
+    const k = bonusWatched ? 2 : 1, ids = Object.keys(endReward.frags) as (keyof typeof endReward.frags)[];
+    const fragsNow = ids.reduce((a, id) => a + meta.frags[id], 0), fragsGot = ids.reduce((a, id) => a + endReward.frags[id]! * k, 0);
+    return playCollect($('end').querySelector<HTMLElement>('.box')!, $('endLoot'), { candy: [meta.candy - endReward.candy * k, meta.candy], frags: [fragsNow - fragsGot, fragsNow] });
+  }
   async function leaveResults(then: () => void) {
     if (leaving) return;
     leaving = true;
-    try { if (postGameAd(meta, runPlay, Date.now(), bonusWatched)) await showInterstitial(); } finally { leaving = false; }
+    try {
+      await collectFx().catch(() => undefined);
+      if (postGameAd(meta, runPlay, Date.now(), bonusWatched)) await showInterstitial();
+    } finally { leaving = false; }
     then();
   }
   $('collectBtn').addEventListener('click', () => leaveResults(() => toMenu('home')));
@@ -727,6 +742,7 @@ export function startApp(): Game {
       for (const k of Object.keys(endReward.frags) as (keyof typeof endReward.frags)[]) meta.frags[k] += endReward.frags[k]!;
       save();
       b.outerHTML = '<p class="goldText bonusDone" id="bonusBtn">×2 bonus added</p>';
+      void playDouble($('endLoot'));
       $('collectBtn').innerHTML = '<b>Continue</b>';
     } else { b.disabled = false; b.innerHTML = `${IC.play}<b>View Ads</b><small>×2 Bonus Rewards</small>`; }
   });
@@ -748,8 +764,7 @@ export function startApp(): Game {
     if (playing) {
       if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('on'); }
-      if (quitArm > 0) quitArm -= dt;
-      const paused = $('help').classList.contains('show') || $('fast').classList.contains('show') || !!g.pendingPerks || !!coach?.pausing;
+      const paused = $('help').classList.contains('show') || $('quitAsk').classList.contains('show') || $('fast').classList.contains('show') || !!g.pendingPerks || !!coach?.pausing;
       if (net) net.advance(real); // real time: a slow frame rate must not slow the run for the other player
       else if (!paused) for (let i = 0; i < g.speed; i++) g.update(dt);
       if (g.wave !== lastWave) { lastWave = g.wave; if (g.wave > 0 && g.phase === 'wave' && !g.over) showBanner(); }

@@ -9,7 +9,7 @@ export interface AudioLevels { music: number; sfx: number }
 let ctx: AudioContext | null = null;
 let musicBus: GainNode, sfxBus: GainNode, noise: AudioBuffer;
 let levels: AudioLevels = load();
-const lastAt = { hit: 0, kill: 0 };
+const lastAt = { hit: 0, kill: 0, coin: 0 };
 
 function load(): AudioLevels {
   try {
@@ -131,6 +131,16 @@ export function sfxKill(): void {
   const t = ctx.currentTime, v = AUDIO.sfx.kill.vol, w = wobble();
   tone(sfxBus, t, { type: 'sine', f0: 240 * w, f1: 75, vol: v, atk: 0.008, dur: 0.17, lp: 900 });
   hiss(sfxBus, t, { type: 'lowpass', f: 700, vol: v * 0.45, dur: 0.12 });
+}
+
+/** Rewards counting up on the results: a short ting, higher as `p` (0..1) goes up. */
+export function sfxCoin(p = 0): void {
+  if (!ctx || ctx.state !== 'running' || levels.sfx <= 0) return;
+  const now = performance.now();
+  if (now - lastAt.coin < AUDIO.sfx.coin.minGapMs) return;
+  lastAt.coin = now;
+  const t = ctx.currentTime, v = AUDIO.sfx.coin.vol, f = 900 + 700 * Math.min(1, Math.max(0, p));
+  tone(sfxBus, t, { type: 'triangle', f0: f, f1: f * 1.25, vol: v, atk: 0.004, dur: 0.09 });
 }
 
 /** A new stage begins: two soft taps on a mochi. */

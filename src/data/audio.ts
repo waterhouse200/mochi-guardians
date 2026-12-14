@@ -15,5 +15,7 @@ export const AUDIO = {
     kill: { vol: 0.13, minGapMs: 70 },
     /** New stage: two soft taps on a mochi, a gentle squish. */
     stage: { vol: 0.2 },
+    /** Results counter ticking up: a bright ting that climbs with progress. */
+    coin: { vol: 0.11, minGapMs: 60 },
   },
 };

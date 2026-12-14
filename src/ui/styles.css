@@ -1089,3 +1089,22 @@ body{padding-top:0;padding-bottom:0}
 
 #end .reportPeer{display:block;margin:8px auto 0;font-size:12px;color:#b08a5a}
 #end .reportPeer.armed{color:#e04848;font-weight:900}
+
+/* Results reward effects (collectFx.ts): rewards fly into a counter that runs up; ×2 bonus numbers run up to double. */
+#end .box{position:relative}
+.cfx{position:absolute;inset:0;z-index:5;border-radius:inherit;background:rgba(255,250,240,.55);backdrop-filter:blur(1px);pointer-events:auto;overflow:hidden}
+.cfxBar{position:absolute;left:0;right:0;top:12px;display:flex;justify-content:center;gap:10px;animation:cfxDrop .3s both}
+.cfxPill{display:flex;align-items:center;gap:6px;padding:6px 14px 6px 8px;border-radius:999px;background:linear-gradient(180deg,#fffdf6,#ffe7ad);border:2px solid #e7c88e;box-shadow:0 3px 0 #dcb776;font-size:20px}
+.cfxPill .ic{width:26px;height:26px}.cfxPill b{color:#b86f0c;font-variant-numeric:tabular-nums;min-width:3ch;text-align:right}
+.cfxPill.cfxDone{animation:cfxPop .45s both}
+.cfxBit{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(120,70,0,.35))}
+.cfxBit .ic{width:22px;height:22px}
+.cfxSkip{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#8a7350;font-size:11px;opacity:.8}
+.lootItem.cfxGive{animation:cfxGive .5s both}
+.lootItem.cfxBoost{animation:cfxBoost .7s both;box-shadow:0 0 0 3px #ffd27a,0 0 18px #ffd27a}
+.lootItem.cfxBoost b{color:#e0560c!important}
+@keyframes cfxDrop{from{opacity:0;transform:translateY(-14px)}}
+@keyframes cfxPop{40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes cfxGive{30%{transform:scale(1.1)}100%{transform:scale(.94);opacity:.55}}
+@keyframes cfxBoost{0%{transform:scale(1)}35%{transform:scale(1.15)}100%{transform:scale(1)}}
+#quitAsk{z-index:70}
