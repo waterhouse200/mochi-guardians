@@ -1108,3 +1108,7 @@ body{padding-top:0;padding-bottom:0}
 @keyframes cfxGive{30%{transform:scale(1.1)}100%{transform:scale(.94);opacity:.55}}
 @keyframes cfxBoost{0%{transform:scale(1)}35%{transform:scale(1.15)}100%{transform:scale(1)}}
 #quitAsk{z-index:70}
+/* Levels unlocked by evolving: a second, pink row of pips after the first 10. */
+.pips{flex-wrap:wrap}.pips i{min-width:12px;flex-basis:calc(10% - 4px)}
+#tabBody:not([data-tab="home"]) .pips i.evo{background:#f3d3e2}
+#tabBody:not([data-tab="home"]) .pips i.evo.on{background:linear-gradient(180deg,#ff9cc4,#e8578f)}

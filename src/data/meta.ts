@@ -3,6 +3,11 @@ export const META = {
   /** Base damage ranks: +4% each, cap +40%. Cost of rank r (1-based) = baseCost × growth^(r−1). */
   /** Level of one mochi (each has its own). Cost of the next level = baseCost × growth^level. +dmg per level. */
   rank: { max: 10, baseCost: 30, growth: 1.45, dmg: 0.04 },
+  /**
+   * Owner decision 2026-12-14: each evolution (star) unlocks `levelsPerStar` more levels past rank.max (5 stars = 30).
+   * They give `dmg` each. Level n past the cap costs the last normal level × `costMul` × `growth`^(n − max − 1).
+   */
+  evolveLevels: { levelsPerStar: 5, dmg: 0.02, costMul: 1.5, growth: 1.12 },
   /** Character stars from fragments. need[i] = fragments to go from star i+1 to i+2. Bonus caps at +8% (BRIEF §1 pillar 5). */
   star: { need: [10, 20, 40, 80], bonus: [0, 0.02, 0.04, 0.06, 0.08] },
   /** Each star is an evolution: it unlocks a look the player can wear (looks[i] at i+1 stars). Looks change nothing but the drawing. */

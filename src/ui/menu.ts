@@ -17,7 +17,7 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, adFreeReady, adFreeToday, claimAdFree, skipCost, skipStage, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, adsLeft, useAd, addEnergy, specialRank, stageStars, tierOpen, openChest, power, questReady, weeklyReady, claimWeekly, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, setName, totalStars, blockName, isBlocked,
+  fragNeed, milestoneReady, specialChest, adFreeReady, adFreeToday, claimAdFree, skipCost, skipStage, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, adsLeft, useAd, addEnergy, specialRank, stageStars, tierOpen, openChest, power, questReady, weeklyReady, claimWeekly, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, setName, totalStars, blockName, isBlocked, rankCap, levelDmg, needsEvolve, RANK_TOP,
 } from '../meta/meta';
 import { IC } from './icons';
 import { getLevels, setLevels } from '../core/audio';
@@ -262,8 +262,8 @@ export function createMenu(d: MenuDeps) {
         <div class="stageFoot">
           <button class="chunky wide ${inTeam ? 'onTeam' : ''}" data-act="team" data-id="${k}">${inTeam ? IC.check + ' In your line-up · tap to take out' : s.loadout.length >= RULES.loadoutSize ? 'Line-up full: tap × on one above first' : '+ Add to your line-up'}</button>
           ${battle(k)}
-          <div class="lvRow"><span class="lvBadge">Lv ${lv}</span><div class="grow"><div class="pips">${Array.from({ length: META.rank.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>
-            <small class="muted">${b.name} hits +${pct(lv * META.rank.dmg)} harder${lvCost === null ? '. Max level.' : `. Next level: +${pct(META.rank.dmg)}.`}</small></div></div>
+          <div class="lvRow"><span class="lvBadge">Lv ${lv}/${rankCap(s, k)}</span><div class="grow"><div class="pips">${Array.from({ length: rankCap(s, k) }, (_, i) => `<i class="${i < lv ? 'on' : ''} ${i >= META.rank.max ? 'evo' : ''}"></i>`).join('')}</div>
+            <small class="muted">${b.name} hits +${pct(levelDmg(lv))} harder${lvCost === null ? (needsEvolve(s, k) ? `. Evolve to ${stars + 1}★ to unlock levels up to ${rankCap(s, k) + META.evolveLevels.levelsPerStar}.` : '. Max level.') : `. Next level: +${pct(levelDmg(lv + 1) - levelDmg(lv))}.`}</small></div></div>
           ${lvCost === null ? '' : `<div class="row gap lvBtns"><button class="chunky ${s.candy >= lvCost ? 'primary' : ''}" data-act="rank" data-id="${k}" ${s.candy >= lvCost ? '' : 'disabled'}>Level up · ${IC.candy} ${lvCost}</button>
             <button class="chunky tok" data-act="spRank" data-id="${k}" ${s.special >= lvTok! ? '' : 'disabled'}>or ${IC.gem} ${lvTok}</button></div>
             ${s.candy >= lvCost ? '' : `<small class="muted">You need ${lvCost - s.candy} more Star Candy for ${b.name}'s next level.</small>`}`}
@@ -273,8 +273,8 @@ export function createMenu(d: MenuDeps) {
             : `<div class="bar"><i style="width:${Math.min(100, (have / need) * 100)}%"></i></div>
                <div class="row between"><small>${IC.frag} ${have}/${need} fragments</small><small class="muted">stars +${pct(charBonus(s, k))}</small></div>`}
           ${need === null ? '' : can
-            ? `<button class="chunky wide primary" data-act="star" data-id="${k}">Evolve to ${stars + 1}★ · ${META.looks[stars]} look</button>`
-            : `<small class="muted">Collect ${need - have} more fragment${need - have === 1 ? '' : 's'} to evolve ${b.name} to ${stars + 1}★ and unlock the ${META.looks[stars]} look.</small>`}
+            ? `<button class="chunky wide primary" data-act="star" data-id="${k}">Evolve to ${stars + 1}★ · ${META.looks[stars]} look · +${META.evolveLevels.levelsPerStar} levels</button>`
+            : `<small class="muted">Collect ${need - have} more fragment${need - have === 1 ? '' : 's'} to evolve ${b.name} to ${stars + 1}★, unlock the ${META.looks[stars]} look and ${META.evolveLevels.levelsPerStar} more levels.</small>`}
 <div class="looks"><div class="row between"><b>Evolutions</b><small class="muted">a new look with every star</small></div>
             <div class="lookRow">${META.looks.map((nm, i) => i < stars
               ? `<button class="look ${s.skins[k] === i ? 'on' : ''}" data-act="skin" data-id="${k}" data-look="${i}">${portraitHtml(k, 46, i)}<small>${nm}</small></button>`
@@ -297,7 +297,7 @@ export function createMenu(d: MenuDeps) {
         ${up ? '<i class="ndot on"></i>' : ''}</button>
         <button class="tileTeam ${inT ? 'out' : full ? 'full' : 'add'}" data-act="team" data-id="${id}" aria-label="${inT ? `Take ${t.name} out` : `Add ${t.name}`}">${inT ? '−' : '+'}</button></div>`;
     }).join('') + `</div>
-      <p class="foot">Fragments belong to one guardian each. They come from stage treasure boxes, quests and the Daily Surprise. Each star adds +2% power, up to +8%. Levels are bought with Star Candy, one mochi at a time, and each costs more than the last.</p>`;
+      <p class="foot">Fragments belong to one guardian each. They come from stage treasure boxes, quests and the Daily Surprise. Each star adds +2% power, up to +8%. Levels are bought with Star Candy, one mochi at a time, and each costs more than the last. Every evolution also unlocks ${META.evolveLevels.levelsPerStar} more levels.</p>`;
   }
 
   /** Upgrades: every mochi you own with its own level. Line-up first. */
@@ -307,25 +307,25 @@ export function createMenu(d: MenuDeps) {
     const num = (v: number) => (Math.round(v * 10) / 10).toString();
     return `
       <div class="rankHero">
-        <div class="ring" style="--p:${total / (roster(s).length * META.rank.max)}"><b>${total}</b><small>levels</small></div>
+        <div class="ring" style="--p:${total / (roster(s).length * RANK_TOP)}"><b>${total}</b><small>levels</small></div>
         <div class="grow"><b>Level up your mochi</b>
-          <small>Pick a mochi and pay Star Candy to raise its level. Each level makes that mochi hit +${pct(META.rank.dmg)} harder, and costs more than the last.</small></div>
+          <small>Pick a mochi and pay Star Candy to raise its level. Levels 1–${META.rank.max} add +${pct(META.rank.dmg)} each. Every evolution unlocks ${META.evolveLevels.levelsPerStar} more levels (up to ${RANK_TOP}) at +${pct(META.evolveLevels.dmg)} each. Each level costs more than the last.</small></div>
       </div>
       <div class="row between secHead"><b>Your mochi</b><small class="muted">line-up first</small></div>
       <div class="upGrid">
         ${list.map((k) => { const b = TOWERS[k], lv = s.ranks[k], c = rankCost(s, k), ok = c !== null && s.candy >= c;
-          const star = 1 + charBonus(s, k), now = (b.dmg ?? 0) * (1 + lv * META.rank.dmg) * star, next = (b.dmg ?? 0) * (1 + (lv + 1) * META.rank.dmg) * star;
+          const star = 1 + charBonus(s, k), now = (b.dmg ?? 0) * (1 + levelDmg(lv)) * star, next = (b.dmg ?? 0) * (1 + levelDmg(lv + 1)) * star;
           const stat = !b.dmg ? `<div class="dmg none"><small>No attack</small><b>${b.gen ? 'Makes Sugar' : 'Helper'}</b><small>Levels add nothing</small></div>`
             : `<div class="dmg"><small>Damage per hit</small><b>${num(now)}${c === null ? '' : ` <i>→</i> <em>${num(next)}</em>`}</b><small>base ${b.dmg} · now +${pct(power(s, k))}</small></div>`;
           return `<div class="upCard ${s.loadout.includes(k) ? 'inTeam' : ''}" style="--e:${EL_COLOR[b.el]}">
-            <button class="pic" data-act="goChar" data-id="${k}" aria-label="Open ${b.name}">${portraitHtml(k, 64)}<span class="lvBadge">Lv ${lv}</span></button>
+            <button class="pic" data-act="goChar" data-id="${k}" aria-label="Open ${b.name}">${portraitHtml(k, 64)}<span class="lvBadge">Lv ${lv}/${rankCap(s, k)}</span></button>
             <b class="nm">${b.name}</b>
             <div class="tags"><span class="tEl">${GLYPH[b.el]} ${cap(b.el)}</span><span class="tTg">${tgText(k)}</span></div>
             ${stat}
-            ${!b.dmg ? '<span class="tag">Nothing to level</span>' : c === null ? '<span class="tag gold">Max level</span>' : `<button class="chunky wide ${ok ? 'primary' : ''}" data-act="rank" data-id="${k}" ${ok ? '' : 'disabled'}>Level ${lv + 1} · ${IC.candy} ${c}</button>`}
+            ${!b.dmg ? '<span class="tag">Nothing to level</span>' : c === null ? (needsEvolve(s, k) ? `<button class="chunky wide" data-act="goChar" data-id="${k}">Evolve to unlock Lv ${lv + 1}</button>` : '<span class="tag gold">Max level</span>') : `<button class="chunky wide ${ok ? 'primary' : ''}" data-act="rank" data-id="${k}" ${ok ? '' : 'disabled'}>Level ${lv + 1} · ${IC.candy} ${c}</button>`}
           </div>`; }).join('')}
       </div>
-      <p class="foot">Damage shown is one hit at guardian level 1 in a stage. +${pct(META.rank.dmg)} per level, 10 levels; stars from fragments add up to +${pct(META.star.bonus[META.star.bonus.length - 1])} more. Chef Momo fights at the average level of your line-up. Tap a picture to open that mochi and change its look.</p>`;
+      <p class="foot">Damage shown is one hit at guardian level 1 in a stage. +${pct(META.rank.dmg)} per level up to Lv ${META.rank.max}, then +${pct(META.evolveLevels.dmg)} per level unlocked by evolving (${META.evolveLevels.levelsPerStar} per star, up to Lv ${RANK_TOP}); stars from fragments add up to +${pct(META.star.bonus[META.star.bonus.length - 1])} more. Chef Momo fights at the average level of your line-up. Tap a picture to open that mochi and change its look.</p>`;
   }
 
   function chart(): string {

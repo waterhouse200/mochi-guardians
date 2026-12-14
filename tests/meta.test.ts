@@ -6,7 +6,7 @@ import {
   toggleLoadout,
   useTeam,
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, metaBonus, newMeta, openChest, rankCost, mazeRuns, recordRun, touchDay, upgradeChar,
+  fragNeed, metaBonus, newMeta, openChest, rankCost, rankCap, needsEvolve, levelCost, RANK_TOP, mazeRuns, recordRun, touchDay, upgradeChar,
 } from '../src/meta/meta';
 import { loadMeta, saveMeta } from '../src/meta/save';
 
@@ -35,6 +35,41 @@ describe('mochi levels', () => {
     s.loadout = ['pip', 'ichi'];
     s.ranks.pip = 5; s.ranks.ichi = 2;
     expect(metaBonus(s).heroRank).toBe(3);
+  });
+  it('each evolution unlocks 5 more levels at +2%, dearer than level 10; 5 stars reach level 30', () => {
+    const s = newMeta();
+    s.candy = 1e7;
+    while (buyRank(s, 'pip'));
+    expect(s.ranks.pip).toBe(10);
+    expect(needsEvolve(s, 'pip')).toBe(true);
+    s.frags.pip = 1000;
+    expect(upgradeChar(s, 'pip')).toBe(true); // 2 stars
+    expect(rankCap(s, 'pip')).toBe(15);
+    expect(rankCost(s, 'pip')).toBe(1275); // level 11: level 10's 850 × 1.5
+    expect(rankCost(s, 'pip')!).toBeGreaterThan(levelCost(9));
+    while (buyRank(s, 'pip'));
+    expect(s.ranks.pip).toBe(15);
+    while (upgradeChar(s, 'pip'));
+    while (buyRank(s, 'pip'));
+    expect(s.ranks.pip).toBe(RANK_TOP);
+    expect(RANK_TOP).toBe(30);
+    expect(needsEvolve(s, 'pip')).toBe(false);
+    expect(rankCost(s, 'pip')).toBeNull();
+    // +40% from levels 1-10, +40% from levels 11-30, times the 5-star +8%
+    expect(metaBonus(s).char.pip).toBeCloseTo(1.8 * 1.08 - 1);
+  });
+  it('evolve levels do not raise the hero past the normal 10-level scale', () => {
+    const s = newMeta();
+    s.loadout = ['pip', 'ichi'];
+    s.ranks.pip = 30; s.ranks.ichi = 10;
+    expect(metaBonus(s).heroRank).toBe(10);
+  });
+  it('a save keeps levels above 10', () => {
+    const s = newMeta();
+    s.stars.pip = 4; s.ranks.pip = 27;
+    const mem = new Map<string, string>(), store = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+    saveMeta(store, s);
+    expect(loadMeta(store).ranks.pip).toBe(27);
   });
   it('cannot buy without enough Star Candy', () => {
     const s = newMeta();

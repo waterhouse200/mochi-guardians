@@ -351,9 +351,35 @@ export function touchDay(s: MetaState, now: number): void {
 // ---------- upgrades ----------
 
 /** Star Candy cost of a mochi's next level, or null at the cap. */
+/** Highest level a mochi can reach now: rank.max, plus more levels for every evolution (star) it has. */
+export function rankCap(s: MetaState, id: TowerId): number {
+  return META.rank.max + META.evolveLevels.levelsPerStar * s.stars[id];
+}
+
+/** Highest level any mochi can reach (all stars). */
+export const RANK_TOP = META.rank.max + META.evolveLevels.levelsPerStar * (META.star.need.length);
+
+/** Damage bonus from levels alone: rank.dmg for each normal level, evolveLevels.dmg for each level past rank.max. */
+export function levelDmg(lv: number): number {
+  return Math.min(lv, META.rank.max) * META.rank.dmg + Math.max(0, lv - META.rank.max) * META.evolveLevels.dmg;
+}
+
+/** Star Candy for the level after `lv` (0-based count of levels owned), ignoring the cap. */
+export function levelCost(lv: number): number {
+  const R = META.rank, E = META.evolveLevels;
+  if (lv < R.max) return Math.round(R.baseCost * Math.pow(R.growth, lv));
+  return Math.round(R.baseCost * Math.pow(R.growth, R.max - 1) * E.costMul * Math.pow(E.growth, lv - R.max));
+}
+
+/** Price of the next level, or null at this mochi's cap (evolve it, or it is at the top). */
 export function rankCost(s: MetaState, id: TowerId): number | null {
-  if (s.ranks[id] >= META.rank.max) return null;
-  return Math.round(META.rank.baseCost * Math.pow(META.rank.growth, s.ranks[id]));
+  if (s.ranks[id] >= rankCap(s, id)) return null;
+  return levelCost(s.ranks[id]);
+}
+
+/** True when the mochi is at its cap but an evolution would unlock more levels. */
+export function needsEvolve(s: MetaState, id: TowerId): boolean {
+  return s.ranks[id] >= rankCap(s, id) && rankCap(s, id) < RANK_TOP;
 }
 
 export function buyRank(s: MetaState, id: TowerId): boolean {
@@ -372,7 +398,7 @@ export function rankTokenCost(s: MetaState, id: TowerId): number | null {
 
 /** Total damage bonus of one mochi: its level and its stars multiplied. */
 export function power(s: MetaState, id: TowerId): number {
-  return (1 + s.ranks[id] * META.rank.dmg) * (1 + charBonus(s, id)) - 1;
+  return (1 + levelDmg(s.ranks[id])) * (1 + charBonus(s, id)) - 1;
 }
 
 /** Fragments needed for a character's next star, or null at 5 stars. */
@@ -428,7 +454,8 @@ export function specialFragsFor(s: MetaState, id: TowerId): boolean {
 
 export function metaBonus(s: MetaState): { rank: number; heroRank: number; char: Record<TowerId, number>; skin: Record<TowerId, number> } {
   // The hero fights at the average level of the line-up, rounded down.
-  const heroRank = s.loadout.length ? Math.floor(s.loadout.reduce((a, k) => a + s.ranks[k], 0) / s.loadout.length) : 0;
+  // Evolve levels past rank.max do not raise Chef Momo: the hero stays on the normal 10-level scale.
+  const heroRank = s.loadout.length ? Math.floor(s.loadout.reduce((a, k) => a + Math.min(s.ranks[k], META.rank.max), 0) / s.loadout.length) : 0;
   return { rank: 0, heroRank, char: Object.fromEntries(ALL_MOCHI.map((k) => [k, power(s, k)])) as Record<TowerId, number>, skin: { ...s.skins } };
 }
 

@@ -2,7 +2,7 @@ import { META } from '../data/meta';
 import { BLOCK_MAX, nameBlocked } from '../data/names';
 // Local save. localStorage for now; BRIEF §10 P3 moves this to IndexedDB and then cloud save.
 import { SPECIAL } from '../data/towers';
-import { cleanLoadout, initTeams, newMeta, type MetaState } from './meta';
+import { RANK_TOP, cleanLoadout, initTeams, newMeta, type MetaState } from './meta';
 
 export const SAVE_KEY = 'mochi-guardians-save-v1';
 const KEY = SAVE_KEY;
@@ -32,7 +32,7 @@ export function loadMeta(store: Store): MetaState {
       skins: { ...base.skins },
       looksOwned: {},
       // Saves from before levels were per mochi had one shared `rank`: every mochi keeps at least that level.
-      ranks: Object.fromEntries(Object.keys(base.ranks).map((k) => [k, Math.max(0, Math.min(10, Math.floor(Math.max(Number(data.ranks?.[k as keyof typeof base.ranks]) || 0, Number((data as { rank?: number }).rank) || 0))))])) as typeof base.ranks,
+      ranks: Object.fromEntries(Object.keys(base.ranks).map((k) => [k, Math.max(0, Math.min(RANK_TOP, Math.floor(Math.max(Number(data.ranks?.[k as keyof typeof base.ranks]) || 0, Number((data as { rank?: number }).rank) || 0))))])) as typeof base.ranks,
       cal: { ...base.cal, ...data.cal },
       quests: { ...base.quests, ...data.quests },
       weekly: { ...base.weekly, ...data.weekly },
