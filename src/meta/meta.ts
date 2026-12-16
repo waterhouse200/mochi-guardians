@@ -2,7 +2,7 @@
 import type { Rng } from '../core/rng';
 import type { MapId } from '../data/maps';
 import { ADS } from '../data/cloud';
-import { META } from '../data/meta';
+import { META, OWNER_GC_IDS } from '../data/meta';
 import { BLOCK_MAX, nameBlocked } from '../data/names';
 import { RULES } from '../data/rules';
 import { ALL_MOCHI, DEFAULT_LOADOUT, LOADOUT, SPECIAL, TOWERS, type TowerId } from '../data/towers';
@@ -337,6 +337,7 @@ export function cleanLoadout(list: unknown): TowerId[] {
 
 /** Call on every app open and before reading quests. Resets daily quests and tracks the login streak. */
 export function touchDay(s: MetaState, now: number): void {
+  if (s.account?.gcId && OWNER_GC_IDS.includes(s.account.gcId)) s.pro = true; // the owner's own player
   const today = dayKey(now);
   if (s.quests.day !== today) s.quests = { day: today, waves: 0, kills: 0, reach: 0, claimed: [] };
   const week = weekKey(now);

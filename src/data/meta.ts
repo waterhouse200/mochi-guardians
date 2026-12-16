@@ -1,4 +1,10 @@
 // Out-of-level progression: Star Candy, fragments, daily rewards, milestones. First-pass numbers.
+/**
+ * Owner's own players (Game Center IDs): Mochi Pro is always on for them, with no purchase (owner 2026-12-17).
+ * Only these IDs; nobody else gets anything.
+ */
+export const OWNER_GC_IDS: string[] = ['T:_3fc6c676cb63e8eb6ad2275b96cc0757'];
+
 export const META = {
   /** Level of one mochi (each has its own). Up to `max` before any evolution. */
   rank: { max: 10 },

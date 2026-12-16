@@ -781,3 +781,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Change: co-op has 6 maps on the 10 × 15 board, all drawn by the owner in the co-op planner with Mirror on: Twin Lanes, Twin Bridges (redrawn), L Shoes, Insider Attack, Tough Stands, Key Points. Each has its own ranking (room server `COOP_MAPS`).
 - The co-op sheet shows them 4 a page with arrows; the Ranking tab's co-op map buttons sit 4 a row.
 - Why: owner.
+
+## 2026-12-17 — Mochi Pro for the owner's own player
+- Change: Mochi Pro (3× speed, no ads) is always on for the owner's Game Center ID (`OWNER_GC_IDS` in src/data/meta.ts). Nobody else is affected.
+- Why: owner wants 3× while testing; Pro is not on sale yet.

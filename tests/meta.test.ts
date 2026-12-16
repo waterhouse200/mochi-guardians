@@ -1,4 +1,4 @@
-import { META } from '../src/data/meta';
+import { META, OWNER_GC_IDS } from '../src/data/meta';
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/rng';
 import {
@@ -6,7 +6,7 @@ import {
   toggleLoadout,
   useTeam,
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, metaBonus, newMeta, openChest, rankCost, rankCap, needsEvolve, levelCost, RANK_TOP, mazeRuns, recordRun, touchDay, upgradeChar,
+  fragNeed, maxSpeed, metaBonus, newMeta, openChest, rankCost, rankCap, needsEvolve, levelCost, RANK_TOP, mazeRuns, recordRun, touchDay, upgradeChar,
 } from '../src/meta/meta';
 import { loadMeta, saveMeta } from '../src/meta/save';
 
@@ -324,5 +324,16 @@ describe('owner tables 2026-12-14', () => {
     // Hard +10%, Hell +20%, rounded up to the next 10.
     expect([1, 50, 81, 100].map((n) => stageStartSugar(n, 'hard'))).toEqual([220, 420, 580, 660]);
     expect([1, 50, 81, 100].map((n) => stageStartSugar(n, 'abyss'))).toEqual([240, 460, 630, 720]);
+  });
+});
+
+describe('owner player (2026-12-17)', () => {
+  it('Mochi Pro is on for the owner\'s Game Center ID only', () => {
+    const owner = newMeta(); owner.account = { kind: 'gamecenter', gcName: 'x', gcId: OWNER_GC_IDS[0] };
+    const other = newMeta(); other.account = { kind: 'gamecenter', gcName: 'y', gcId: 'T:_someone' };
+    touchDay(owner, Date.now()); touchDay(other, Date.now());
+    expect([owner.pro, other.pro]).toEqual([true, false]);
+    expect(maxSpeed(owner, false)).toBe(3);
+    expect(maxSpeed(other, false)).toBe(2);
   });
 });
