@@ -1031,34 +1031,34 @@ body{padding-top:0;padding-bottom:0}
 #sheet .coopNote{margin:4px 0 2px;font-size:12.5px;font-weight:700;color:#8a6a45;text-align:center}
 
 /* Co-op rankings */
-#sheet .rankOpen{margin:6px 0 2px}
-#sheet .rankBox{display:flex;flex-direction:column;gap:8px;background:#fff8ea;border-radius:16px;padding:12px;margin:6px 0}
-#sheet .rankBox .seg button{font-size:13px}
-#sheet .rankBox.cute{background:linear-gradient(180deg,#fff0f5,#fff8ea 40%)}
-#sheet .rkTitle{display:flex;align-items:center;gap:6px;font-size:17px;color:#5a3600}
-#sheet .rkTitle svg,#sheet .rankOpen svg{width:22px;height:22px;color:#e0a020}
-#sheet .rkList{display:flex;flex-direction:column;gap:6px}
-#sheet .rkRow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 12px;box-shadow:0 3px 0 #f0dcc0}
-#sheet .rkRow.me{outline:2px solid #ff8fb1}
-#sheet .rkRow.you{background:linear-gradient(90deg,#ffe0ea,#fff4f8);border:2px solid #ff9fbd;box-shadow:0 4px 0 #f5b3c8;padding:10px 12px}
-#sheet .rkRow.you.empty{opacity:.9}
-#sheet .rkName{display:block;color:#5a3a12;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#sheet .rkReport{border:0;background:#f6ead8;color:#b08a5a;border-radius:999px;min-width:32px;height:28px;padding:0 9px;font-weight:900;font-size:13px}
-#sheet .rkReport.armed{background:#ff6b6b;color:#fff}
-#sheet .youTag{display:inline-block;background:#ff7fa3;color:#fff;font-weight:900;font-size:10px;border-radius:999px;padding:1px 7px;margin-top:2px}
-#sheet .rkPos{position:relative;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#f1e4cc;color:#5a3a12;font-size:14px;flex:0 0 auto}
-#sheet .top1 .rkPos{background:radial-gradient(circle at 35% 30%,#fff3c4,#ffc93c);box-shadow:0 2px 0 #d49a12}
-#sheet .top2 .rkPos{background:radial-gradient(circle at 35% 30%,#fff,#cfd8e3);box-shadow:0 2px 0 #9aa7b6}
-#sheet .top3 .rkPos{background:radial-gradient(circle at 35% 30%,#ffe6cc,#e7a76a);box-shadow:0 2px 0 #b9773d}
-#sheet .rkPos .crown{position:absolute;top:-9px;left:50%;translate:-50% 0;width:16px;height:9px;background:#ffc93c;clip-path:polygon(0 100%,0 20%,25% 60%,50% 0,75% 60%,100% 20%,100% 100%)}
-#sheet .top2 .crown{background:#cfd8e3}#sheet .top3 .crown{background:#e7a76a}
-#sheet .rkBlob{position:relative;width:30px;height:24px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;background:hsl(var(--h) 80% 86%);box-shadow:inset 0 -3px 0 hsl(var(--h) 55% 72%);flex:0 0 auto}
-#sheet .rkBlob i{position:absolute;left:8px;top:10px;width:3px;height:4px;border-radius:2px;background:#4a3520;box-shadow:11px 0 0 #4a3520}
-#sheet .rkScore{display:flex;flex-direction:column;align-items:flex-end;line-height:1}
-#sheet .rkScore b{font-size:18px;color:#5a3a12}
-#sheet .rkScore small{color:#8a6a45;font-size:10px}
-#sheet .rkDivider{display:flex;align-items:center;gap:8px;color:#b88a5a;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-#sheet .rkDivider::before,#sheet .rkDivider::after{content:'';flex:1;height:2px;border-radius:2px;background:repeating-linear-gradient(90deg,#f0c9d6 0 6px,transparent 6px 10px)}
+:is(#sheet,#tabBody) .rankOpen{margin:6px 0 2px}
+:is(#sheet,#tabBody) .rankBox{display:flex;flex-direction:column;gap:8px;background:#fff8ea;border-radius:16px;padding:12px;margin:6px 0}
+:is(#sheet,#tabBody) .rankBox .seg button{font-size:13px}
+:is(#sheet,#tabBody) .rankBox.cute{background:linear-gradient(180deg,#fff0f5,#fff8ea 40%)}
+:is(#sheet,#tabBody) .rkTitle{display:flex;align-items:center;gap:6px;font-size:17px;color:#5a3600}
+:is(#sheet,#tabBody) .rkTitle svg,:is(#sheet,#tabBody) .rankOpen svg{width:22px;height:22px;color:#e0a020}
+:is(#sheet,#tabBody) .rkList{display:flex;flex-direction:column;gap:6px}
+:is(#sheet,#tabBody) .rkRow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 12px;box-shadow:0 3px 0 #f0dcc0}
+:is(#sheet,#tabBody) .rkRow.me{outline:2px solid #ff8fb1}
+:is(#sheet,#tabBody) .rkRow.you{background:linear-gradient(90deg,#ffe0ea,#fff4f8);border:2px solid #ff9fbd;box-shadow:0 4px 0 #f5b3c8;padding:10px 12px}
+:is(#sheet,#tabBody) .rkRow.you.empty{opacity:.9}
+:is(#sheet,#tabBody) .rkName{display:block;color:#5a3a12;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#sheet,#tabBody) .rkReport{border:0;background:#f6ead8;color:#b08a5a;border-radius:999px;min-width:32px;height:28px;padding:0 9px;font-weight:900;font-size:13px}
+:is(#sheet,#tabBody) .rkReport.armed{background:#ff6b6b;color:#fff}
+:is(#sheet,#tabBody) .youTag{display:inline-block;background:#ff7fa3;color:#fff;font-weight:900;font-size:10px;border-radius:999px;padding:1px 7px;margin-top:2px}
+:is(#sheet,#tabBody) .rkPos{position:relative;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#f1e4cc;color:#5a3a12;font-size:14px;flex:0 0 auto}
+:is(#sheet,#tabBody) .top1 .rkPos{background:radial-gradient(circle at 35% 30%,#fff3c4,#ffc93c);box-shadow:0 2px 0 #d49a12}
+:is(#sheet,#tabBody) .top2 .rkPos{background:radial-gradient(circle at 35% 30%,#fff,#cfd8e3);box-shadow:0 2px 0 #9aa7b6}
+:is(#sheet,#tabBody) .top3 .rkPos{background:radial-gradient(circle at 35% 30%,#ffe6cc,#e7a76a);box-shadow:0 2px 0 #b9773d}
+:is(#sheet,#tabBody) .rkPos .crown{position:absolute;top:-9px;left:50%;translate:-50% 0;width:16px;height:9px;background:#ffc93c;clip-path:polygon(0 100%,0 20%,25% 60%,50% 0,75% 60%,100% 20%,100% 100%)}
+:is(#sheet,#tabBody) .top2 .crown{background:#cfd8e3}:is(#sheet,#tabBody) .top3 .crown{background:#e7a76a}
+:is(#sheet,#tabBody) .rkBlob{position:relative;width:30px;height:24px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;background:hsl(var(--h) 80% 86%);box-shadow:inset 0 -3px 0 hsl(var(--h) 55% 72%);flex:0 0 auto}
+:is(#sheet,#tabBody) .rkBlob i{position:absolute;left:8px;top:10px;width:3px;height:4px;border-radius:2px;background:#4a3520;box-shadow:11px 0 0 #4a3520}
+:is(#sheet,#tabBody) .rkScore{display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+:is(#sheet,#tabBody) .rkScore b{font-size:18px;color:#5a3a12}
+:is(#sheet,#tabBody) .rkScore small{color:#8a6a45;font-size:10px}
+:is(#sheet,#tabBody) .rkDivider{display:flex;align-items:center;gap:8px;color:#b88a5a;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+:is(#sheet,#tabBody) .rkDivider::before,:is(#sheet,#tabBody) .rkDivider::after{content:'';flex:1;height:2px;border-radius:2px;background:repeating-linear-gradient(90deg,#f0c9d6 0 6px,transparent 6px 10px)}
 
 /* Menu: profile, wallet, sound, membership, purchases, account — one screen */
 #me .box{display:flex;flex-direction:column;gap:8px}
@@ -1142,3 +1142,6 @@ body{padding-top:0;padding-bottom:0}
 .modes button{background:linear-gradient(#5aa6ea,#2f63c4);box-shadow:0 4px 0 #183a80,inset 0 2px 0 rgba(255,255,255,.25);text-shadow:0 1px 2px rgba(0,0,0,.45)}
 .modes button+button{background:linear-gradient(#f07fa3,#c2457f);box-shadow:0 4px 0 #7d2350,inset 0 2px 0 rgba(255,255,255,.25)}
 .modes button::before{background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,.02))}
+#tabBody .chartSeg{margin:0 0 10px}
+#tabBody .chartSeg button{padding:10px 6px;font-size:14px;font-weight:800}
+#tabBody .meCard{background:#fff8ea;color:#3a2606}

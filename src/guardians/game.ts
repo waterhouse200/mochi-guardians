@@ -147,6 +147,8 @@ export class Game {
   coop = false;
   /** Online: a second player helps on a journey stage. Stage rules and map; no sides, each player owns what they build. */
   help = false;
+  /** Online co-op: which player this phone is, for drawing only (your side bright, your partner's dim). Never changes the game. */
+  viewer: 0 | 1 | null = null;
   private oddTo: 0 | 1 = 0;
   jars: number = RULES.jars;
   wave = 0;

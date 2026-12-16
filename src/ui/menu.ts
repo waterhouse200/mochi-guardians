@@ -73,7 +73,9 @@ export function createMenu(d: MenuDeps) {
   let delArm = false;
   let sheetOnline = false, lobby: Lobby | null = null, starMin = 0, codeDraft = '';
   /** Co-op rankings view: 'all' is the overall ranking, otherwise a map at rankTier. */
-  let rankOpen = false, rankMap: MapId | 'all' = 'all', rankTier: Tier = 'easy';
+  let rankMap: MapId | 'all' = 'all', rankTier: Tier = 'easy';
+  /** Chart page: your own Challenge records, or the online co-op rankings (its own server connection). */
+  let chartView: 'mine' | 'coop' = 'mine', rankLobby: Lobby | null = null;
   /** Ranking name waiting for the second tap of Report, or null. */
   let reportArm: string | null = null;
   /** Stage sheet: ask for a helper online instead of playing alone. */
@@ -328,6 +330,29 @@ export function createMenu(d: MenuDeps) {
   }
 
   function chart(): string {
+    const seg = `<div class="seg chartSeg"><button class="${chartView === 'mine' ? 'on' : ''}" data-act="chartView" data-v="mine">My records</button><button class="${chartView === 'coop' ? 'on' : ''}" data-act="chartView" data-v="coop">Co-op rankings</button></div>`;
+    if (chartView === 'coop') {
+      const mine = totalStars(s), L = rankLobby;
+      const me = `<div class="meCard">${rankTag(mine)}<b>${esc(s.name)}</b><span class="st">★ ${mine}</span></div>`;
+      const body = !L || L.state === 'connecting' ? '<p class="muted center">Connecting…</p>'
+        : L.state === 'offline' ? '<p class="foot eLow">Cannot reach the ranking server.</p><button class="chunky wide" data-act="rankRetry">Try again</button>'
+        : rankingsBox(L);
+      return seg + me + body + `<p class="foot">Ranks come from stage stars: ${NET.ranks.map((k) => `${k.name} ${k.stars}★`).join(' · ')}.</p>`;
+    }
+    return seg + chartMine();
+  }
+  function openRankLobby() {
+    rankLobby?.close();
+    if (!s.name) { rollName(s, d.rng); d.save(); }
+    const l = new Lobby(NET.url, { name: s.name, stars: totalStars(s), profile: metaBonus(s) }, s.blocked ?? []);
+    rankLobby = l;
+    l.onUpdate = () => { if (rankLobby === l && tab === 'chart' && chartView === 'coop') { const y = $('tabBody').scrollTop; render(); $('tabBody').scrollTop = y; } };
+    l.onRenamed = (name) => { s.name = name; d.save(); };
+    l.onError = () => {};
+    l.askBoards();
+  }
+  function closeRankLobby() { const l = rankLobby; rankLobby = null; l?.close(); }
+  function chartMine(): string {
     const mazes = [...new Set<MapId>([...CHALLENGE_MAPS, ...COOP_MAPS, ...s.runs.map((r) => r.map)])];
     if (!mazes.includes(chartMap)) chartMap = mazes[0];
     const best = (m: MapId) => s.runs.find((r) => r.map === m)?.wave ?? 0;
@@ -402,6 +427,7 @@ export function createMenu(d: MenuDeps) {
     $('mSpecial').textContent = String(s.special);
     const claim = claimableCount(s, d.now());
     $('giftDot').classList.toggle('on', claim > 0);
+    if (!(tab === 'chart' && chartView === 'coop')) closeRankLobby(); else if (!rankLobby) openRankLobby();
     const body = $('tabBody');
     // One top bar: the game's name on Home, a Home button and the page name everywhere else.
     const HEAD: Record<Exclude<Tab, 'home'>, [string, string]> = { mochi: ['Mochi', IC.mochi], upgrades: ['Upgrades', IC.up], chart: ['Chart', IC.trophy], rewards: ['Rewards', IC.gift], stages: ['Stage Map', IC.land], shop: ['Shop', IC.gem] };
@@ -491,15 +517,12 @@ export function createMenu(d: MenuDeps) {
     };
   }
   function onlineBlock(): string {
-    const mine = totalStars(s), L = lobby;
-    const me = `<div class="meCard">${rankTag(mine)}<b>${esc(s.name)}</b><span class="st">★ ${mine}</span></div>`;
+    const L = lobby, me = '';
     if (!L || L.state === 'connecting') return me + '<p class="muted center">Connecting…</p>';
     if (L.state === 'offline') return me + `<p class="foot eLow">Cannot reach the room server.</p><button class="chunky wide" data-act="retry">Try again</button>`;
     if (L.waiting !== null && L.code) return me + `<div class="waitBox codeBox"><small class="muted">Your room code</small><div class="roomCode">${L.code.split('').map((c) => `<i>${c}</i>`).join('')}</div><small class="muted">Send it to a friend. They tap Co-op, then Join with code.</small><div class="row two"><button class="primary" data-act="shareCode">Share code</button><button class="chunky" data-act="cancelRoom">Cancel</button></div><p class="waitLine"><i class="spin"></i>Waiting for your friend…</p><small class="muted">No energy used until your friend joins.</small></div>`;
     if (L.waiting !== null) return me + `<div class="waitBox"><i class="spin"></i><b>Waiting for a partner…</b><small class="muted">No energy used until someone joins · ${cfgText(roomCfg())}${starMin ? ` · partners need ${starMin}★ or more` : ''}</small><button class="chunky" data-act="cancelRoom">Cancel</button></div>`;
-    if (rankOpen) return me + rankingsBox(L);
-    return me + `
-      <button class="chunky wide rankOpen" data-act="rankOpen">${IC.trophy} Rankings</button>
+    return `
       <div class="coopWays">
         <button class="primary xl" data-act="quick">${IC.bolt}<span class="grow"><b>Quick match</b><small>Play with anyone online</small></span></button>
         <button class="chunky xl" data-act="privateRoom"><span class="grow"><b>Private room</b><small>Get a code, invite a friend</small></span></button>
@@ -507,8 +530,7 @@ export function createMenu(d: MenuDeps) {
       <p class="eNote">Uses ${IC.bolt}${META.energy.cost} when the game starts · cancel is free</p>
       <div class="joinCode"><input id="codeIn" value="${codeDraft}" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="CODE" aria-label="Room code"><button class="chunky" data-act="joinCode">Join with code</button></div>
       <div class="row between lineHead"><small class="muted">Quick match with players who have at least</small></div>
-      <div class="seg starSeg">${NET.starFilters.map((n) => `<button class="${n === starMin ? 'on' : ''}" data-starmin="${n}">${n ? n + '★' : 'Anyone'}</button>`).join('')}</div>
-      <p class="foot">Ranks come from stage stars: ${NET.ranks.map((k) => `${k.name} ${k.stars}★`).join(' · ')}.</p>`;
+      <div class="seg starSeg">${NET.starFilters.map((n) => `<button class="${n === starMin ? 'on' : ''}" data-starmin="${n}">${n ? n + '★' : 'Anyone'}</button>`).join('')}</div>`;
   }
 
   /** A little mochi face for a player on the rankings, its colour picked from the name. */
@@ -533,7 +555,7 @@ export function createMenu(d: MenuDeps) {
       : `<div class="rkList">${rows.map((r) => row(r)).join('')}</div>`;
     const w = B?.weight;
     return `<div class="rankBox cute">
-      <div class="row between"><b class="rkTitle">${IC.trophy} Rankings</b><button class="linkBtn" data-act="rankClose">Back</button></div>
+      <div class="row between"><b class="rkTitle">${IC.trophy} Co-op rankings</b></div>
       <div class="seg rkMaps"><button class="${rankMap === 'all' ? 'on' : ''}" data-rkmap="all">Overall</button>${COOP_MAPS.map((k) => `<button class="${rankMap === k ? 'on' : ''}" data-rkmap="${k}">${MAPS[k].name}</button>`).join('')}</div>
       ${rankMap === 'all' ? '' : `<div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === rankTier ? 'on' : ''}" data-rktier="${t}">${TIER_NAME[t]}</button>`).join('')}</div>`}
       ${mine}
@@ -562,19 +584,18 @@ export function createMenu(d: MenuDeps) {
     $('sheetBox').innerHTML = `
       <div class="row sheetHead"><button class="backBtn" data-close aria-label="Back">${IC.back}</button><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetCoop ? 'Twin lanes' : sheetMode === 'challenge' ? '200-Wave Challenge' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3>${isStage() && stageStars(s, sheetStage, sheetTier) !== undefined ? `<span class="bestStars">${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</span>` : ''}</div>
       ${sheetMode === 'challenge' && !sheetCoop ? `<div class="seg tiers big">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div>` : ''}
-      ${sheetCoop ? `<div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div><p class="coopNote">Endless: play until the jars run out · a full wave on each side${sheetTier === 'easy' ? '' : ` · +${pct(RULES.tierHp[sheetTier] - 1)} HP`} · rewards ×${META.coop.candyMul * META.stageBox.tierMul[sheetTier]}</p>` : ''}
+      ${sheetCoop ? `<div class="seg tiers big">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div>` : ''}
       ${isStage() ? `<div class="stageTop"><canvas class="mini" data-mini="${sheetMap}" style="width:32px;height:46px"></canvas><div class="grow">${tierSeg('data-stier', sheetTier)}</div></div>` : `<small class="muted">Pick a map</small>
       ${mapPicker()}`}
       <div class="teamRow">${teamSets()}<button class="editTeam" data-act="editTeam" aria-label="Edit team">${IC.pen}</button></div>
       <div class="lineFaces">${s.loadout.map((k) => `<span style="--e:${EL_COLOR[TOWERS[k].el]}">${portraitHtml(k, 38)}</span>`).join('')}${Array.from({ length: RULES.loadoutSize - s.loadout.length }, () => '<span class="empty">+</span>').join('')}</div>
       ${teamWarn()}
       ${sheetCoop && !sheetOnline ? `<p class="earnLine">${IC.candy} Co-op runs earn Star Candy and fragments just like playing alone${sheetMode === 'challenge' ? ', and go on the ranking' : ''}.</p>` : ''}
-      ${sheetMode === 'challenge' ? '' : `<details class="allWaves"><summary>${sheetCoop ? 'First 10 waves' : 'All 10 waves'}</summary><div class="waveList">${waveRows(waves)}</div></details>`}
+      ${sheetMode === 'challenge' || sheetCoop ? '' : `<details class="allWaves"><summary>${sheetCoop ? 'First 10 waves' : 'All 10 waves'}</summary><div class="waveList">${waveRows(waves)}</div></details>`}
       ${isStage() ? `<div class="seg where"><button class="${sheetDouble ? '' : 'on'}" data-double="0">Normal</button><button class="${sheetDouble ? 'on' : ''}" data-double="1">Double Sugar ×${META.energy.doubleMul}</button></div>` : ''}
       ${doubleVideo() ? (sugarReady ? `<p class="vidDone">Video watched: start for ${IC.bolt}${META.energy.cost}</p>` : `<button class="chunky wide vidBar" data-act="sugarVideo">${IC.play} Watch a video: start for ${IC.bolt}${META.energy.cost}</button>`) : ''}
       ${netSheet() ? onlineBlock() : `<div class="startRow"><button class="primary xl" data-act="start" ${s.loadout.length ? '' : 'disabled'}>Start <span class="eCost">${IC.bolt}${startCost()}</span></button>${isStage() && sheetDouble ? '': isStage() && !sheetDouble && skipCost(s, sheetStage, sheetTier) !== null ? `<button class="chunky skipBtn" data-act="skip" data-stage="${sheetStage}" data-tier="${sheetTier}" aria-label="Skip with diamonds"><b>Skip</b><small>★ ${IC.gem}${skipCost(s, sheetStage, sheetTier)}</small></button>` : ''}</div>`}
-      ${tickEnergy(s, d.now()) < startCost() ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}
-      ${sheetCoop ? `<p class="muted coopHelp"><span class="pp p1">P1</span> defends the ${MAPS[sheetMap].coop?.split === 'rows' ? 'top' : 'left'} lane, <span class="pp p2">P2</span> the ${MAPS[sheetMap].coop?.split === 'rows' ? 'bottom' : 'right'}. You build on your own side with your own Sugar and earn from your own lane. ${MAPS[sheetMap].coop?.split === 'rows' ? 'The lanes merge into one straight lane across the middle. It is the border: you cannot build on the other side of it.' : 'The lanes merge in the <span class="pp ps">Shared</span> centre, where guardians cost half each.'}</p>` : ''}`;
+      ${tickEnergy(s, d.now()) < startCost() ? `<p class="foot eLow">Not enough energy. ${energyNote()}</p>` : ''}`;
     $('sheetBox').querySelectorAll<HTMLCanvasElement>('canvas.mini').forEach((cv) => paintMiniMap(cv, cv.dataset.mini as MapId));
     paintPortraits($('sheetBox'), clock);
     $('sheetBox').scrollTop = keep;
@@ -609,6 +630,22 @@ export function createMenu(d: MenuDeps) {
     if (nav) { tab = nav.dataset.tab as Tab; $('tabBody').scrollTop = 0; render(); return; }
     const tb = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-tier]');
     if (tb) { if (!tb.disabled) { s.tier = tb.dataset.tier as Tier; d.save(); render(); } return; }
+    const tt = ev.target as HTMLElement;
+    const keepY = () => { const y = $('tabBody').scrollTop; render(); $('tabBody').scrollTop = y; };
+    const rkm = tt.closest<HTMLElement>('[data-rkmap]');
+    if (rkm) { rankMap = rkm.dataset.rkmap as MapId | 'all'; keepY(); return; }
+    const rkt = tt.closest<HTMLElement>('[data-rktier]');
+    if (rkt) { rankTier = rkt.dataset.rktier as Tier; keepY(); return; }
+    const rep = tt.closest<HTMLElement>('[data-report]');
+    if (rep) {
+      // Two taps: the first asks, the second reports and hides the name for this player.
+      const name = rep.dataset.report!;
+      if (reportArm !== name) { reportArm = name; keepY(); window.setTimeout(() => { if (reportArm === name) { reportArm = null; if (tab === 'chart') keepY(); } }, 5000); return; }
+      reportArm = null;
+      rankLobby?.report(name); blockName(s, name); d.save();
+      flash('Thanks. We got your report, and you will not see or meet this player again.');
+      keepY(); return;
+    }
     const set = (ev.target as HTMLElement).closest<HTMLElement>('[data-teamset]');
     if (set) { useTeam(s, +set.dataset.teamset!); if (!s.loadout.includes(selChar) && s.loadout.length) selChar = s.loadout[0]; d.save(); render(); return; }
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-act]');
@@ -646,6 +683,8 @@ export function createMenu(d: MenuDeps) {
     else if (act === 'skin') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (setSkin(s, id, +b.dataset.look!)) { d.save(); render(); $('tabBody').scrollTop = y; } }
     else if (act === 'buyLook') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop, l = META.special.looks.find((x) => x.id === +b.dataset.look!); if (l && buyLook(s, id, l.id)) { d.save(); render(); $('tabBody').scrollTop = y; flash(`${TOWERS[id].name} now wears ${l.name}!`); } }
     else if (act === 'spFragOne') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (specialFragsFor(s, id)) { d.save(); render(); $('tabBody').scrollTop = y; flash(`+${META.special.fragOne} ${TOWERS[id].name} fragments`); } }
+    else if (act === 'chartView') { chartView = b.dataset.v as 'mine' | 'coop'; if (chartView === 'coop' && !rankLobby) openRankLobby(); render(); }
+    else if (act === 'rankRetry') { openRankLobby(); render(); }
     else if (act === 'chartMap') { chartMap = b.dataset.id as MapId; const y = $('tabBody').scrollTop; render(); $('tabBody').scrollTop = y; }
     else if (act === 'spFrags') got('Team fragments', specialFrags(s));
     else if (act === 'chest') {
@@ -695,22 +734,6 @@ export function createMenu(d: MenuDeps) {
       else if (oa.dataset.join) lobby.join(+oa.dataset.join); else if (oa.dataset.act === 'quick') lobby.quick(roomCfg(), starMin); else lobby.create(roomCfg(), starMin);
       return;
     }
-    if (t.closest('[data-act="rankOpen"]')) { rankOpen = true; rankMap = 'all'; rankTier = sheetTier; lobby?.askBoards(); renderSheet(); return; }
-    if (t.closest('[data-act="rankClose"]')) { rankOpen = false; renderSheet(); return; }
-    const rep = t.closest<HTMLElement>('[data-report]');
-    if (rep) {
-      // Two taps: the first asks, the second reports and hides the name for this player.
-      const name = rep.dataset.report!;
-      if (reportArm !== name) { reportArm = name; renderSheet(); window.setTimeout(() => { if (reportArm === name) { reportArm = null; if (rankOpen) renderSheet(); } }, 5000); return; }
-      reportArm = null;
-      lobby?.report(name); blockName(s, name); d.save();
-      flash('Thanks. We got your report, and you will not see or meet this player again.');
-      renderSheet(); return;
-    }
-    const rkm = t.closest<HTMLElement>('[data-rkmap]');
-    if (rkm) { rankMap = rkm.dataset.rkmap as MapId | 'all'; renderSheet(); return; }
-    const rkt = t.closest<HTMLElement>('[data-rktier]');
-    if (rkt) { rankTier = rkt.dataset.rktier as Tier; renderSheet(); return; }
     if (t.closest('[data-act="cancelRoom"]')) { lobby?.cancel(); return; }
     if (t.closest('[data-act="refreshRooms"]')) { lobby?.refresh(); return; }
     if (t.closest('[data-act="retry"]')) { openLobby(); renderSheet(); return; }

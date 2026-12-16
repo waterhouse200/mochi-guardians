@@ -258,6 +258,7 @@ export function startApp(): Game {
     const stage = info.cfg.stage ?? 0;
     startRun(info.cfg.mode, info.cfg.map, true, stage || 1, info.cfg.tier ?? 'easy', { meta: info.me === 0 ? mine : theirs, meta2: info.me === 0 ? theirs : mine, noWait: info.cfg.noWait, help: !!stage });
     net = new Session(g, info.link, info.me);
+    g.viewer = stage ? null : info.me;
     peerReport = { name: info.peer.name, send: info.reportPeer, armed: false };
     if (!stage) netReport = info.report;
     $('game').classList.add('online');
@@ -282,6 +283,7 @@ export function startApp(): Game {
   let endReward: Reward = { candy: 0, frags: {} }, bonusWatched = false;
   let freeRun = false;
   async function startRun(mode: Mode, map: MapId, coop = false, stage = 1, tier: Tier = 'easy', online?: { meta: MetaBonus; meta2: MetaBonus; noWait: boolean; help: boolean }, double = false, watched = false) {
+    g.viewer = null; // set again by an online co-op start
     // The guided Level 1 is free: no energy, no ad, and it does not count toward today's free plays.
     const free = freeRun; freeRun = false;
     if (!free) { runPlay = startPlay(meta, Date.now()); save(); }
@@ -442,6 +444,9 @@ export function startApp(): Game {
     } else {
       // In co-op the pad decides who pays: your side, or the shared centre (half each).
       const o = s && g.coop ? (g.help ? me() : g.zone(s.x, s.y)) : null;
+      if (net && !g.help && o !== null && o !== 2 && o !== me()) {
+        body = `<div class="row"><div class="hint">Your partner's side. You build on your own side or the shared lane.</div></div>`;
+      } else {
       body = '<div class="row">' + g.loadout.map((k) => {
         const b = TOWERS[k];
         const tg = b.tg === 'both' ? 'A+L' : b.tg === 'air' ? 'AIR' : b.tg === 'none' ? 'ECO' : 'LAND';
@@ -452,6 +457,7 @@ export function startApp(): Game {
         : o === 2 ? `<span class="pp ps">Shared</span> Centre pad: the cost is split between you.`
           : g.help ? 'Pick a guardian for this pad. You pay with your own Sugar.' : `<span class="pp p${o + 1}">P${o + 1}</span> Player ${o + 1}'s side: Player ${o + 1} pays.`;
       body += `<div class="hint">${s ? pick : (g.help ? 'Tap any pad to build · tap your own guardians to upgrade' : g.coop ? (g.map.def.coop?.split === 'rows' ? 'Tap a pad on your side of the middle lane' : 'Tap a pad on your side, or the shared centre') : 'Tap a pad to build · tap a guardian to upgrade') + perks}</div>`;
+    }
     }
     const waveBtn = `<button id="waveBtn" ${g.phase === 'build' && !g.pendingPerks ? 'data-a="next"' : 'disabled'}>${waveBtnText()}</button>`;
     const pc = (v: number) => Math.round(v * 100);

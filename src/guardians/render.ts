@@ -264,6 +264,16 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
         ctx.fillRect(x * cell, y * cell, cell, cell);
       }
     ctx.globalAlpha = 1;
+    // Online: your side brighter, your partner's darker, so you see at once where you build.
+    if (g.viewer !== null) {
+      for (let y = 0; y < ROWS; y++)
+        for (let x = 0; x < COLS; x++) {
+          const z = g.zone(x, y);
+          if (z === 2) continue;
+          ctx.fillStyle = z === g.viewer ? 'rgba(255,255,255,.2)' : 'rgba(20,14,30,.38)';
+          ctx.fillRect(x * cell, y * cell, cell, cell);
+        }
+    }
   }
   for (const [x, y] of map.entrances) drawHammer(ctx, x, y, cell, g.clock);
   if (g.coop && !g.help && map.entrances.length === 2) {
@@ -272,7 +282,7 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
       const bx = (x + 0.5) * cell, by = (y + 1.2) * cell;
       ctx.fillStyle = PLAYER_COLOR[i];
       ctx.beginPath(); ctx.roundRect(bx - cell * 0.3, by - cell * 0.17, cell * 0.6, cell * 0.34, cell * 0.1); ctx.fill();
-      ctx.fillStyle = '#1b1a22'; ctx.fillText('P' + (i + 1), bx, by + 1);
+      ctx.fillStyle = '#1b1a22'; ctx.fillText(g.viewer === null ? 'P' + (i + 1) : i === g.viewer ? 'YOU' : 'P' + (i + 1), bx, by + 1);
     });
   }
   for (const [x, y] of map.exits) drawJar(ctx, x, y, cell, g.clock);
@@ -283,6 +293,20 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
     const en = map.entrances[g.heavy];
     ctx.fillStyle = 'rgba(255,210,122,.9)'; ctx.font = `bold ${cell * 0.26}px sans-serif`;
     ctx.fillText('60%', (en[0] + 0.5) * cell, (en[1] + 0.5) * cell - cell * 0.42);
+  }
+
+  // Online, before the first wave: a big "YOU" over your own side.
+  if (g.viewer !== null && !g.help && g.wave === 0) {
+    let sx = 0, sy = 0, n = 0;
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (g.zone(x, y) === g.viewer && !map.isPath(x, y)) { sx += x; sy += y; n++; }
+    if (n) {
+      const px = (sx / n + 0.5) * cell, py = (sy / n + 0.5) * cell, k = 1 + Math.sin(g.clock * 4) * 0.06, size = cell * 0.95 * k;
+      ctx.font = `900 ${size}px sans-serif`; ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#1b1a22'; ctx.lineWidth = size * 0.2; ctx.strokeText('YOU', px, py);
+      ctx.fillStyle = PLAYER_COLOR[g.viewer]; ctx.fillText('YOU', px, py);
+      ctx.font = `bold ${cell * 0.3}px sans-serif`; ctx.lineWidth = cell * 0.08;
+      ctx.strokeText('build on this side', px, py + size * 0.75); ctx.fillStyle = '#fff'; ctx.fillText('build on this side', px, py + size * 0.75);
+    }
   }
 
   const sel = g.sel;
