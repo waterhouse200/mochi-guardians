@@ -142,7 +142,7 @@ export function createMenu(d: MenuDeps) {
         <div class="rail right">
           <button class="railBtn chest ${ready ? 'ready' : ''}" data-act="chest">${IC.chest}<span id="chestSub">${ready ? 'Open!' : chestLeft()}</span>${ready ? '<i class="ndot on"></i>' : ''}</button>
           ${railBtn('rewards', 'Rewards', IC.gift, claim > 0)}
-          ${railBtn('chart', 'Chart', IC.trophy, false)}
+          ${railBtn('chart', 'Ranking', IC.trophy, false)}
         </div>
         <div class="bubble" id="bubble"></div>
         <canvas id="crew"></canvas>
@@ -352,15 +352,24 @@ export function createMenu(d: MenuDeps) {
     l.askBoards();
   }
   function closeRankLobby() { const l = rankLobby; rankLobby = null; l?.close(); }
+  /** Ranking page maze buttons: MAP_PAGE at a time, arrows for the rest. */
+  let chartPage = 0;
+  const chartArrow = (dir: -1 | 1, n: number) => {
+    const pages = Math.ceil(n / MAP_PAGE);
+    if (pages < 2) return '';
+    const off = dir < 0 ? chartPage === 0 : chartPage >= pages - 1;
+    return `<button class="mapArrow" data-act="chartPage" data-dir="${dir}" ${off ? 'disabled' : ''} aria-label="${dir < 0 ? 'Previous mazes' : 'More mazes'}">${dir < 0 ? '‹' : '›'}</button>`;
+  };
   function chartMine(): string {
     const mazes = [...new Set<MapId>([...CHALLENGE_MAPS, ...COOP_MAPS, ...s.runs.map((r) => r.map)])];
     if (!mazes.includes(chartMap)) chartMap = mazes[0];
+    chartPage = Math.min(Math.max(0, chartPage), Math.ceil(mazes.length / MAP_PAGE) - 1);
     const best = (m: MapId) => s.runs.find((r) => r.map === m)?.wave ?? 0;
     // One ranking per maze and difficulty; solo and co-op apart.
     const boards = [...TIERS.map((t) => ({ name: TIER_NAME[t], runs: mazeRuns(s, chartMap, false, t) })), { name: 'Co-op', runs: mazeRuns(s, chartMap, true, 'easy') }].filter((b) => b.runs.length);
     return `
       <div class="statTiles"><div><b>${s.bestWave}</b><small>best wave</small></div><div><b>${s.runs.length}</b><small>runs ranked</small></div><div><b>${s.streak.count}</b><small>day streak</small></div></div>
-      <div class="mazeTabs">${mazes.map((m) => `<button class="${m === chartMap ? 'on' : ''}" data-act="chartMap" data-id="${m}"><b>${MAPS[m].name}${[...CHALLENGE_MAPS, ...COOP_MAPS].includes(m) ? '' : ' (old)'}</b><small>${best(m) ? 'wave ' + best(m) : 'no runs'}</small></button>`).join('')}</div>
+      <div class="mapPick chartPick">${chartArrow(-1, mazes.length)}<div class="mazeTabs">${mazes.slice(chartPage * MAP_PAGE, chartPage * MAP_PAGE + MAP_PAGE).map((m) => `<button class="${m === chartMap ? 'on' : ''}" data-act="chartMap" data-id="${m}"><b>${MAPS[m].name}${[...CHALLENGE_MAPS, ...COOP_MAPS].includes(m) ? '' : ' (old)'}</b><small>${best(m) ? 'wave ' + best(m) : 'no runs'}</small></button>`).join('')}</div>${chartArrow(1, mazes.length)}</div>
       ${boards.length ? boards.map((b) => `<div class="row between secHead"><b>${MAPS[chartMap].name} · ${b.name}</b><small class="muted">best ${META.chartSize} kept</small></div>
         <div class="panelCard list">${b.runs.map((r, i) => `<div class="rank r${i + 1}"><span class="n">${i + 1}</span><b class="wv">Wave ${r.wave}</b><span class="grow"><small>${r.day}</small>
           <span class="used">${r.used.map((k) => portraitHtml(k, 24)).join('')}</span></span></div>`).join('')}</div>`).join('')
@@ -430,7 +439,7 @@ export function createMenu(d: MenuDeps) {
     if (!(tab === 'chart' && chartView === 'coop')) closeRankLobby(); else if (!rankLobby) openRankLobby();
     const body = $('tabBody');
     // One top bar: the game's name on Home, a Home button and the page name everywhere else.
-    const HEAD: Record<Exclude<Tab, 'home'>, [string, string]> = { mochi: ['Mochi', IC.mochi], upgrades: ['Upgrades', IC.up], chart: ['Chart', IC.trophy], rewards: ['Rewards', IC.gift], stages: ['Stage Map', IC.land], shop: ['Shop', IC.gem] };
+    const HEAD: Record<Exclude<Tab, 'home'>, [string, string]> = { mochi: ['Mochi', IC.mochi], upgrades: ['Upgrades', IC.up], chart: ['Ranking', IC.trophy], rewards: ['Rewards', IC.gift], stages: ['Stage Map', IC.land], shop: ['Shop', IC.gem] };
     $('brand').innerHTML = tab === 'home'
       ? `<div class="logoWrap"><i class="logoMochi" id="logoMochi"></i><div><b class="logo">Mochi</b><em class="logoSub">Guardians</em></div></div><small class="streak">${s.streak.count > 1 ? `${s.streak.count}-day streak` : 'Defend the Snack Jars'}</small>`
       : `<button class="backBtn" data-tab="home" aria-label="Back">${IC.back}</button><b class="pageName">${HEAD[tab][1]} ${HEAD[tab][0]}</b>`;
@@ -683,6 +692,7 @@ export function createMenu(d: MenuDeps) {
     else if (act === 'skin') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (setSkin(s, id, +b.dataset.look!)) { d.save(); render(); $('tabBody').scrollTop = y; } }
     else if (act === 'buyLook') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop, l = META.special.looks.find((x) => x.id === +b.dataset.look!); if (l && buyLook(s, id, l.id)) { d.save(); render(); $('tabBody').scrollTop = y; flash(`${TOWERS[id].name} now wears ${l.name}!`); } }
     else if (act === 'spFragOne') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (specialFragsFor(s, id)) { d.save(); render(); $('tabBody').scrollTop = y; flash(`+${META.special.fragOne} ${TOWERS[id].name} fragments`); } }
+    else if (act === 'chartPage') { chartPage += +b.dataset.dir!; const y = $('tabBody').scrollTop; render(); $('tabBody').scrollTop = y; }
     else if (act === 'chartView') { chartView = b.dataset.v as 'mine' | 'coop'; if (chartView === 'coop' && !rankLobby) openRankLobby(); render(); }
     else if (act === 'rankRetry') { openRankLobby(); render(); }
     else if (act === 'chartMap') { chartMap = b.dataset.id as MapId; const y = $('tabBody').scrollTop; render(); $('tabBody').scrollTop = y; }

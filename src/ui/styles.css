@@ -179,8 +179,12 @@ a.chunky{color:inherit;text-decoration:none;flex:none}
 .maps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:6px 0 12px}
 .mapPick{display:flex;align-items:center;gap:4px;margin:8px 0 14px}
 .mapPick .maps{flex:1;min-width:0;margin:0}
-#sheet .mapPick .mapArrow{flex:none;width:28px;height:64px;padding:0;border-radius:10px;font-size:24px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center}
-#sheet .mapPick .mapArrow:disabled{opacity:.3}
+#sheet .mapPick .mapArrow,#tabBody .mapPick .mapArrow{flex:none;width:28px;height:64px;padding:0;border-radius:10px;font-size:24px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center}
+#sheet .mapPick .mapArrow:disabled,#tabBody .mapPick .mapArrow:disabled{opacity:.3}
+.chartPick .mazeTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;margin:0;padding:4px 0 8px}
+.chartPick .mazeTabs button{padding:8px 4px;min-width:0}
+.chartPick .mazeTabs button b{font-size:12px;white-space:normal;text-align:center;line-height:1.15}
+#tabBody .mapPick .mapArrow{height:48px;background:#fffaf0;border:2px solid #e7c88e;color:#4a2f12}
 .maps .mapBtn canvas.mini{width:100% !important;max-width:54px;height:auto !important;aspect-ratio:54/78}
 .maps .mapBtn b{font-size:10.5px;line-height:1.1;text-align:center}
 .mapBtn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;font-size:11px}
