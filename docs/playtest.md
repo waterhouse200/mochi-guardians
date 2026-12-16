@@ -776,3 +776,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Change: each run on Hard adds 1, on Hell 2, random blocked squares on build squares next to a lane, on top of tougher enemies. Each is a stone (can never be cleared) or a tree (clear it for Sugar where clearing exists). Stages, the 200-Wave Challenge and co-op (co-op: that many on each player's side). Easy unchanged. `RULES.extraBlocks`.
 - They come from the run's seeded random numbers, so they move every run and both co-op phones see the same ones.
 - Why: owner wanted Hard and Hell to differ by more than enemy toughness.
+
+## 2026-12-16 — Six co-op maps
+- Change: co-op has 6 maps on the 10 × 15 board, all drawn by the owner in the co-op planner with Mirror on: Twin Lanes, Twin Bridges (redrawn), L Shoes, Insider Attack, Tough Stands, Key Points. Each has its own ranking (room server `COOP_MAPS`).
+- The co-op sheet shows them 4 a page with arrows; the Ranking tab's co-op map buttons sit 4 a row.
+- Why: owner.

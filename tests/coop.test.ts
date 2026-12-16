@@ -17,6 +17,9 @@ describe('co-op maps', () => {
       const def = MAPS[id], map = loadMap(def), COLS = map.cols, ROWS = map.rows;
       // Owner 2026-12-16: co-op boards are 10 × 15, 10 × 7 for each player and the shared lane on row 7 (the 8th).
       expect([COLS, ROWS]).toEqual([10, 15]);
+      // A lane never steps on itself, and the two lanes only meet on the shared row.
+      for (const l of map.lanes) expect(new Set(l.cells.map(([x, y]) => x + ',' + y)).size).toBe(l.cells.length);
+      for (const [x, y] of map.lanes[0].cells) if (map.lanes[1].cells.some(([a, b]) => a === x && b === y)) expect(y).toBe(7);
       expect(def.lanes.length).toBe(2);
       expect(def.coop).toBeDefined();
       expect(map.exits[0]).toEqual(map.exits[1]);

@@ -1149,3 +1149,6 @@ body{padding-top:0;padding-bottom:0}
 #tabBody .chartSeg{margin:0 0 10px}
 #tabBody .chartSeg button{padding:10px 6px;font-size:14px;font-weight:800}
 #tabBody .meCard{background:#fff8ea;color:#3a2606}
+/* Co-op ranking map buttons: 4 a row so 6 maps + Overall never run off the right edge. */
+:is(#sheet,#tabBody) .seg.rkMaps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+:is(#sheet,#tabBody) .seg.rkMaps button{min-width:0;white-space:normal;line-height:1.15}

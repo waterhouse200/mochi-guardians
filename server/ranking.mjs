@@ -1,6 +1,6 @@
 // Co-op rankings, kept by the room server. Pure functions over a plain object so they can be tested and saved as JSON.
 //
-// One ranking per co-op map and difficulty (2 maps × Easy/Hard/Hell = 6). A player shows on a map only at the
+// One ranking per co-op map and difficulty (each map × Easy/Hard/Hell). A player shows on a map only at the
 // hardest difficulty they have scored on there: after a Hell game they leave that map's Easy and Hard lists.
 // The overall ranking adds up each player's best on every map, with harder difficulties worth more per wave.
 // Players with the same score share a place, and the next place skips: 1, 1, 3.
@@ -46,7 +46,7 @@ export const overallBoard = (board) => places(overallList(board));
 /** A player's own row on a ranking, wherever they are on it; null if they are not on it. */
 const mine = (list, name) => (name ? places(list, Infinity).find((r) => r.name === name) ?? null : null);
 
-/** All 7 rankings for the given maps, as sent to the phones, with `name`'s own place on each (pinned on top in the app). */
+/** Every ranking for the given maps (plus Overall), as sent to the phones, with `name`'s own place on each (pinned on top in the app). */
 export function allBoards(board, maps, name) {
   const ol = overallList(board);
   const out = { maps: {}, overall: places(ol), weight: WEIGHT, me: { overall: mine(ol, name), maps: {} } };

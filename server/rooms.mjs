@@ -9,7 +9,7 @@ import { BLOCK_MAX, REPORT_HIDE, REPORT_MAX_PER_CONN, cleanName, nameBlocked } f
 
 /** Co-op maps that have rankings (src/data/maps.ts COOP_MAPS). */
 // 'lanes'/'twin' are the 9 × 13 boards of game version 1; version 2 phones use the 10 × 15 ones.
-const COOP_MAPS = ['lanes', 'twin', 'coopLanes', 'coopBridges'];
+const COOP_MAPS = ['lanes', 'twin', 'coopLanes', 'coopBridges', 'coopLShoes', 'coopInsider', 'coopTough', 'coopKeys'];
 let board = await loadBoard();
 const saveBoard = () => storeBoard(board).catch((e) => console.error('ranking not saved', e));
 const reports = await loadReports();
