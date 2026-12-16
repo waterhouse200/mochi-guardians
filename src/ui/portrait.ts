@@ -1,7 +1,7 @@
 import type { Theme } from '../data/stages';
 // Small canvases that show a guardian (menu cards, the home banner, map thumbnails).
 import { drawMochi } from '../core/drawMochi';
-import { COLS, MAPS, ROWS, type MapId } from '../data/maps';
+import { MAPS, type MapId } from '../data/maps';
 import { TOWERS, type TowerId } from '../data/towers';
 import { loadMap } from '../guardians/map';
 
@@ -38,9 +38,9 @@ export function paintPortraits(root: HTMLElement, clock: number): void {
 
 /** Tiny map thumbnail for the pre-run sheet. */
 export function paintMiniMap(cv: HTMLCanvasElement, id: MapId): void {
-  const px = 6, ctx = prep(cv, COLS * px, ROWS * px), map = loadMap(MAPS[id]);
-  for (let y = 0; y < ROWS; y++)
-    for (let x = 0; x < COLS; x++) {
+  const px = 6, map = loadMap(MAPS[id]), ctx = prep(cv, map.cols * px, map.rows * px);
+  for (let y = 0; y < map.rows; y++)
+    for (let x = 0; x < map.cols; x++) {
       const k = map.tileKind(x, y);
       ctx.fillStyle = k === 'path' ? '#c9a878' : k === 'pad' ? '#558444' : '#3d6133';
       ctx.fillRect(x * px, y * px, px, px);

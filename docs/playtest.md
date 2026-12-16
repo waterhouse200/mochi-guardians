@@ -765,3 +765,9 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Change: the 200-Wave Challenge mazes are Mochi Maze, the stage versions of Meadow (41 tiles), Ribbon Road (41) and Honey Hook (39), and Pathy Newy (39). Were Mochi Maze plus the old Meadow (36), Ribbon Road (35) and Honey Hook (31). Old-maze records stay in the save and show in Chart as "(old)".
 - Why: owner.
 - Challenge sim (`scripts/challenge-sim.ts`, Easy, no levels, 3 bot runs each): old Meadow 1 of 3 reached wave 200, old Ribbon 1/3, old Hook 0/3; new Meadow 3/3, new Ribbon 3/3, new Hook 2/3, Pathy Newy 1/3, Mochi Maze 2/3.
+
+## 2026-12-16 — Co-op boards 10 × 15
+- Change: co-op maps are now 10 wide × 15 tall: Player 1 builds on rows 1–7 (10 × 7), row 8 is the shared lane, Player 2 rows 9–15. New map ids `coopLanes` and `coopBridges` (Twin Lanes / Twin Bridges stretched to fit as a first version; the old 9 × 13 `lanes`/`twin` stay for older phones). Each map can now set its own size (`MapDef.cols/rows`).
+- Room server: phones send a game version (`NET.ver` = 2) and only meet phones on the same version; rankings take both old and new map ids.
+- Your side in online co-op: only the build squares light up, so your own lane stays visible.
+- Why: owner wanted more room to build in co-op.

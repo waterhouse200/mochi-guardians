@@ -8,7 +8,8 @@ import { loadBoard, loadReports, saveBoard as storeBoard, saveReports as storeRe
 import { BLOCK_MAX, REPORT_HIDE, REPORT_MAX_PER_CONN, cleanName, nameBlocked } from './names.mjs';
 
 /** Co-op maps that have rankings (src/data/maps.ts COOP_MAPS). */
-const COOP_MAPS = ['lanes', 'twin'];
+// 'lanes'/'twin' are the 9 × 13 boards of game version 1; version 2 phones use the 10 × 15 ones.
+const COOP_MAPS = ['lanes', 'twin', 'coopLanes', 'coopBridges'];
 let board = await loadBoard();
 const saveBoard = () => storeBoard(board).catch((e) => console.error('ranking not saved', e));
 const reports = await loadReports();
@@ -40,8 +41,8 @@ let nextId = 1;
 const rooms = new Map();
 
 const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
-const listing = () => [...rooms.values()].filter((r) => !r.code).map((r) => ({ id: r.id, name: r.host.me.name, stars: r.host.me.stars, minStars: r.minStars, cfg: r.cfg }));
-const broadcast = () => { const rs = listing(); for (const c of wss.clients) if (c.me && !c.peer) send(c, { t: 'rooms', rooms: rs }); };
+const listing = (ver) => [...rooms.values()].filter((r) => !r.code && r.host.ver === ver).map((r) => ({ id: r.id, name: r.host.me.name, stars: r.host.me.stars, minStars: r.minStars, cfg: r.cfg }));
+const broadcast = () => { for (const c of wss.clients) if (c.me && !c.peer) send(c, { t: 'rooms', rooms: listing(c.ver) }); };
 
 function closeRoom(ws) {
   if (ws.room) { rooms.delete(ws.room.id); ws.room = null; broadcast(); }
@@ -75,7 +76,8 @@ function newCode() {
 }
 /** Either player reported the other: they are never matched. */
 const blocks = (a, b) => a.blocked.includes(b.me.name) || b.blocked.includes(a.me.name);
-const fits = (room, me, wantStars) => !room.code && room.host !== me && !blocks(room.host, me) && me.me.stars >= room.minStars && room.host.me.stars >= wantStars;
+// Phones on different game versions never meet (old phones send no version: 1).
+const fits = (room, me, wantStars) => !room.code && room.host.ver === me.ver && room.host !== me && !blocks(room.host, me) && me.me.stars >= room.minStars && room.host.me.stars >= wantStars;
 
 wss.on('connection', (ws) => {
   ws.alive = true;
@@ -87,12 +89,13 @@ wss.on('connection', (ws) => {
       ws.me = { name: serverName(m.name), stars: Math.max(0, Math.min(900, m.stars | 0)), profile: m.profile ?? null };
       ws.blocked = Array.isArray(m.blocked) ? m.blocked.slice(-BLOCK_MAX).map((n) => cleanName(n)) : [];
       ws.reports = 0;
+      ws.ver = Math.max(1, m.ver | 0);
       // The phone shows its own name; tell it when the server had to use a stand-in.
       if (ws.me.name !== cleanName(m.name)) send(ws, { t: 'renamed', name: ws.me.name });
-      send(ws, { t: 'rooms', rooms: listing() });
+      send(ws, { t: 'rooms', rooms: listing(ws.ver) });
     } else if (!ws.me) return;
     else if (m.t === 'relay') { if (ws.peer) send(ws.peer, { t: 'relay', d: m.d }); }
-    else if (m.t === 'list') send(ws, { t: 'rooms', rooms: listing() });
+    else if (m.t === 'list') send(ws, { t: 'rooms', rooms: listing(ws.ver) });
     else if (m.t === 'board') send(ws, { t: 'board', boards: allBoards(shownBoard(), COOP_MAPS, ws.me.name) });
     else if (m.t === 'report') {
       const name = cleanName(m.name);
@@ -127,6 +130,7 @@ wss.on('connection', (ws) => {
       const r = [...rooms.values()].find((x) => x.code && x.code === c);
       if (!r || ws.peer) return send(ws, { t: 'error', msg: 'No room with that code. Check the letters.' });
       if (r.host === ws) return send(ws, { t: 'error', msg: 'That is your own room.' });
+      if (r.host.ver !== ws.ver) return send(ws, { t: 'error', msg: 'One of you needs to update Mochi Guardians first.' });
       closeRoom(ws);
       pair(r, ws);
     } else if (m.t === 'join') {
@@ -150,7 +154,7 @@ wss.on('connection', (ws) => {
       send(ws, { t: 'waiting', id: ws.room.id });
       broadcast();
     } else if (m.t === 'cancel') closeRoom(ws);
-    else if (m.t === 'leave') { closeRoom(ws); unpair(ws); send(ws, { t: 'rooms', rooms: listing() }); }
+    else if (m.t === 'leave') { closeRoom(ws); unpair(ws); send(ws, { t: 'rooms', rooms: listing(ws.ver) }); }
   });
   ws.on('close', () => { closeRoom(ws); unpair(ws); });
 });

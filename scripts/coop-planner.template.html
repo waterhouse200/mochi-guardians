@@ -12,7 +12,7 @@
   .tab{padding:6px 10px;border-radius:10px;border:2px solid transparent;background:#fff;cursor:pointer}
   .tab.on{border-color:#333}
   .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
-  #board{display:grid;grid-template-columns:repeat(9,34px);gap:3px;padding:10px;background:#bfe0a0;border-radius:12px;user-select:none;touch-action:none}
+  #board{display:grid;grid-template-columns:repeat(10,34px);gap:3px;padding:10px;background:#bfe0a0;border-radius:12px;user-select:none;touch-action:none}
   .c{width:34px;height:34px;border-radius:6px;background:#cfe8b0;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;cursor:pointer;box-sizing:border-box}
   .c.top{background:#e3f0d4}
   .c.l0{background:#e88aa6}.c.l1{background:#7fa8e8}.c.both{background:#b48ae8}
@@ -27,7 +27,7 @@
   textarea{width:100%;max-width:760px;height:90px;font:12px ui-monospace,monospace;border-radius:8px;border:1px solid #c9bda6;padding:6px;box-sizing:border-box}
 </style>
 <h1>Co-op map planner</h1>
-<p>Each co-op map has two lanes. <b style="color:#d0607f">Player 1</b> builds in the top half (light rows), <b style="color:#4f7fd0">Player 2</b> in the bottom half. Both lanes join a <b style="color:#8a5fd0">shared lane</b> across the middle that leads to the snack jars: draw that part on both lanes (the tiles turn purple).</p>
+<p>Each co-op map has two lanes. <b style="color:#d0607f">Player 1</b> builds on rows 1–7 (light), <b style="color:#4f7fd0">Player 2</b> on rows 9–15. Row 8 is the middle: 10 × 15 board. Both lanes join a <b style="color:#8a5fd0">shared lane</b> across the middle that leads to the snack jars: draw that part on both lanes (the tiles turn purple).</p>
 <p class="muted" id="saveNote"></p>
 <h2>1 · Maps</h2>
 <div class="tabs" id="tabs"></div>
@@ -52,7 +52,7 @@
 <div class="msg" id="msg2"></div>
 <textarea id="out" readonly></textarea>
 <script>
-const COLS = 9, ROWS = 13, MID = 6;
+const COLS = 10, ROWS = 15, MID = 7; // 10 × 15: Player 1 rows 1–7, shared row 8, Player 2 rows 9–15
 const START = __DATA__;
 const KEY = 'mochi-coop-planner-v1';
 const store = (() => { try { localStorage.setItem(KEY + '-t', '1'); return localStorage; } catch { return null; } })();

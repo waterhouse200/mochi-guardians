@@ -1,7 +1,7 @@
 import { ENEMIES } from '../src/data/enemies';
 import { stageStartSugar } from '../src/guardians/stages';
 import { describe, expect, it } from 'vitest';
-import { COLS, COOP_MAPS, MAPS, ROWS } from '../src/data/maps';
+import { COOP_MAPS, MAPS } from '../src/data/maps';
 import { RULES } from '../src/data/rules';
 import { TOWERS } from '../src/data/towers';
 import { Game } from '../src/guardians/game';
@@ -9,12 +9,14 @@ import { upCost } from '../src/guardians/towers';
 import { loadMap } from '../src/guardians/map';
 
 const DT = 0.05;
-const coop = (mode: 'solo' | 'challenge' = 'solo') => new Game('lanes', 5, { coop: true, mode });
+const coop = (mode: 'solo' | 'challenge' = 'solo') => new Game('coopLanes', 5, { coop: true, mode });
 
 describe('co-op maps', () => {
   for (const id of COOP_MAPS)
     it(`${MAPS[id].name}: a lane each that merges into the middle lane, with pads for both players and none shared`, () => {
-      const def = MAPS[id], map = loadMap(def);
+      const def = MAPS[id], map = loadMap(def), COLS = map.cols, ROWS = map.rows;
+      // Owner 2026-12-16: co-op boards are 10 × 15, 10 × 7 for each player and the shared lane on row 7 (the 8th).
+      expect([COLS, ROWS]).toEqual([10, 15]);
       expect(def.lanes.length).toBe(2);
       expect(def.coop).toBeDefined();
       expect(map.exits[0]).toEqual(map.exits[1]);
@@ -46,26 +48,27 @@ describe('co-op maps', () => {
 
 describe('co-op rules', () => {
   it('each player starts with 60% of the map Sugar', () => {
-    const g = coop(), each = Math.round(MAPS.lanes.gold * RULES.coop.startShare);
+    const g = coop(), each = Math.round(MAPS.coopLanes.gold * RULES.coop.startShare);
     expect([g.gold, g.gold2]).toEqual([each, each]);
   });
   it('the pad decides who pays: above the middle lane is Player 1, below is Player 2', () => {
     const g = coop(), start = g.gold;
     expect(g.zone(3, 2)).toBe(0);
-    expect(g.zone(3, 10)).toBe(1);
-    expect(g.zone(3, 5)).toBe(0);
-    expect(g.zone(3, 7)).toBe(1);
+    expect(g.zone(3, 12)).toBe(1);
+    expect(g.zone(3, 6)).toBe(0);
+    expect(g.zone(3, 7)).toBe(2);
+    expect(g.zone(3, 8)).toBe(1);
     expect(g.build(3, 2, 'pip')!.owner).toBe(0);
     expect([g.gold, g.gold2]).toEqual([start - TOWERS.pip.cost, start]);
-    expect(g.build(3, 10, 'mimi')!.owner).toBe(1);
+    expect(g.build(3, 12, 'mimi')!.owner).toBe(1);
     expect(g.gold2).toBe(start - TOWERS.mimi.cost);
-    expect(g.build(3, 6, 'pip')).toBeNull(); // the middle lane itself
+    expect(g.build(3, 7, 'pip')).toBeNull(); // the middle lane itself
   });
   it('a player cannot build on their side with their partner\'s Sugar', () => {
     const g = coop();
     g.gold = 0; g.gold2 = 9999;
     expect(g.build(3, 2, 'pip')).toBeNull();
-    expect(g.build(3, 10, 'pip')).not.toBeNull();
+    expect(g.build(3, 12, 'pip')).not.toBeNull();
   });
   it('upgrading and selling use the owner\'s purse', () => {
     const g = coop();
@@ -80,9 +83,9 @@ describe('co-op rules', () => {
   it('each lane gets the full wave (in pairs) and pays its own player; the wave bonus is split', () => {
     const g = coop();
     g.gold = g.gold2 = 5000;
-    for (const [x, y] of [[3, 2], [3, 3], [5, 2], [5, 3], [1, 2], [3, 5]]) {
+    for (const [x, y] of [[3, 2], [3, 3], [5, 2], [5, 3], [1, 2], [3, 6]]) {
       g.upgrade(g.build(x, y, 'pip')!);
-      g.upgrade(g.build(x, 12 - y, 'pip')!);
+      g.upgrade(g.build(x, 14 - y, 'pip')!);
     }
     const a = g.gold, b = g.gold2;
     g.startWave();
@@ -100,9 +103,9 @@ describe('co-op rules', () => {
     const g = coop();
     expect(g.endless).toBe(true);
     g.gold = g.gold2 = 99999;
-    for (const [x, y] of [[3, 2], [3, 3], [5, 2], [5, 3], [1, 2], [3, 5]]) {
+    for (const [x, y] of [[3, 2], [3, 3], [5, 2], [5, 3], [1, 2], [3, 6]]) {
       g.upgrade(g.build(x, y, 'pip')!);
-      g.upgrade(g.build(x, 12 - y, 'pip')!);
+      g.upgrade(g.build(x, 14 - y, 'pip')!);
     }
     for (let w = 0; w < 11 && !g.over; w++) { g.startWave(); let k = 0; while (g.phase === 'wave' && k++ < 40000) g.update(DT); }
     expect(g.won).toBe(false);

@@ -7,7 +7,7 @@ import { CHALLENGE, type PerkDef } from '../data/challenge';
 import type { Element } from '../data/elements';
 import { ENEMIES, type Enemy, type EnemyId } from '../data/enemies';
 import { HEROES, type HeroId } from '../data/heroes';
-import { COLS, MAPS, ROWS, type MapId } from '../data/maps';
+import { MAPS, type MapId } from '../data/maps';
 import { RULES, type Tier } from '../data/rules';
 import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
 import { loadMap, type LoadedMap } from './map';
@@ -263,9 +263,9 @@ export class Game {
     if (!this.coop) return 0;
     const z = this.map.def.coop;
     if (!z) return 2;
-    if (z.split === 'rows') return z.sharedRows.includes(y) ? 2 : y < ROWS / 2 ? 0 : 1;
+    if (z.split === 'rows') return z.sharedRows.includes(y) ? 2 : y < this.map.rows / 2 ? 0 : 1;
     if (z.sharedCols.includes(x) || y >= z.sharedFromRow) return 2;
-    return x < COLS / 2 ? 0 : 1;
+    return x < this.map.cols / 2 ? 0 : 1;
   }
 
   /** Shared guardians are paid half each. */
@@ -360,7 +360,7 @@ export class Game {
     if (!this.coop) o = 0;
     if (!this.canForgeFor(o) || !this.pay(o, this.forgeCostFor(o))) return false;
     this.forgeLvls[o]++;
-    this.addFloat(COLS / 2, ROWS / 2, (this.coop ? `P${o + 1} ` : '') + 'Forge +' + Math.round(this.forgeBonus(o) * 100) + '% damage', '#ffd27a', 1.2, true);
+    this.addFloat(this.map.cols / 2, this.map.rows / 2, (this.coop ? `P${o + 1} ` : '') + 'Forge +' + Math.round(this.forgeBonus(o) * 100) + '% damage', '#ffd27a', 1.2, true);
     this.onChange();
     return true;
   }
@@ -378,7 +378,7 @@ export class Game {
     this.perksTaken.push(p);
     this.pendingPerks = null;
     this.countdown = this.noWait ? RULES.noWaitStart : RULES.autoStart;
-    this.addFloat(COLS / 2, ROWS / 2, p.name + '!', '#ffd27a', 1.4, true);
+    this.addFloat(this.map.cols / 2, this.map.rows / 2, p.name + '!', '#ffd27a', 1.4, true);
     this.onChange();
   }
 
@@ -451,7 +451,7 @@ export class Game {
   tap(px: number, py: number): void {
     const x = Math.floor(px), y = Math.floor(py);
     if (this.aiming) {
-      if (x >= 0 && y >= 0 && x < COLS && y < ROWS) this.meteor(px, py);
+      if (x >= 0 && y >= 0 && x < this.map.cols && y < this.map.rows) this.meteor(px, py);
       this.aiming = false;
       this.onChange();
       return;
@@ -464,7 +464,7 @@ export class Game {
       } else this.onToast('Shield recharging (' + Math.ceil(this.bubbleCd) + 's)');
       return;
     }
-    if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return;
+    if (x < 0 || y < 0 || x >= this.map.cols || y >= this.map.rows) return;
     const t = this.towerAt(x, y);
     if (t) this.sel = { tower: t };
     else if (this.map.buildable(x, y)) this.sel = { x, y };
@@ -597,7 +597,7 @@ export class Game {
         this.phase = 'build';
         const bonus = this.waveBonus(this.wave);
         this.earn(bonus);
-        this.addFloat(COLS / 2, ROWS / 2, '+' + bonus + ' wave bonus', '#ffd27a', 1.6, true);
+        this.addFloat(this.map.cols / 2, this.map.rows / 2, '+' + bonus + ' wave bonus', '#ffd27a', 1.6, true);
         if (this.wave >= this.maxWaves) this.endGame(true);
         else if (this.mode === 'challenge' && this.wave % CHALLENGE.perkEvery === 0) {
           // The countdown waits while the player chooses a perk.

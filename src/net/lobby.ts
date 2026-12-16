@@ -1,6 +1,7 @@
 // Talks to the room server: who is waiting, create a room, join one, or take a quick game. Once two players are
 // paired it hands back a Link that only carries game messages between them.
 import type { MapId } from '../data/maps';
+import { NET } from '../data/net';
 import type { Tier } from '../data/rules';
 import type { MetaBonus, Mode } from '../guardians/game';
 import type { Link } from './session';
@@ -42,7 +43,7 @@ export class Lobby {
     this.ws = new WebSocket(url);
     this.ws.onopen = () => {
       this.open = true; this.state = 'ready';
-      this.raw({ t: 'hello', ...me, blocked });
+      this.raw({ t: 'hello', ...me, blocked, ver: NET.ver });
       for (const m of this.queue) this.raw(m);
       this.queue = [];
       this.onUpdate();

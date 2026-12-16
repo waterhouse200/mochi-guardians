@@ -1,5 +1,5 @@
 import { dist } from '../core/dmath';
-import { COLS, ROWS, type MapDef, type Pt } from '../data/maps';
+import { COLS as BASE_COLS, ROWS as BASE_ROWS, type MapDef, type Pt } from '../data/maps';
 
 export interface Lane {
   /** Waypoints in tile coords (centres), starting and ending just off the board. */
@@ -12,6 +12,9 @@ export type TileKind = 'path' | 'rock' | 'tree' | 'pad';
 
 export interface LoadedMap {
   def: MapDef;
+  /** Board size in tiles. */
+  cols: number;
+  rows: number;
   lanes: Lane[];
   entrances: Pt[];
   exits: Pt[];
@@ -26,14 +29,15 @@ export interface LoadedMap {
 
 const key = (x: number, y: number) => x + ',' + y;
 
-function edgeOut([x, y]: Pt): Pt {
+function edgeOut([x, y]: Pt, cols: number, rows: number): Pt {
   if (x === 0) return [-0.6, y + 0.5];
-  if (x === COLS - 1) return [COLS + 0.6, y + 0.5];
+  if (x === cols - 1) return [cols + 0.6, y + 0.5];
   if (y === 0) return [x + 0.5, -0.6];
-  return [x + 0.5, ROWS + 0.6];
+  return [x + 0.5, rows + 0.6];
 }
 
 export function loadMap(def: MapDef): LoadedMap {
+  const COLS = def.cols ?? BASE_COLS, ROWS = def.rows ?? BASE_ROWS;
   const pathSet = new Set<string>();
   const blocked = new Set<string>();
   const lanes: Lane[] = [];
@@ -56,7 +60,7 @@ export function loadMap(def: MapDef): LoadedMap {
     cells.push(last);
     pathSet.add(key(last[0], last[1]));
     lanes.push({
-      wp: [edgeOut(pts[0]), ...pts.slice(1, -1).map(([x, y]): Pt => [x + 0.5, y + 0.5]), edgeOut(last)],
+      wp: [edgeOut(pts[0], COLS, ROWS), ...pts.slice(1, -1).map(([x, y]): Pt => [x + 0.5, y + 0.5]), edgeOut(last, COLS, ROWS)],
       cells,
     });
     entrances.push(pts[0]);
@@ -82,6 +86,7 @@ export function loadMap(def: MapDef): LoadedMap {
     return blocked.has(k) || (!!pads && !pads.has(k));
   };
   return {
+    cols: COLS, rows: ROWS,
     def, lanes, entrances, exits,
     clearable,
     clear(x, y) {
@@ -113,8 +118,8 @@ export function loadMap(def: MapDef): LoadedMap {
  */
 export function doubleCover(map: LoadedMap, range: number, gap = 4): Pt[] {
   const out: Pt[] = [];
-  for (let y = 0; y < ROWS; y++)
-    for (let x = 0; x < COLS; x++) {
+  for (let y = 0; y < map.rows; y++)
+    for (let x = 0; x < map.cols; x++) {
       if (!map.buildable(x, y)) continue;
       const twice = map.lanes.some((lane) => {
         let last = -1, passes = 0;

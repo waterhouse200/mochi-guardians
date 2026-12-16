@@ -1,9 +1,9 @@
-// BRIEF.md §3.4. Grid 9×13, four launch maps.
+// BRIEF.md §3.4. Grid 9×13 (co-op boards 10×15, see MapDef.cols/rows).
 export const COLS = 9;
 export const ROWS = 13;
 
 export type MapId = 'meadow' | 'twin' | 'cross' | 'canyon' | 'lanes' | 'ribbon' | 'hook' | 'maze'
-  | 'stMeadow' | 'stRibbon' | 'stHook' | 'longDrive' | 'pathyNewy' | 'uTurn';
+  | 'stMeadow' | 'stRibbon' | 'stHook' | 'longDrive' | 'pathyNewy' | 'uTurn' | 'coopLanes' | 'coopBridges';
 export type Pt = [number, number];
 
 export interface MapDef {
@@ -23,6 +23,9 @@ export interface MapDef {
    * `split: 'rows'`: Player 1 has the top, Player 2 the bottom, and the rows in `sharedRows` (the merged lane) are shared.
    */
   coop?: { split: 'cols'; sharedCols: number[]; sharedFromRow: number } | { split: 'rows'; sharedRows: number[] };
+  /** Board size when not the usual COLS × ROWS (co-op boards are 10 × 15, owner 2026-12-16). */
+  cols?: number;
+  rows?: number;
 }
 
 export const MAPS: Record<MapId, MapDef> = {
@@ -102,11 +105,31 @@ export const MAPS: Record<MapId, MapDef> = {
     trees: [[8, 3], [8, 9], [0, 0], [0, 12]],
     coop: { split: 'rows', sharedRows: [6] },
   },
+  // Co-op boards, 10 × 15 (owner 2026-12-16): Player 1 has rows 0–6 (10 × 7), row 7 is the shared merged lane,
+  // Player 2 has rows 8–14. First versions: the 9 × 13 Twin Lanes and Twin Bridges stretched to fit, to be redrawn.
+  coopLanes: {
+    id: 'coopLanes', name: 'Twin Lanes', gold: 240, cols: 10, rows: 15,
+    lanes: [
+      [[9, 1], [8, 1], [8, 5], [6, 5], [6, 1], [4, 1], [4, 5], [2, 5], [2, 1], [0, 1], [0, 7], [9, 7]],
+      [[9, 13], [8, 13], [8, 9], [6, 9], [6, 13], [4, 13], [4, 9], [2, 9], [2, 13], [0, 13], [0, 7], [9, 7]],
+    ],
+    trees: [[9, 3], [9, 11]],
+    coop: { split: 'rows', sharedRows: [7] },
+  },
+  coopBridges: {
+    id: 'coopBridges', name: 'Twin Bridges', gold: 220, cols: 10, rows: 15,
+    lanes: [
+      [[0, 1], [8, 1], [8, 4], [1, 4], [1, 7], [9, 7]],
+      [[0, 13], [8, 13], [8, 10], [1, 10], [1, 7], [9, 7]],
+    ],
+    trees: [[9, 0], [9, 14], [0, 7]],
+    coop: { split: 'rows', sharedRows: [7] },
+  },
 };
 
 export const MAP_ORDER: MapId[] = ['meadow', 'twin', 'cross', 'canyon'];
-/** Maps playable in co-op: two lanes that merge in the centre. */
-export const COOP_MAPS: MapId[] = ['lanes', 'twin'];
+/** Maps playable in co-op: two lanes that merge in the centre. 10 × 15 boards since 2026-12-16 ('lanes' and 'twin' were the 9 × 13 ones). */
+export const COOP_MAPS: MapId[] = ['coopLanes', 'coopBridges'];
 /** The journey's stage mazes (owner's stage map planner, 2026-12-14), in planner order. */
 export const STAGE_MAPS: MapId[] = ['stMeadow', 'canyon', 'stRibbon', 'stHook', 'maze', 'longDrive', 'pathyNewy', 'uTurn'];
 /** Mazes for the solo 200-Wave Challenge: winding lanes that pass the same guardians more than once.

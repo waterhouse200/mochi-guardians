@@ -3,7 +3,7 @@ import './styles.css';
 import { makeRng } from '../core/rng';
 import { EL_COLOR, GLYPH } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
-import { COLS, MAPS, ROWS, type MapId } from '../data/maps';
+import { MAPS, type MapId } from '../data/maps';
 import { META } from '../data/meta';
 import { RULES } from '../data/rules';
 import { HEROES } from '../data/heroes';
@@ -188,7 +188,7 @@ export function startApp(): Game {
     const tw = () => T ?? g.towerAt(P[0], P[1]);
     const steps: CoachStep[] = [
       { text: 'Tap the glowing pad to build here.', hold: true,
-        enter: () => { let best = -1; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (g.map.buildable(x, y) && !g.towerAt(x, y)) { const n = laneNear(x, y, 2.2) * 10 - y; if (n > best) { best = n; P = [x, y]; } } },
+        enter: () => { let best = -1; for (let y = 0; y < g.map.rows; y++) for (let x = 0; x < g.map.cols; x++) if (g.map.buildable(x, y) && !g.towerAt(x, y)) { const n = laneNear(x, y, 2.2) * 10 - y; if (n > best) { best = n; P = [x, y]; } } },
         target: () => cellRect(P[0], P[1]),
         done: () => !!g.towerAt(P[0], P[1]) || (!!g.sel && 'x' in g.sel && g.sel.x === P[0] && g.sel.y === P[1]) },
       { text: `Pick ${TOWERS[first].name}. Each mochi costs Sugar.`, hold: true,
@@ -197,7 +197,7 @@ export function startApp(): Game {
       { text: 'Start wave 1. Your mochi shoots by itself.', target: () => vis('#waveBtn'), done: () => g.wave >= 1 },
       { text: 'Stop the Spoiled before they reach the jars!', target: () => null, done: () => g.phase === 'build' && g.wave >= 1 },
       { text: 'Sugar left over? Spend it! Build more mochi on the pads. One mochi is not enough.', hold: true,
-        enter: () => { let best = -1; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (g.map.buildable(x, y) && !g.towerAt(x, y)) { const n = laneNear(x, y, 2.2) * 10 - y; if (n > best) { best = n; P = [x, y]; } } topUp(Math.min(...g.loadout.map((k) => TOWERS[k].cost))); },
+        enter: () => { let best = -1; for (let y = 0; y < g.map.rows; y++) for (let x = 0; x < g.map.cols; x++) if (g.map.buildable(x, y) && !g.towerAt(x, y)) { const n = laneNear(x, y, 2.2) * 10 - y; if (n > best) { best = n; P = [x, y]; } } topUp(Math.min(...g.loadout.map((k) => TOWERS[k].cost))); },
         target: () => g.towerAt(P[0], P[1]) ? null : vis('[data-a="build"]') ?? cellRect(P[0], P[1]),
         done: () => g.towers.length >= 2 },
       { text: 'The circle is its range. A mochi only hits the Spoiled inside it, so build next to the path.', hold: true,
@@ -213,7 +213,7 @@ export function startApp(): Game {
         target: () => vis('#panel .row.split') ?? cellRect(tw()!.x, tw()!.y),
         done: () => tw()!.lvl >= 2 },
       { text: 'Rocks and trees block pads. Tap this one, then Clear.', hold: true,
-        enter: () => { let best = -1; R = null; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (g.clearCost(x, y)) { const n = laneNear(x, y, 2.2); if (n > best) { best = n; R = [x, y]; } } if (R) g.gold += g.clearCost(R[0], R[1]); /* the first clear is on the house */ },
+        enter: () => { let best = -1; R = null; for (let y = 0; y < g.map.rows; y++) for (let x = 0; x < g.map.cols; x++) if (g.clearCost(x, y)) { const n = laneNear(x, y, 2.2); if (n > best) { best = n; R = [x, y]; } } if (R) g.gold += g.clearCost(R[0], R[1]); /* the first clear is on the house */ },
         target: () => !R ? null : vis('[data-a="clear"]') ?? cellRect(R[0], R[1]),
         done: () => !R || !g.clearCost(R[0], R[1]) },
       { text: 'Lots of Sugar and no room left? The Forge makes every mochi hit harder.', hold: true,
@@ -237,7 +237,7 @@ export function startApp(): Game {
   function resize() {
     const w = $('wrap').clientWidth, h = $('wrap').clientHeight;
     if (!w || !h) return;
-    view = fitView(w, h);
+    view = fitView(w, h, g.map.cols, g.map.rows);
     const dpr = window.devicePixelRatio || 1;
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

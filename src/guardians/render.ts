@@ -1,7 +1,7 @@
 import { EL_COLOR } from '../data/elements';
 import { HEROES } from '../data/heroes';
 import { drawMochi } from '../core/drawMochi';
-import { COLS, ROWS } from '../data/maps';
+import { COLS as BASE_COLS, ROWS as BASE_ROWS } from '../data/maps';
 import { RULES } from '../data/rules';
 import { TOWERS } from '../data/towers';
 import type { EnemyInst, Game, Rain } from './game';
@@ -113,7 +113,7 @@ export interface View {
   h: number;
 }
 
-export function fitView(w: number, h: number): View {
+export function fitView(w: number, h: number, COLS = BASE_COLS, ROWS = BASE_ROWS): View {
   const cell = Math.max(8, Math.min(w / COLS, h / ROWS));
   return { cell, ox: (w - cell * COLS) / 2, oy: (h - cell * ROWS) / 2, w, h };
 }
@@ -227,7 +227,7 @@ function shot(ctx: Ctx, p: Game['proj'][number], cell: number, clock: number) {
 }
 
 export function draw(ctx: Ctx, g: Game, view: View): void {
-  const { cell, ox, oy } = view, map = g.map;
+  const { cell, ox, oy } = view, map = g.map, COLS = map.cols, ROWS = map.rows;
   ctx.clearRect(0, 0, view.w, view.h);
 
   // Grass continues past the board so the field fills the whole screen.
@@ -269,7 +269,8 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
       for (let y = 0; y < ROWS; y++)
         for (let x = 0; x < COLS; x++) {
           const z = g.zone(x, y);
-          if (z === 2) continue;
+          // Your side: only the build squares light up, so your lane stays easy to see.
+          if (z === 2 || (z === g.viewer && map.isPath(x, y))) continue;
           ctx.fillStyle = z === g.viewer ? 'rgba(255,255,255,.2)' : 'rgba(20,14,30,.38)';
           ctx.fillRect(x * cell, y * cell, cell, cell);
         }
