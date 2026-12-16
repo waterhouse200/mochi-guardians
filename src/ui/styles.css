@@ -176,7 +176,11 @@ a.chunky{color:inherit;text-decoration:none;flex:none}
 .perkCard .mark{width:42px;height:42px;border-radius:12px;background:var(--c);color:#1b1a22;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;flex:none}
 .perkCard .mark .ic{width:26px;height:26px}
 .perkCard b{display:block;font-size:15px}.perkCard small{color:var(--muted)}
-.maps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin:6px 0 12px}
+.maps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:6px 0 12px}
+.mapPick{display:flex;align-items:center;gap:4px;margin:8px 0 14px}
+.mapPick .maps{flex:1;min-width:0;margin:0}
+#sheet .mapPick .mapArrow{flex:none;width:28px;height:64px;padding:0;border-radius:10px;font-size:24px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center}
+#sheet .mapPick .mapArrow:disabled{opacity:.3}
 .maps .mapBtn canvas.mini{width:100% !important;max-width:54px;height:auto !important;aspect-ratio:54/78}
 .maps .mapBtn b{font-size:10.5px;line-height:1.1;text-align:center}
 .mapBtn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;font-size:11px}
@@ -923,14 +927,14 @@ body{padding-top:0;padding-bottom:0}
 #sheet .stageTop canvas.mini{border-radius:8px;flex:none}
 #sheet .stageTop .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 #sheet .stageTop .seg{margin:0}
-#sheet .teamRow{display:flex;gap:6px;align-items:stretch;margin-top:10px}
+#sheet .teamRow{display:flex;gap:8px;align-items:stretch;margin-top:12px}
 #sheet .teamRow .seg.sets{flex:1;margin:0}
 #sheet .editTeam{flex:none;display:inline-flex;align-items:center;justify-content:center;width:38px;padding:0}
 #sheet .editTeam .ic{width:18px;height:18px}
-#sheet .seg.tiers.big{margin:8px 0 4px;gap:8px}
+#sheet .seg.tiers.big{margin:10px 0 14px;gap:10px}
 #sheet .seg.tiers.big button{padding:12px 4px;font-size:17px;min-height:48px}
 #sheet .tierNote{margin:0 0 8px;text-align:center;font-size:12px;opacity:.75}
-#sheet .lineFaces{margin:6px 0 2px}
+#sheet .lineFaces{margin:10px 0 12px}
 #sheet .allWaves{margin:4px 0 6px}
 #sheet .allWaves summary{font-size:13px}
 #sheet .startRow{display:flex;gap:8px;align-items:stretch;margin-top:6px}
