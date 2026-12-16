@@ -462,7 +462,8 @@ export function startApp(): Game {
     const waveBtn = `<button id="waveBtn" ${g.phase === 'build' && !g.pendingPerks ? 'data-a="next"' : 'disabled'}>${waveBtnText()}</button>`;
     const pc = (v: number) => Math.round(v * 100);
     const forgeBtn = (o: 0 | 1) => {
-      const who = g.coop ? `P${o + 1} ` : '', cls = `btn2 forgeBtn${g.coop ? ' p' + (o + 1) : ''}`, lv = g.forgeLvls[o];
+      // Online you only see your own Forge, so it needs no P1/P2.
+      const who = g.coop && !net ? `P${o + 1} ` : '', cls = `btn2 forgeBtn${g.coop ? ' p' + (o + 1) : ''}`, lv = g.forgeLvls[o];
       return g.forgeMaxedFor(o) ? `<button class="${cls}" data-forge="${o}" disabled><b>${IC.forge} ${who}Forge</b><small>${g.coop ? 'your' : 'all'} damage +${pc(g.forgeBonus(o))}%</small><small>MAX</small></button>`
         : `<button class="${cls}" data-forge="${o}" data-a="forge" data-p="${o}"><b>${IC.forge} ${who}Forge${lv ? ' Lv ' + lv : ''}</b><small class="fx">${g.coop ? 'your' : 'all'} damage +${pc(g.forgeNext(o))}%</small><small>${IC.sugar}${g.forgeCostFor(o)}</small></button>`;
     };
