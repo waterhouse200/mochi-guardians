@@ -1,0 +1,155 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mochi Guardians · co-op map planner</title>
+<style>
+  body{font:14px system-ui;background:#faf6ee;color:#333;margin:16px}
+  h1{font-size:20px;margin:0 0 4px} h2{font-size:16px;margin:18px 0 6px}
+  p{margin:6px 0} .muted{color:#888;font-size:12px}
+  button{font:inherit;padding:7px 11px;border-radius:8px;border:1px solid #c9bda6;background:#fff;cursor:pointer;margin:0 6px 6px 0}
+  button.go{background:#4caf50;color:#fff;border-color:#3d8f40}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .tab{padding:6px 10px;border-radius:10px;border:2px solid transparent;background:#fff;cursor:pointer}
+  .tab.on{border-color:#333}
+  .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+  #board{display:grid;grid-template-columns:repeat(9,34px);gap:3px;padding:10px;background:#bfe0a0;border-radius:12px;user-select:none;touch-action:none}
+  .c{width:34px;height:34px;border-radius:6px;background:#cfe8b0;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;cursor:pointer;box-sizing:border-box}
+  .c.top{background:#e3f0d4}
+  .c.l0{background:#e88aa6}.c.l1{background:#7fa8e8}.c.both{background:#b48ae8}
+  .c.start{outline:3px solid #333}.c.end{outline:3px dashed #333}
+  .lanes{display:flex;gap:6px;margin:6px 0}
+  .lanes button.on.p1{background:#e88aa6;color:#fff}.lanes button.on.p2{background:#7fa8e8;color:#fff}
+  .side{flex:1;min-width:250px}
+  .stats{display:grid;grid-template-columns:auto auto;gap:4px 14px;background:#fff;border:1px solid #e5dccb;border-radius:10px;padding:10px;margin:8px 0}
+  .stats b{font-size:17px}
+  input[type=text]{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid #c9bda6;width:180px}
+  .msg{min-height:20px;color:#c0392b}.ok{color:#2e7d32}
+  textarea{width:100%;max-width:760px;height:90px;font:12px ui-monospace,monospace;border-radius:8px;border:1px solid #c9bda6;padding:6px;box-sizing:border-box}
+</style>
+<h1>Co-op map planner</h1>
+<p>Each co-op map has two lanes. <b style="color:#d0607f">Player 1</b> builds in the top half (light rows), <b style="color:#4f7fd0">Player 2</b> in the bottom half. Both lanes join a <b style="color:#8a5fd0">shared lane</b> across the middle that leads to the snack jars: draw that part on both lanes (the tiles turn purple).</p>
+<p class="muted" id="saveNote"></p>
+<h2>1 · Maps</h2>
+<div class="tabs" id="tabs"></div>
+<button id="addT">+ Add map</button><button id="delT">Delete this map</button>
+<div class="wrap">
+  <div id="board"></div>
+  <div class="side">
+    <p>Name: <input type="text" id="name"></p>
+    <div class="lanes"><button id="pick0" class="p1">Draw Player 1 lane</button><button id="pick1" class="p2">Draw Player 2 lane</button></div>
+    <div class="stats">
+      <span>Player 1 lane</span><b id="len0">0</b>
+      <span>Player 2 lane</span><b id="len1">0</b>
+      <span>Shared tiles</span><b id="shared">0</b>
+    </div>
+    <div class="msg" id="msg"></div>
+    <button id="undo">Undo last tile</button><button id="clear">Clear this lane</button>
+    <p class="muted">Tap or drag across tiles in order. Start on an edge (enemies come in), finish on an edge (snack jars). Both lanes should finish on the same tile. Each tile must touch the last one.</p>
+  </div>
+</div>
+<h2>2 · Send it to Claude</h2>
+<button class="go" id="copy">Copy maps</button><button id="reset">Start over from the game's current maps</button>
+<div class="msg" id="msg2"></div>
+<textarea id="out" readonly></textarea>
+<script>
+const COLS = 9, ROWS = 13, MID = 6;
+const START = {"maps":[{"name":"Twin Lanes","lanes":[[[8,1],[6,1],[6,4],[4,4],[4,1],[2,1],[2,4],[0,4],[0,6],[8,6]],[[8,11],[6,11],[6,8],[4,8],[4,11],[2,11],[2,8],[0,8],[0,6],[8,6]]]},{"name":"Twin Bridges","lanes":[[[0,1],[7,1],[7,3],[1,3],[1,6],[8,6]],[[0,11],[7,11],[7,9],[1,9],[1,6],[8,6]]]}]};
+const KEY = 'mochi-coop-planner-v1';
+const store = (() => { try { localStorage.setItem(KEY + '-t', '1'); return localStorage; } catch { return null; } })();
+let D = (store && JSON.parse(store.getItem(KEY) || 'null')) || structuredClone(START);
+let cur = 0, lane = 0, paths = [[], []];
+const save = () => { if (store) store.setItem(KEY, JSON.stringify(D)); };
+const $ = (id) => document.getElementById(id);
+const onEdge = ([x, y]) => x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1;
+function cells(path) {
+  const out = [];
+  for (let i = 0; i < path.length - 1; i++) {
+    let [x, y] = path[i]; const [x2, y2] = path[i + 1];
+    const dx = Math.sign(x2 - x), dy = Math.sign(y2 - y);
+    while (x !== x2 || y !== y2) { out.push([x, y]); x += dx; y += dy; }
+  }
+  if (path.length) out.push(path[path.length - 1]);
+  return out;
+}
+function corners(c) {
+  if (c.length < 2) return c.slice();
+  const out = [c[0]];
+  for (let i = 1; i < c.length - 1; i++) {
+    const [a, b] = c[i - 1], [x, y] = c[i], [e, f] = c[i + 1];
+    if (x - a !== e - x || y - b !== f - y) out.push(c[i]);
+  }
+  out.push(c[c.length - 1]);
+  return out;
+}
+const done = (c) => c.length >= 10 && onEdge(c[c.length - 1]);
+const has = (p, x, y) => p.some(([a, b]) => a === x && b === y);
+const board = $('board'), tiles = [];
+for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+  const d = document.createElement('div'); d.className = 'c'; d.dataset.x = x; d.dataset.y = y; board.appendChild(d); tiles.push(d);
+}
+const tile = (x, y) => tiles[y * COLS + x];
+const msg = (id, t, ok) => { $(id).textContent = t || ''; $(id).className = 'msg' + (ok ? ' ok' : ''); };
+function loadT(i) { cur = i; paths = D.maps[i].lanes.map(cells); $('name').value = D.maps[i].name; draw(); drawTabs(); }
+function storeT() { D.maps[cur].lanes = paths.map(corners); save(); drawTabs(); }
+function setLane(l) { lane = l; $('pick0').classList.toggle('on', l === 0); $('pick1').classList.toggle('on', l === 1); draw(); }
+function add(x, y) {
+  const p = paths[lane];
+  if (has(p, x, y)) return;
+  if (!p.length) { if (!onEdge([x, y])) return msg('msg', 'Start on an edge tile.'); p.push([x, y]); return after(); }
+  const [lx, ly] = p[p.length - 1];
+  if (Math.abs(lx - x) + Math.abs(ly - y) !== 1) return msg('msg', 'The next tile must touch the last one (no diagonals).');
+  p.push([x, y]); after();
+}
+function after() { draw(); storeT(); }
+function draw() {
+  tiles.forEach((c, i) => { c.className = 'c' + (Math.floor(i / COLS) < MID ? ' top' : ''); c.textContent = ''; });
+  let shared = 0;
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const a = has(paths[0], x, y), b = has(paths[1], x, y);
+    if (a && b) { tile(x, y).classList.add('both'); shared++; } else if (a) tile(x, y).classList.add('l0'); else if (b) tile(x, y).classList.add('l1');
+  }
+  paths[lane].forEach(([x, y], i) => { tile(x, y).textContent = i + 1; });
+  const p = paths[lane];
+  if (p.length) tile(...p[0]).classList.add('start');
+  if (p.length > 1) tile(...p[p.length - 1]).classList.add('end');
+  $('len0').textContent = paths[0].length; $('len1').textContent = paths[1].length; $('shared').textContent = shared;
+  const who = lane ? 'Player 2' : 'Player 1';
+  if (!p.length) msg('msg', `Tap an edge tile to start the ${who} lane.`);
+  else if (!done(p)) msg('msg', `Keep going until the ${who} lane reaches an edge (at least 10 tiles).`);
+  else if (!done(paths[1 - lane])) msg('msg', `${who} lane done. Now draw the other lane.`, true);
+  else msg('msg', 'Both lanes complete.', true);
+}
+let down = false;
+const at = (e) => { const t = document.elementFromPoint(e.clientX, e.clientY); return t && t.classList.contains('c') ? [+t.dataset.x, +t.dataset.y] : null; };
+board.addEventListener('pointerdown', (e) => { down = true; const t = at(e); if (t) add(...t); });
+board.addEventListener('pointermove', (e) => { if (down) { const t = at(e); if (t) add(...t); } });
+window.addEventListener('pointerup', () => { down = false; });
+$('pick0').onclick = () => setLane(0); $('pick1').onclick = () => setLane(1);
+$('undo').onclick = () => { paths[lane].pop(); after(); };
+$('clear').onclick = () => { paths[lane] = []; after(); };
+$('name').oninput = () => { D.maps[cur].name = $('name').value; save(); drawTabs(); };
+$('addT').onclick = () => { if (D.maps.length >= 8) return msg('msg', 'At most 8 maps.'); D.maps.push({ name: 'New co-op map ' + (D.maps.length + 1), lanes: [[], []] }); save(); loadT(D.maps.length - 1); };
+$('delT').onclick = () => { if (D.maps.length <= 1) return; D.maps.splice(cur, 1); save(); loadT(0); };
+function drawTabs() {
+  $('tabs').innerHTML = D.maps.map((m, i) => {
+    const ok = m.lanes.every((l) => done(cells(l)));
+    return `<div class="tab ${i === cur ? 'on' : ''}" data-t="${i}"><b>${i + 1}. ${m.name}</b> <small class="muted">${ok ? 'ready' : 'not finished'}</small></div>`;
+  }).join('');
+  document.querySelectorAll('.tab').forEach((el) => (el.onclick = () => loadT(+el.dataset.t)));
+}
+$('copy').onclick = async () => {
+  const bad = D.maps.filter((m) => !m.lanes.every((l) => done(cells(l))));
+  if (bad.length) return msg('msg2', 'Finish both lanes of: ' + bad.map((m) => m.name).join(', '));
+  const text = 'CO-OP MAPS ' + JSON.stringify({ maps: D.maps });
+  $('out').value = text;
+  try { await navigator.clipboard.writeText(text); msg('msg2', 'Copied. Paste it in the chat.', true); }
+  catch { $('out').select(); msg('msg2', 'Select the text in the box and copy it.', true); }
+};
+let resetArm = 0;
+$('reset').onclick = () => {
+  if (Date.now() - resetArm > 4000) { resetArm = Date.now(); return msg('msg2', 'Tap Start over again to throw away your edits.'); }
+  D = structuredClone(START); save(); loadT(0);
+};
+$('saveNote').textContent = store ? 'Your work is saved in this browser as you go.' : 'This viewer cannot save: copy the maps before you close it.';
+loadT(0); setLane(0);
+</script>
