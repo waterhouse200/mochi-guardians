@@ -109,5 +109,6 @@ export const MAP_ORDER: MapId[] = ['meadow', 'twin', 'cross', 'canyon'];
 export const COOP_MAPS: MapId[] = ['lanes', 'twin'];
 /** The journey's stage mazes (owner's stage map planner, 2026-12-14), in planner order. */
 export const STAGE_MAPS: MapId[] = ['stMeadow', 'canyon', 'stRibbon', 'stHook', 'maze', 'longDrive', 'pathyNewy', 'uTurn'];
-/** Mazes for the solo 200-Wave Challenge: winding lanes that pass the same guardians more than once. */
-export const CHALLENGE_MAPS: MapId[] = ['maze', 'meadow', 'ribbon', 'hook'];
+/** Mazes for the solo 200-Wave Challenge: winding lanes that pass the same guardians more than once.
+ * Owner 2026-12-16: the stage versions of Meadow, Ribbon Road and Honey Hook, plus Pathy Newy (was the old meadow, ribbon, hook). */
+export const CHALLENGE_MAPS: MapId[] = ['maze', 'stMeadow', 'stRibbon', 'stHook', 'pathyNewy'];

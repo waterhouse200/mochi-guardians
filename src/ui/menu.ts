@@ -337,7 +337,7 @@ export function createMenu(d: MenuDeps) {
     const boards = [...TIERS.map((t) => ({ name: TIER_NAME[t], runs: mazeRuns(s, chartMap, false, t) })), { name: 'Co-op', runs: mazeRuns(s, chartMap, true, 'easy') }].filter((b) => b.runs.length);
     return `
       <div class="statTiles"><div><b>${s.bestWave}</b><small>best wave</small></div><div><b>${s.runs.length}</b><small>runs ranked</small></div><div><b>${s.streak.count}</b><small>day streak</small></div></div>
-      <div class="mazeTabs">${mazes.map((m) => `<button class="${m === chartMap ? 'on' : ''}" data-act="chartMap" data-id="${m}"><b>${MAPS[m].name}</b><small>${best(m) ? 'wave ' + best(m) : 'no runs'}</small></button>`).join('')}</div>
+      <div class="mazeTabs">${mazes.map((m) => `<button class="${m === chartMap ? 'on' : ''}" data-act="chartMap" data-id="${m}"><b>${MAPS[m].name}${[...CHALLENGE_MAPS, ...COOP_MAPS].includes(m) ? '' : ' (old)'}</b><small>${best(m) ? 'wave ' + best(m) : 'no runs'}</small></button>`).join('')}</div>
       ${boards.length ? boards.map((b) => `<div class="row between secHead"><b>${MAPS[chartMap].name} · ${b.name}</b><small class="muted">best ${META.chartSize} kept</small></div>
         <div class="panelCard list">${b.runs.map((r, i) => `<div class="rank r${i + 1}"><span class="n">${i + 1}</span><b class="wv">Wave ${r.wave}</b><span class="grow"><small>${r.day}</small>
           <span class="used">${r.used.map((k) => portraitHtml(k, 24)).join('')}</span></span></div>`).join('')}</div>`).join('')

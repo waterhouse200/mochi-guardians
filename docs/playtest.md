@@ -760,3 +760,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Change: Goma (Sky Ballista) stays air only and Neutral at Lv1–2. At level 3 the Sniper path turns it Earth and the Twin Kites path turns it Wood (`BranchMod.el`). Its numbers are unchanged.
 - Why: owner. Too many mochi were air only (Goma, Sobe, Yuki); Goma also had no element to counter fliers with.
 - Stage sim (`scripts/stage-sim.ts 1 100`, Easy, no levels, team incl. Sobe), together with the Toad change: bot clears 100/100 before and after; jars kept 1868 -> 1877 of 2000.
+
+## 2026-12-16 — Challenge uses the stage mazes and Pathy Newy
+- Change: the 200-Wave Challenge mazes are Mochi Maze, the stage versions of Meadow (41 tiles), Ribbon Road (41) and Honey Hook (39), and Pathy Newy (39). Were Mochi Maze plus the old Meadow (36), Ribbon Road (35) and Honey Hook (31). Old-maze records stay in the save and show in Chart as "(old)".
+- Why: owner.
+- Challenge sim (`scripts/challenge-sim.ts`, Easy, no levels, 3 bot runs each): old Meadow 1 of 3 reached wave 200, old Ribbon 1/3, old Hook 0/3; new Meadow 3/3, new Ribbon 3/3, new Hook 2/3, Pathy Newy 1/3, Mochi Maze 2/3.

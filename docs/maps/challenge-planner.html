@@ -70,7 +70,7 @@ h2:nth-of-type(2),h2:nth-of-type(2)~p:not(.muted),#pick,#stages,#counts,.stats s
 const COLS = 9, ROWS = 13, PER_WORLD = 20;
 const WORLDS = ['Snack Meadow', 'Sugar Shore', 'Ember Oven', 'Frosted Peak', 'Spoiled Core'];
 const COLORS = ['#e57373', '#64b5f6', '#81c784', '#ffb74d', '#ba68c8', '#4db6ac', '#f06292', '#a1887f'];
-const START = {"templates":[{"name":"Mochi Maze","path":[[1,12],[1,10],[6,10],[6,8],[1,8],[1,6],[6,6],[6,4],[1,4],[1,2],[8,2],[8,12]]},{"name":"Meadow","path":[[0,1],[7,1],[7,4],[1,4],[1,7],[7,7],[7,10],[0,10]]},{"name":"Ribbon Road","path":[[1,0],[1,10],[4,10],[4,2],[7,2],[7,12]]},{"name":"Honey Hook","path":[[4,0],[4,2],[1,2],[1,5],[7,5],[7,8],[1,8],[1,11],[4,11],[4,12]]}],"stages":[]};
+const START = {"templates":[{"name":"Mochi Maze","path":[[1,12],[1,10],[6,10],[6,8],[1,8],[1,6],[6,6],[6,4],[1,4],[1,2],[8,2],[8,12]]},{"name":"Meadow","path":[[0,1],[7,1],[7,4],[1,4],[1,7],[7,7],[7,9],[1,9],[1,11],[5,11],[5,12]]},{"name":"Ribbon Road","path":[[1,0],[1,11],[4,11],[4,1],[7,1],[7,4],[6,4],[6,8],[7,8],[7,12]]},{"name":"Honey Hook","path":[[8,0],[7,0],[7,2],[1,2],[1,5],[7,5],[7,7],[1,7],[1,10],[7,10],[7,12],[8,12]]},{"name":"Pathy Newy","path":[[0,1],[1,1],[1,4],[4,4],[4,8],[1,8],[1,11],[7,11],[7,2],[3,2],[3,0]]}],"stages":[]};
 const KEY = 'mochi-challenge-planner-v1';
 // Saving needs browser storage; some viewers block it, so the page still works without it.
 const store = (() => { try { localStorage.setItem(KEY + '-t', '1'); return localStorage; } catch { return null; } })();
