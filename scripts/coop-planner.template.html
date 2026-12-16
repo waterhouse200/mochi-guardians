@@ -37,6 +37,7 @@
   <div class="side">
     <p>Name: <input type="text" id="name"></p>
     <div class="lanes"><button id="pick0" class="p1">Draw Player 1 lane</button><button id="pick1" class="p2">Draw Player 2 lane</button></div>
+    <p><label><input type="checkbox" id="mirror"> <b>Mirror</b>: Player 2's lane is Player 1's flipped top to bottom</label></p>
     <div class="stats">
       <span>Player 1 lane</span><b id="len0">0</b>
       <span>Player 2 lane</span><b id="len1">0</b>
@@ -54,7 +55,7 @@
 <script>
 const COLS = 10, ROWS = 15, MID = 7; // 10 × 15: Player 1 rows 1–7, shared row 8, Player 2 rows 9–15
 const START = __DATA__;
-const KEY = 'mochi-coop-planner-v1';
+const KEY = 'mochi-coop-planner-v2'; // v2: 10 × 15 boards
 const store = (() => { try { localStorage.setItem(KEY + '-t', '1'); return localStorage; } catch { return null; } })();
 let D = (store && JSON.parse(store.getItem(KEY) || 'null')) || structuredClone(START);
 let cur = 0, lane = 0, paths = [[], []];
@@ -89,9 +90,12 @@ for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
 }
 const tile = (x, y) => tiles[y * COLS + x];
 const msg = (id, t, ok) => { $(id).textContent = t || ''; $(id).className = 'msg' + (ok ? ' ok' : ''); };
-function loadT(i) { cur = i; paths = D.maps[i].lanes.map(cells); $('name').value = D.maps[i].name; draw(); drawTabs(); }
-function storeT() { D.maps[cur].lanes = paths.map(corners); save(); drawTabs(); }
-function setLane(l) { lane = l; $('pick0').classList.toggle('on', l === 0); $('pick1').classList.toggle('on', l === 1); draw(); }
+// Mirror: Player 2's lane is Player 1's flipped top to bottom (row 8 stays row 8).
+const flip = (p) => p.map(([x, y]) => [x, ROWS - 1 - y]);
+const mirrored = () => !!D.maps[cur].mirror;
+function loadT(i) { cur = i; paths = D.maps[i].lanes.map(cells); $('name').value = D.maps[i].name; $('mirror').checked = mirrored(); if (mirrored()) { paths[1] = flip(paths[0]); setLane(0); } draw(); drawTabs(); }
+function storeT() { if (mirrored()) paths[1] = flip(paths[0]); D.maps[cur].lanes = paths.map(corners); save(); drawTabs(); }
+function setLane(l) { if (l === 1 && mirrored()) l = 0; lane = l; $('pick1').disabled = mirrored(); $('pick0').classList.toggle('on', l === 0); $('pick1').classList.toggle('on', l === 1); draw(); }
 function add(x, y) {
   const p = paths[lane];
   if (has(p, x, y)) return;
@@ -100,7 +104,7 @@ function add(x, y) {
   if (Math.abs(lx - x) + Math.abs(ly - y) !== 1) return msg('msg', 'The next tile must touch the last one (no diagonals).');
   p.push([x, y]); after();
 }
-function after() { draw(); storeT(); }
+function after() { storeT(); draw(); }
 function draw() {
   tiles.forEach((c, i) => { c.className = 'c' + (Math.floor(i / COLS) < MID ? ' top' : ''); c.textContent = ''; });
   let shared = 0;
@@ -124,11 +128,12 @@ const at = (e) => { const t = document.elementFromPoint(e.clientX, e.clientY); r
 board.addEventListener('pointerdown', (e) => { down = true; const t = at(e); if (t) add(...t); });
 board.addEventListener('pointermove', (e) => { if (down) { const t = at(e); if (t) add(...t); } });
 window.addEventListener('pointerup', () => { down = false; });
+$('mirror').onchange = () => { D.maps[cur].mirror = $('mirror').checked; if (mirrored()) setLane(0); setLane(lane); after(); };
 $('pick0').onclick = () => setLane(0); $('pick1').onclick = () => setLane(1);
 $('undo').onclick = () => { paths[lane].pop(); after(); };
 $('clear').onclick = () => { paths[lane] = []; after(); };
 $('name').oninput = () => { D.maps[cur].name = $('name').value; save(); drawTabs(); };
-$('addT').onclick = () => { if (D.maps.length >= 8) return msg('msg', 'At most 8 maps.'); D.maps.push({ name: 'New co-op map ' + (D.maps.length + 1), lanes: [[], []] }); save(); loadT(D.maps.length - 1); };
+$('addT').onclick = () => { if (D.maps.length >= 8) return msg('msg', 'At most 8 maps.'); D.maps.push({ name: 'New co-op map ' + (D.maps.length + 1), lanes: [[], []], mirror: true }); save(); loadT(D.maps.length - 1); };
 $('delT').onclick = () => { if (D.maps.length <= 1) return; D.maps.splice(cur, 1); save(); loadT(0); };
 function drawTabs() {
   $('tabs').innerHTML = D.maps.map((m, i) => {
@@ -140,7 +145,7 @@ function drawTabs() {
 $('copy').onclick = async () => {
   const bad = D.maps.filter((m) => !m.lanes.every((l) => done(cells(l))));
   if (bad.length) return msg('msg2', 'Finish both lanes of: ' + bad.map((m) => m.name).join(', '));
-  const text = 'CO-OP MAPS ' + JSON.stringify({ maps: D.maps });
+  const text = 'CO-OP MAPS ' + JSON.stringify({ maps: D.maps.map(({ name, lanes }) => ({ name, lanes })) });
   $('out').value = text;
   try { await navigator.clipboard.writeText(text); msg('msg2', 'Copied. Paste it in the chat.', true); }
   catch { $('out').select(); msg('msg2', 'Select the text in the box and copy it.', true); }
