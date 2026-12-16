@@ -46,6 +46,40 @@ describe('co-op maps', () => {
     });
 });
 
+describe('extra random stones and trees (owner 2026-12-16)', () => {
+  const extra = (g: Game, base: Game) => {
+    const out: [number, number, string][] = [];
+    for (let y = 0; y < g.map.rows; y++) for (let x = 0; x < g.map.cols; x++)
+      if (g.map.tileKind(x, y) !== base.map.tileKind(x, y)) out.push([x, y, g.map.tileKind(x, y)]);
+    return out;
+  };
+  const make = (tier: 'easy' | 'hard' | 'abyss', seed: number, o: { coop?: boolean; mode?: 'solo' | 'challenge' } = {}) => {
+    const g = new Game(o.coop ? 'coopLanes' : 'maze', seed, { coop: o.coop, mode: o.mode ?? 'challenge' }); g.tier = tier; g.reset(); return g;
+  };
+  it('Easy 0, Hard 1, Hell 2, next to a lane, a stone (never cleared) or a tree', () => {
+    for (const [tier, n] of [['easy', 0], ['hard', 1], ['abyss', 2]] as const) {
+      const g = make(tier, 3), e = extra(g, make('easy', 3));
+      expect(e.length).toBe(n);
+      for (const [x, y, k] of e) {
+        expect(['rock', 'tree']).toContain(k);
+        expect(g.map.clearable(x, y)).toBe(k === 'tree');
+        expect([-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => g.map.isPath(x + dx, y + dy)))).toBe(true);
+      }
+    }
+  });
+  it('they move from run to run, and two phones with the same seed get the same ones', () => {
+    expect(extra(make('abyss', 7), make('easy', 7))).toEqual(extra(make('abyss', 7), make('easy', 7)));
+    const spots = new Set<string>();
+    for (let s = 1; s <= 6; s++) spots.add(JSON.stringify(extra(make('abyss', s), make('easy', s))));
+    expect(spots.size).toBeGreaterThan(1);
+  });
+  it('co-op: that many on each player\'s side', () => {
+    const g = make('abyss', 4, { coop: true, mode: 'solo' }), e = extra(g, make('easy', 4, { coop: true, mode: 'solo' }));
+    expect(e.filter(([x, y]) => g.zone(x, y) === 0).length).toBe(2);
+    expect(e.filter(([x, y]) => g.zone(x, y) === 1).length).toBe(2);
+  });
+});
+
 describe('co-op rules', () => {
   it('each player starts with 60% of the map Sugar', () => {
     const g = coop(), each = Math.round(MAPS.coopLanes.gold * RULES.coop.startShare);

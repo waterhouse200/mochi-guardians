@@ -201,6 +201,7 @@ export class Game {
     this.mapKey = mapKey;
     // Journey stages (solo, or a helper on someone's stage) get their own random rocks and trees for the difficulty.
     this.map = loadMap(this.mode === 'solo' && (!this.coop || this.help) ? stageMapDef(MAPS[mapKey], this.stage, this.tier) : MAPS[mapKey]);
+    this.addBlocks();
     this.gold = this.map.def.gold; this.gold2 = 0; this.oddTo = 0;
     if (this.mode === 'solo' && !this.coop) this.gold = Math.round(stageStartSugar(this.stage, this.tier) * this.startMul);
     if (this.coop) this.gold = this.gold2 = Math.round((this.help ? stageStartSugar(this.stage, this.tier) : this.map.def.gold) * RULES.coop.startShare);
@@ -216,6 +217,23 @@ export class Game {
     this.hero = this.heroId ? { id: this.heroId, x: ex[0] + 0.5, y: ex[1] + 0.1, cd: 0, ability: 0, squash: 0 } : null;
     this.aiming = false;
     this.onChange();
+  }
+
+  /**
+   * Hard and Hell: RULES.extraBlocks random stones or trees on build squares next to a lane, new every run.
+   * Co-op gets that many on each player's side. Uses the game's seeded random numbers, so both phones agree.
+   */
+  private addBlocks(): void {
+    const n = RULES.extraBlocks[this.tier];
+    if (!n) return;
+    const m = this.map, zones: (0 | 1 | 2)[] = this.coop ? [0, 1] : [0];
+    const nearLane = (x: number, y: number) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (m.isPath(x + dx, y + dy)) return true; return false; };
+    for (const z of zones) {
+      const spots: [number, number][] = [];
+      for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++)
+        if (m.buildable(x, y) && nearLane(x, y) && (!this.coop || this.zone(x, y) === z)) spots.push([x, y]);
+      for (const [x, y] of this.rng.shuffle(spots).slice(0, n)) m.block(x, y, this.rng.next() < 0.5 ? 'rock' : 'tree');
+    }
   }
 
   /** Online co-op (not stage help) has no last wave: it runs until the jars are gone. */

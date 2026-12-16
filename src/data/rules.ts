@@ -8,6 +8,11 @@ export const RULES = {
   noWaitStart: 0.8,
   /** Sugar paid at the end of every stage wave, by difficulty (owner 2026-12-14; was 20 + 3 × wave on all). Co-op pays Easy's. */
   waveBonus: { easy: 45, hard: 60, abyss: 75 },
+  /**
+   * Owner 2026-12-16: extra random blocked squares each run, by difficulty: a stone or a tree, picked at random from the
+   * build squares next to a lane. Stages, the 200-Wave Challenge and co-op (co-op: this many on each player's side).
+   */
+  extraBlocks: { easy: 0, hard: 1, abyss: 2 },
 
   hpPerWave: 1.14,
   hpPerLevel: 1.25,

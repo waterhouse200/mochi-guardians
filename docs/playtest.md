@@ -771,3 +771,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Room server: phones send a game version (`NET.ver` = 2) and only meet phones on the same version; rankings take both old and new map ids.
 - Your side in online co-op: only the build squares light up, so your own lane stays visible.
 - Why: owner wanted more room to build in co-op.
+
+## 2026-12-16 — Random stones and trees on Hard and Hell
+- Change: each run on Hard adds 1, on Hell 2, random blocked squares on build squares next to a lane, on top of tougher enemies. Each is a stone (can never be cleared) or a tree (clear it for Sugar where clearing exists). Stages, the 200-Wave Challenge and co-op (co-op: that many on each player's side). Easy unchanged. `RULES.extraBlocks`.
+- They come from the run's seeded random numbers, so they move every run and both co-op phones see the same ones.
+- Why: owner wanted Hard and Hell to differ by more than enemy toughness.

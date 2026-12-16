@@ -81,7 +81,7 @@ Fliers follow the path, fly over stuns/slams, cannot be blocked or stunned by gr
 Bosses (wave 10; mini-boss version at 40% HP on wave 5/7 of later levels): The Glutton (Neutral; 900 HP; half stun; 5 jars), Scorch the Chilli Dragon (Fire; burning tiles disable towers 10 s), Slurp the Jelly Leviathan (Water; submerges 3 s at each 20% lost), Grandpa Gourd (Wood; spawns 2 Husks / 8 s; roots a tower 5 s), Rock Cake Colossus (Earth; 50% DR while a Rock Shell lives), the Hungry Kite (Neutral air; Wisp swarm at 50%).
 
 ### 3.4 Maps
-Grid 9×13; co-op boards are 10×15 (owner 2026-12-16): Player 1 rows 1–7, shared lane row 8, Player 2 rows 9–15. Pads touching the first two path tiles of each entrance are always blocked. Trees/rocks per map.
+Grid 9×13; co-op boards are 10×15 (owner 2026-12-16): Player 1 rows 1–7, shared lane row 8, Player 2 rows 9–15. Hard and Hell add 1 / 2 random blocked squares next to a lane each run (stone or clearable tree; co-op: per side; `RULES.extraBlocks`, owner 2026-12-16). Pads touching the first two path tiles of each entrance are always blocked. Trees/rocks per map.
 - Meadow: single lane `[[0,1],[7,1],[7,4],[1,4],[1,7],[7,7],[7,10],[0,10]]`, start 200.
 - Twin Bridges: two lanes merging 3 tiles before one exit; 60/40 split flips each wave; start 220.
 - Crossroads: two lanes crossing once at centre, two exits; start 220.

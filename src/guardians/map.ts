@@ -25,6 +25,8 @@ export interface LoadedMap {
   clearable(x: number, y: number): boolean;
   /** Clear it for this run. */
   clear(x: number, y: number): boolean;
+  /** Put a stone (never cleared) or a tree (clearable) on a build square for this run. */
+  block(x: number, y: number, kind: 'rock' | 'tree'): void;
 }
 
 const key = (x: number, y: number) => x + ',' + y;
@@ -94,6 +96,11 @@ export function loadMap(def: MapDef): LoadedMap {
       const k = key(x, y);
       blocked.delete(k); rocks.delete(k); pads?.add(k);
       return true;
+    },
+    block(x, y, kind) {
+      const k = key(x, y);
+      blocked.add(k);
+      if (kind === 'rock') { rocks.add(k); kept.add(k); }
     },
     isPath: (x, y) => pathSet.has(key(x, y)),
     buildable(x, y) {

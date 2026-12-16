@@ -116,7 +116,7 @@ describe('stage Sugar Forge and clearing', () => {
     // Stage 100 on Hell rolls plenty of rocks and trees; take the first of each.
     const g = new Game('meadow', 1); g.stage = 100; g.tier = 'abyss'; g.reset('meadow');
     const tiles = Array.from({ length: 9 * 13 }, (_, i): [number, number] => [i % 9, Math.floor(i / 9)]);
-    const [tx, ty] = tiles.find(([x, y]) => g.map.tileKind(x, y) === 'tree' && g.map.clearable(x, y))!, [rx, ry] = tiles.find(([x, y]) => g.map.tileKind(x, y) === 'rock')!;
+    const [tx, ty] = tiles.find(([x, y]) => g.map.tileKind(x, y) === 'tree' && g.map.clearable(x, y))!, [rx, ry] = tiles.find(([x, y]) => g.map.tileKind(x, y) === 'rock' && g.map.clearable(x, y))!; // Hell's extra stones are never cleared
     expect(STAGES.clearCost).toBe(CHALLENGE.clearCost / 10);
     expect(g.clearCost(tx, ty)).toBe(200);
     expect(new Game('meadow', 1, { mode: 'challenge' }).clearCost(...MAPS.meadow.trees![0])).toBe(2000);
