@@ -15,6 +15,8 @@ export const IC = {
   chest: svg('<path d="M3 11a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1H3z" fill="#c98f52" stroke="#6b4b2a" stroke-width="1.2"/><rect x="3" y="12" width="18" height="8.500" rx="1.5" fill="#a9743f" stroke="#6b4b2a" stroke-width="1.2"/><rect x="10" y="10.500" width="4" height="5" rx="1" fill="#ffd27a" stroke="#8a6a1a" stroke-width="1"/>'),
   home: svg(`<path d="M3 11.500 12 4l9 7.500M5.500 10v9.500h13V10" ${line}/>`),
   mochi: svg(`<path d="M3.500 14c0-6 3.800-9.500 8.500-9.500s8.500 3.500 8.500 9.500c0 3.500-3.800 5.500-8.500 5.500S3.500 17.500 3.500 14z" ${line}/><path d="M8.500 12.500c.6-.8 1.600-.8 2.200 0M13.300 12.500c.6-.8 1.600-.8 2.200 0" ${line}/>`),
+  /** Edit: a little pen. */
+  pen: svg(`<path d="M4 20l1-4.5L15.500 5a2.100 2.100 0 0 1 3 3L8 18.500zM13.500 7l3 3" ${line}/>`),
   up: svg(`<path d="M12 20V5M5.500 11.500 12 5l6.500 6.500" ${line}/>`),
   trophy: svg(`<path d="M7.500 4h9v5a4.500 4.500 0 0 1-9 0zM7.500 6H4c0 3 1.500 4.500 3.800 4.800M16.500 6H20c0 3-1.500 4.500-3.800 4.800M12 13.500V17M8.500 20h7M9.500 17h5" ${line}/>`),
   /** Menu and settings: a little cog. */

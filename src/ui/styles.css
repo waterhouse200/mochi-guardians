@@ -785,6 +785,8 @@ hr.soft{width:100%;border:0;border-top:2px dashed #ead9b6;margin:8px 0 4px}
 .center{text-align:center}
 
 #game.online #speedBtn,#game.online #waitBtn,#game.online #againBtn{display:none}
+#end .box button.againLink{display:block;margin:14px auto 0;padding:8px 16px;font-size:14px;font-weight:700;color:#8a7a68;text-decoration:underline;background:none;border:0;box-shadow:none}
+#end .box button.againLink[hidden]{display:none}
 
 /* ---------- first launch: welcome card and spotlight tour ---------- */
 #welcome{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(#4f86bd,#a5d2ea 55%,#558444 55%)}
@@ -921,8 +923,11 @@ body{padding-top:0;padding-bottom:0}
 #sheet .stageTop .seg{margin:0}
 #sheet .teamRow{display:flex;gap:6px;align-items:stretch;margin-top:10px}
 #sheet .teamRow .seg.sets{flex:1;margin:0}
-#sheet .editTeam{flex:none;display:inline-flex;align-items:center;gap:4px;padding:0 12px;font-weight:800;font-size:14px}
-#sheet .editTeam .ic{width:16px;height:16px}
+#sheet .editTeam{flex:none;display:inline-flex;align-items:center;justify-content:center;width:38px;padding:0}
+#sheet .editTeam .ic{width:18px;height:18px}
+#sheet .seg.tiers.big{margin:8px 0 4px;gap:8px}
+#sheet .seg.tiers.big button{padding:12px 4px;font-size:17px;min-height:48px}
+#sheet .tierNote{margin:0 0 8px;text-align:center;font-size:12px;opacity:.75}
 #sheet .lineFaces{margin:6px 0 2px}
 #sheet .allWaves{margin:4px 0 6px}
 #sheet .allWaves summary{font-size:13px}

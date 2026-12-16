@@ -247,12 +247,22 @@ export function createMenu(d: MenuDeps) {
     const inTeam = s.loadout.includes(k), lv = s.ranks[k], lvCost = rankCost(s, k), lvTok = rankTokenCost(s, k);
     const slots = Array.from({ length: RULES.loadoutSize }, (_, i) => s.loadout[i]);
     return `
-      <div class="lineup"><div class="row between"><b>Your line-up</b><small>${s.loadout.length}/${RULES.loadoutSize} · tap × to take one out, + below to add</small></div>
+      <div class="lineup"><div class="row between"><b>Your line-up</b><small>${s.loadout.length}/${RULES.loadoutSize} · tap × to take one out, + below to add · tap a mochi for details</small></div>
         ${teamSets()}
         <div class="slots">${slots.map((id) => id
           ? `<div class="slotW"><button class="lslot ${id === k ? 'on' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[TOWERS[id].el]}">${portraitHtml(id, 40)}<small>Lv ${s.ranks[id]}</small></button><button class="slotX" data-act="team" data-id="${id}" aria-label="Take ${TOWERS[id].name} out">×</button></div>`
           : '<button class="lslot empty" data-act="addHint" aria-label="Add a mochi">+</button>').join('')}</div></div>
-      <div class="stage" style="--e:${EL_COLOR[b.el]}">
+      <div class="row between secHead" id="allMochi"><b>All guardians</b><small class="muted">Team ${s.loadout.length}/${RULES.loadoutSize} · + adds, − takes out</small></div>
+      <div class="tiles">` + ALL_MOCHI.map((id) => {
+      const t = TOWERS[id], n = fragNeed(s, id), up = n !== null && s.frags[id] >= n;
+      if (!owns(s, id)) return `<button class="tile shut" data-tab="shop" style="--e:${EL_COLOR[t.el]}">${portraitHtml(id, 50)}<b>${t.name}</b><small>${IC.gem} Shop</small></button>`;
+      const inT = s.loadout.includes(id), full = s.loadout.length >= RULES.loadoutSize;
+      return `<div class="tileW"><button class="tile ${id === k ? 'on' : ''} ${inT ? 'inTeam' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[t.el]}">
+        ${portraitHtml(id, 50)}<b>${t.name}</b><small>Lv ${s.ranks[id]} · ${'★'.repeat(s.stars[id] + 1)}</small>
+        ${up ? '<i class="ndot on"></i>' : ''}</button>
+        <button class="tileTeam ${inT ? 'out' : full ? 'full' : 'add'}" data-act="team" data-id="${id}" aria-label="${inT ? `Take ${t.name} out` : `Add ${t.name}`}">${inT ? '−' : '+'}</button></div>`;
+    }).join('') + `</div>
+      <div class="stage" id="charDetail" style="--e:${EL_COLOR[b.el]}">
         <div class="stagePic">${portraitHtml(k, 104)}</div>
         <div class="stageInfo">
           <b>${b.name}</b>
@@ -288,16 +298,6 @@ export function createMenu(d: MenuDeps) {
             ${need === null ? '' : `<button class="chunky tok wide" data-act="spFragOne" data-id="${k}" ${s.special >= META.special.fragOneCost ? '' : 'disabled'}>${META.special.fragOne} ${b.name} fragments · ${IC.gem} ${META.special.fragOneCost}</button>`}</div>
         </div>
       </div>
-      <div class="row between secHead" id="allMochi"><b>All guardians</b><small class="muted">Team ${s.loadout.length}/${RULES.loadoutSize} · + adds, − takes out</small></div>
-      <div class="tiles">` + ALL_MOCHI.map((id) => {
-      const t = TOWERS[id], n = fragNeed(s, id), up = n !== null && s.frags[id] >= n;
-      if (!owns(s, id)) return `<button class="tile shut" data-tab="shop" style="--e:${EL_COLOR[t.el]}">${portraitHtml(id, 50)}<b>${t.name}</b><small>${IC.gem} Shop</small></button>`;
-      const inT = s.loadout.includes(id), full = s.loadout.length >= RULES.loadoutSize;
-      return `<div class="tileW"><button class="tile ${id === k ? 'on' : ''} ${inT ? 'inTeam' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[t.el]}">
-        ${portraitHtml(id, 50)}<b>${t.name}</b><small>Lv ${s.ranks[id]} · ${'★'.repeat(s.stars[id] + 1)}</small>
-        ${up ? '<i class="ndot on"></i>' : ''}</button>
-        <button class="tileTeam ${inT ? 'out' : full ? 'full' : 'add'}" data-act="team" data-id="${id}" aria-label="${inT ? `Take ${t.name} out` : `Add ${t.name}`}">${inT ? '−' : '+'}</button></div>`;
-    }).join('') + `</div>
       <p class="foot">Fragments belong to one guardian each. They come from stage treasure boxes, quests and the Daily Surprise. Each star adds +2% power, up to +8%. Levels are bought with Star Candy, one mochi at a time, and each costs more than the last. Every evolution also unlocks ${META.evolveLevels.levelsPerStar} more levels.</p>`;
   }
 
@@ -437,14 +437,6 @@ export function createMenu(d: MenuDeps) {
     d.save(); render(); showReward(title, r);
   }
 
-  /** Your ranking, shown before a Challenge run: top three runs and the next tier to reach. */
-  function ranking(): string {
-    const tier = META.tiers.find((t) => t.wave > s.bestWave);
-    const mine = mazeRuns(s, sheetMap, sheetCoop, sheetCoop ? 'easy' : sheetTier);
-    const rows = mine.slice(0, 3).map((r, i) => `<div class="rank r${i + 1}"><span class="n">${i + 1}</span><b class="wv">Wave ${r.wave}</b><span class="grow"><small>${r.day}</small></span></div>`).join('');
-    return `<div class="rankBox"><div class="row between"><b>${IC.trophy} ${MAPS[sheetMap].name} · ${sheetCoop ? 'Co-op' : TIER_NAME[sheetTier]} ranking</b><small class="goldText">${tier ? `${tier.name} at wave ${tier.wave}` : 'Legend reached'}</small></div>
-      ${rows || `<small class="muted">No runs on ${MAPS[sheetMap].name} here yet. This one sets your first record.</small>`}</div>`;
-  }
   const isStage = () => sheetMode === 'solo' && !sheetCoop;
   /** Energy for the Start button: a Double Sugar start costs more. */
   /** Double Sugar can be paid two ways: more energy, or (while today's video is left) a video plus the normal energy. */
@@ -559,16 +551,14 @@ export function createMenu(d: MenuDeps) {
     const waves = Array.from({ length: count }, (_, i) => wavePreview(sheetMode === 'challenge' ? challengeWave(i + 1, sheetCoop ? 'easy' : sheetTier) : isStage() ? stageWave(sheetStage, i + 1) : soloWave(i + 1), i + 1, lanes));
     $('sheetBox').innerHTML = `
       <div class="row sheetHead"><button class="backBtn" data-close aria-label="Back">${IC.back}</button><h3>${sheetCoop ? 'Co-op · ' : ''}${sheetCoop ? 'Twin lanes' : sheetMode === 'challenge' ? '200-Wave Challenge' : `Stage ${sheetStage} · ${stageInfo(sheetStage).theme.name}`}</h3>${isStage() && stageStars(s, sheetStage, sheetTier) !== undefined ? `<span class="bestStars">${'★'.repeat(stageStars(s, sheetStage, sheetTier)!)}</span>` : ''}</div>
+      ${sheetMode === 'challenge' && !sheetCoop ? `<div class="seg tiers big">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div>
+        <p class="tierNote">${sheetTier === 'easy' ? 'Normal enemies' : `+${pct(CHALLENGE.tier[sheetTier].units - 1)} enemies · +${pct(CHALLENGE.tier[sheetTier].hp - 1)} HP · wrong element ×${TIER_RESIST[sheetTier].weak} · Star Candy ×${META.stageBox.tierMul[sheetTier]}`}</p>` : ''}
       ${sheetCoop ? `<div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div><p class="coopNote">Endless: play until the jars run out · a full wave on each side${sheetTier === 'easy' ? '' : ` · +${pct(RULES.tierHp[sheetTier] - 1)} HP`} · rewards ×${META.coop.candyMul * META.stageBox.tierMul[sheetTier]}</p>` : ''}
       ${isStage() ? `<div class="stageTop"><canvas class="mini" data-mini="${sheetMap}" style="width:32px;height:46px"></canvas><div class="grow">${tierSeg('data-stier', sheetTier)}</div></div>` : `<small class="muted">Pick a map</small>
       <div class="maps">${(sheetCoop ? COOP_MAPS : CHALLENGE_MAPS).map((k) => `<button class="mapBtn ${k === sheetMap ? 'on' : ''}" data-map="${k}"><canvas class="mini" data-mini="${k}" style="width:54px;height:78px"></canvas><b>${MAPS[k].name}</b><small>${MAPS[k].lanes.length > 1 ? '2 lanes' : sheetMode === 'challenge' ? `${doubleCover(loadMap(MAPS[k]), 2).length} two-pass spots` : '1 lane'}${sheetMode === 'solo' && s.solo[k] ? ' · ' + '★'.repeat(s.solo[k]!) : ''}</small></button>`).join('')}</div>`}
-      ${sheetMode === 'challenge' && !sheetCoop ? `<p class="mazeTip"><b>↩ Lane doubles back:</b> build between bends to hit twice.</p>
-        <div class="row between lineHead"><small class="muted">Difficulty</small><small class="muted">${sheetTier === 'easy' ? 'normal enemies' : `+${pct(CHALLENGE.tier[sheetTier].units - 1)} enemies · +${pct(CHALLENGE.tier[sheetTier].hp - 1)} HP · wrong element ×${TIER_RESIST[sheetTier].weak} · Star Candy ×${META.stageBox.tierMul[sheetTier]}`}</small></div>
-        <div class="seg tiers">${TIERS.map((t) => `<button class="t-${t} ${t === sheetTier ? 'on' : ''}" data-stier="${t}">${TIER_NAME[t]}</button>`).join('')}</div>` : ''}
-      <div class="teamRow">${teamSets()}<button class="editTeam" data-act="editTeam">${IC.up}Edit</button></div>
+      <div class="teamRow">${teamSets()}<button class="editTeam" data-act="editTeam" aria-label="Edit team">${IC.pen}</button></div>
       <div class="lineFaces">${s.loadout.map((k) => `<span style="--e:${EL_COLOR[TOWERS[k].el]}">${portraitHtml(k, 38)}</span>`).join('')}${Array.from({ length: RULES.loadoutSize - s.loadout.length }, () => '<span class="empty">+</span>').join('')}</div>
       ${teamWarn()}
-      ${sheetMode === 'challenge' && !(sheetCoop && sheetOnline) ? ranking() : ''}
       ${sheetCoop && !sheetOnline ? `<p class="earnLine">${IC.candy} Co-op runs earn Star Candy and fragments just like playing alone${sheetMode === 'challenge' ? ', and go on the ranking' : ''}.</p>` : ''}
       ${sheetMode === 'challenge' ? '' : `<details class="allWaves"><summary>${sheetCoop ? 'First 10 waves' : 'All 10 waves'}</summary><div class="waveList">${waveRows(waves)}</div></details>`}
       ${isStage() ? `<div class="seg where"><button class="${sheetDouble ? '' : 'on'}" data-double="0">Normal</button><button class="${sheetDouble ? 'on' : ''}" data-double="1">Double Sugar ×${META.energy.doubleMul}</button></div>` : ''}
@@ -626,7 +616,7 @@ export function createMenu(d: MenuDeps) {
       bub.textContent = LINES[Math.floor(Math.random() * LINES.length)];
       bub.classList.add('on');
     }
-    else if (act === 'pickChar') { selChar = b.dataset.id as TowerId; const y = $('tabBody').scrollTop; render(); $('tabBody').scrollTop = y > 120 ? 0 : y; }
+    else if (act === 'pickChar') { selChar = b.dataset.id as TowerId; const y = $('tabBody').scrollTop; render(); $('tabBody').scrollTop = y; document.getElementById('charDetail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     else if (act === 'addHint') { document.getElementById('allMochi')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash('Tap + on a mochi to add it.'); }
     else if (act === 'team') {
       if (toggleLoadout(s, b.dataset.id as TowerId)) { d.save(); render(); }

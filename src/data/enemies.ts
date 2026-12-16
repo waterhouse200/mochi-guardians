@@ -28,8 +28,8 @@ export type Ability =
   | { kind: 'swarm'; id: EnemyId; count: number; at: number }
   /** Heals ground units within `radius` by `pct` of their HP per second. */
   | { kind: 'heal'; radius: number; pct: number }
-  /** Every `every`: gives the unit ahead (within `radius`) a shield of `amount` × the wave's HP scale. */
-  | { kind: 'shield'; every: number; amount: number; radius: number };
+  /** Every `every`: gives the unit ahead (within `radius`) a shield that blocks its next `hits` hits. */
+  | { kind: 'shield'; every: number; hits: number; radius: number };
 
 export interface Enemy {
   id: EnemyId;
@@ -96,7 +96,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   },
   toad: {
     id: 'toad', name: 'Fungus Toad', el: 'wood', air: false, hp: 70, sp: 1.0, rw: 14, size: 0.3,
-    tdesc: 'Shields the unit ahead of it', abilities: [{ kind: 'shield', every: 6, amount: 50, radius: 2 }],
+    tdesc: 'Shields the unit ahead: it ignores the next hit', abilities: [{ kind: 'shield', every: 6, hits: 1, radius: 2 }],
   },
   bat: { id: 'bat', name: 'Charcoal Bat', el: 'fire', air: true, hp: 35, sp: 2.4, rw: 10, size: 0.24 },
   ghost: {

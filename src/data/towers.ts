@@ -44,6 +44,8 @@ export interface BranchMod {
   auraRange?: number;
   /** Replaces what the guardian can hit. */
   tg?: Targets;
+  /** Replaces the guardian's element. */
+  el?: Element;
 }
 
 export interface Branch {
@@ -143,8 +145,8 @@ export const TOWERS: Record<TowerId, Tower> = {
     cost: 110, dmg: 66, rate: 0.8, range: 3.9, proj: 12, color: '#4a4652',
     desc: 'Air only, very hard hits, long range.',
     branches: [
-      { name: 'Sniper', desc: '+1 range, +60% dmg, -30% speed', mod: { rangeAdd: 1, dmgMul: 1.6, rateMul: 0.7 } },
-      { name: 'Twin Kites', desc: '2 bolts per shot', mod: { multi: 2 } },
+      { name: 'Sniper', desc: 'turns Earth. +1 range, +60% dmg, -30% speed', mod: { el: 'earth', rangeAdd: 1, dmgMul: 1.6, rateMul: 0.7 } },
+      { name: 'Twin Kites', desc: 'turns Wood. 2 bolts per shot', mod: { el: 'wood', multi: 2 } },
     ],
   },
   wabi: {
@@ -184,11 +186,11 @@ export const TOWERS: Record<TowerId, Tower> = {
     ],
   },
   sobe: {
-    id: 'sobe', name: 'Sobe', sub: 'Phoenix Roost', mochi: 'isobe-yaki', el: 'fire', tg: 'air',
+    id: 'sobe', name: 'Sobe', sub: 'Phoenix Roost', mochi: 'isobe-yaki', el: 'fire', tg: 'both',
     cost: 120, dmg: 31, rate: 1.0, range: 3.45, proj: 10, multi: 3, multiRad: 1.6, burn: 0.3, color: '#f0803c',
-    desc: 'Air only. Fire jumps to 2 more fliers and burns.',
+    desc: 'Land and air. Fire jumps to 2 more enemies and burns.',
     branches: [
-      { name: 'Ember Chain', desc: 'jumps to 4 more fliers', mod: { multi: 5 } },
+      { name: 'Ember Chain', desc: 'jumps to 4 more enemies', mod: { multi: 5 } },
       { name: 'Scorch', desc: 'burn is twice as strong', mod: { burn: 0.6 } },
     ],
   },

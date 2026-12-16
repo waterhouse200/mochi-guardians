@@ -1,0 +1,216 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mochi Guardians · Challenge map planner</title>
+<style>
+  body{font:14px system-ui;background:#faf6ee;color:#333;margin:16px}
+  h1{font-size:20px;margin:0 0 4px} h2{font-size:16px;margin:18px 0 6px}
+  p{margin:6px 0} .muted{color:#888;font-size:12px}
+  button{font:inherit;padding:7px 11px;border-radius:8px;border:1px solid #c9bda6;background:#fff;cursor:pointer;margin:0 6px 6px 0}
+  button.go{background:#4caf50;color:#fff;border-color:#3d8f40}
+  button.on{outline:3px solid #333}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .tab{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;border:2px solid transparent;background:#fff;cursor:pointer}
+  .tab.on{border-color:#333}
+  .dot{width:14px;height:14px;border-radius:4px;display:inline-block}
+  .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+  #board{display:grid;grid-template-columns:repeat(9,34px);gap:3px;padding:10px;background:#bfe0a0;border-radius:12px;user-select:none;touch-action:none}
+  .c{width:34px;height:34px;border-radius:6px;background:#cfe8b0;display:flex;align-items:center;justify-content:center;font-size:10px;color:#7a5a2a;cursor:pointer}
+  .c.p{background:#d9b27c}.c.s{background:#e0457b;color:#fff}.c.e{background:#3f6fe0;color:#fff}.c.next{outline:2px dashed #e0457b}
+  .side{flex:1;min-width:250px}
+  .stats{display:grid;grid-template-columns:auto auto;gap:4px 14px;background:#fff;border:1px solid #e5dccb;border-radius:10px;padding:10px;margin:8px 0}
+  .stats b{font-size:17px}
+  input[type=text]{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid #c9bda6;width:180px}
+  .msg{min-height:20px;color:#c0392b}.ok{color:#2e7d32}
+  .stages{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;max-width:760px}
+  .st{border-radius:8px;padding:4px;text-align:center;cursor:pointer;border:2px solid transparent;background:#fff}
+  .st.sel{border-color:#333}
+  .st b{display:block;font-size:12px}
+  .st canvas{display:block;margin:2px auto 0;border-radius:3px}
+  .world{grid-column:1/-1;font-weight:600;margin-top:6px}
+  textarea{width:100%;max-width:760px;height:90px;font:12px ui-monospace,monospace;border-radius:8px;border:1px solid #c9bda6;padding:6px;box-sizing:border-box}
+  .count{font-size:12px;color:#666}
+h2:nth-of-type(2),h2:nth-of-type(2)~p:not(.muted),#pick,#stages,#counts,.stats span:nth-of-type(3),#used{display:none}</style>
+
+<h1>200-Wave Challenge map planner</h1>
+<p>1. Pick a Challenge map and redraw its path. 2. Tap <b>Copy maps</b> and paste it to Claude.</p><p class="muted" id="saveNote"></p>
+
+<h2>1 · Map templates</h2>
+<div class="tabs" id="tabs"></div>
+<button id="addT">+ Add template</button><button id="delT">Delete this template</button>
+<div class="wrap">
+  <div id="board"></div>
+  <div class="side">
+    <p>Name: <input type="text" id="name"></p>
+    <div class="stats">
+      <span>Path length</span><b id="len">0</b>
+      <span>Turns</span><b id="turns">0</b>
+      <span>Used on stages</span><b id="used">0</b>
+    </div>
+    <div class="msg" id="msg"></div>
+    <button id="undo">Undo last tile</button><button id="clear">Clear path</button>
+    <p class="muted">Tap or drag across tiles in order. Start on an edge (pink, enemies come in), finish on an edge (blue, snack jars). Each tile must touch the last one. Longer paths with more turns are easier.</p>
+  </div>
+</div>
+
+<h2>2 · Which template each stage uses</h2>
+<p>Tap stages to select them (tap again to unselect), then tap a template button to give them that map.</p>
+<div id="pick"></div>
+<p><button id="selAll">Select all</button><button id="selNone">Select none</button>
+  Repeat templates <input type="text" id="rot" placeholder="e.g. 1,2,3,4,5,6" style="width:130px"> over selected stages <button id="applyRot">Apply</button></p>
+<div class="count" id="counts"></div>
+<div class="stages" id="stages"></div>
+
+<h2>2 · Send it to Claude</h2>
+<button class="go" id="copy">Copy maps</button><button id="reset">Start over from the game's current maps</button>
+<div class="msg" id="msg2"></div>
+<textarea id="out" readonly></textarea>
+
+<script>
+const COLS = 9, ROWS = 13, PER_WORLD = 20;
+const WORLDS = ['Snack Meadow', 'Sugar Shore', 'Ember Oven', 'Frosted Peak', 'Spoiled Core'];
+const COLORS = ['#e57373', '#64b5f6', '#81c784', '#ffb74d', '#ba68c8', '#4db6ac', '#f06292', '#a1887f'];
+const START = {"templates":[{"name":"Mochi Maze","path":[[1,12],[1,10],[6,10],[6,8],[1,8],[1,6],[6,6],[6,4],[1,4],[1,2],[8,2],[8,12]]},{"name":"Meadow","path":[[0,1],[7,1],[7,4],[1,4],[1,7],[7,7],[7,10],[0,10]]},{"name":"Ribbon Road","path":[[1,0],[1,10],[4,10],[4,2],[7,2],[7,12]]},{"name":"Honey Hook","path":[[4,0],[4,2],[1,2],[1,5],[7,5],[7,8],[1,8],[1,11],[4,11],[4,12]]}],"stages":[]};
+const KEY = 'mochi-challenge-planner-v1';
+// Saving needs browser storage; some viewers block it, so the page still works without it.
+const store = (() => { try { localStorage.setItem(KEY + '-t', '1'); return localStorage; } catch { return null; } })();
+let D = (store && JSON.parse(store.getItem(KEY) || 'null')) || structuredClone(START);
+let cur = 0, sel = new Set();
+const save = () => { if (store) store.setItem(KEY, JSON.stringify(D)); };
+const $ = (id) => document.getElementById(id);
+const onEdge = ([x, y]) => x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1;
+
+function cells(path) {
+  const out = [];
+  for (let i = 0; i < path.length - 1; i++) {
+    let [x, y] = path[i]; const [x2, y2] = path[i + 1];
+    const dx = Math.sign(x2 - x), dy = Math.sign(y2 - y);
+    while (x !== x2 || y !== y2) { out.push([x, y]); x += dx; y += dy; }
+  }
+  if (path.length) out.push(path[path.length - 1]);
+  return out;
+}
+function corners(c) {
+  if (c.length < 2) return c.slice();
+  const out = [c[0]];
+  for (let i = 1; i < c.length - 1; i++) {
+    const [a, b] = c[i - 1], [x, y] = c[i], [e, f] = c[i + 1];
+    if (x - a !== e - x || y - b !== f - y) out.push(c[i]);
+  }
+  out.push(c[c.length - 1]);
+  return out;
+}
+const done = (c) => c.length >= 10 && c.length > 1 && onEdge(c[c.length - 1]);
+
+// ---------- template editor ----------
+let path = [];
+const board = $('board'), tiles = [];
+for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+  const d = document.createElement('div'); d.className = 'c'; d.dataset.x = x; d.dataset.y = y; board.appendChild(d); tiles.push(d);
+}
+const tile = (x, y) => tiles[y * COLS + x];
+const msg = (id, t, ok) => { $(id).textContent = t || ''; $(id).className = 'msg' + (ok ? ' ok' : ''); };
+
+function loadT(i) { cur = i; path = cells(D.templates[i].path); $('name').value = D.templates[i].name; drawBoard(); drawTabs(); }
+function storeT() { D.templates[cur].path = corners(path); save(); drawStages(); drawTabs(); }
+
+function add(x, y) {
+  if (path.some(([a, b]) => a === x && b === y)) return;
+  if (!path.length) { if (!onEdge([x, y])) return msg('msg', 'Start on an edge tile.'); path.push([x, y]); return after(); }
+  const [lx, ly] = path[path.length - 1];
+  if (Math.abs(lx - x) + Math.abs(ly - y) !== 1) return msg('msg', 'The next tile must touch the last one (no diagonals).');
+  path.push([x, y]); after();
+}
+function after() { drawBoard(); storeT(); }
+function drawBoard() {
+  tiles.forEach((c) => { c.className = 'c'; c.textContent = ''; });
+  path.forEach(([x, y], i) => { const c = tile(x, y); c.classList.add('p'); c.textContent = i + 1; });
+  if (path.length) tile(...path[0]).classList.add('s');
+  const last = path[path.length - 1];
+  if (last) tile(...last).classList.add(path.length > 1 && onEdge(last) ? 'e' : 'next');
+  $('len').textContent = path.length;
+  $('turns').textContent = Math.max(0, corners(path).length - 2);
+  $('used').textContent = D.stages.filter((t) => t === cur).length;
+  if (!path.length) msg('msg', 'Tap an edge tile to start.');
+  else if (!done(path)) msg('msg', 'Keep going until you reach an edge (at least 10 tiles).');
+  else msg('msg', 'Path complete.', true);
+}
+let down = false;
+const at = (e) => { const t = document.elementFromPoint(e.clientX, e.clientY); return t && t.classList.contains('c') ? [+t.dataset.x, +t.dataset.y] : null; };
+board.addEventListener('pointerdown', (e) => { down = true; const t = at(e); if (t) add(...t); });
+board.addEventListener('pointermove', (e) => { if (down) { const t = at(e); if (t) add(...t); } });
+window.addEventListener('pointerup', () => { down = false; });
+$('undo').onclick = () => { path.pop(); after(); };
+$('clear').onclick = () => { path = []; after(); };
+$('name').oninput = () => { D.templates[cur].name = $('name').value; save(); drawTabs(); drawPick(); drawStages(); };
+$('addT').onclick = () => {
+  if (D.templates.length >= COLORS.length) return msg('msg', `At most ${COLORS.length} templates.`);
+  D.templates.push({ name: 'New map ' + (D.templates.length + 1), path: [] }); save(); loadT(D.templates.length - 1); drawPick();
+};
+$('delT').onclick = () => {
+  if (D.templates.length <= 1) return;
+  if (D.stages.includes(cur)) return msg('msg', 'Move the stages using this template to another one first.');
+  D.templates.splice(cur, 1); D.stages = D.stages.map((t) => (t > cur ? t - 1 : t)); save(); loadT(0); drawPick();
+};
+
+function drawTabs() {
+  $('tabs').innerHTML = D.templates.map((t, i) => {
+    const c = cells(t.path), ok = done(c);
+    return `<div class="tab ${i === cur ? 'on' : ''}" data-t="${i}"><span class="dot" style="background:${COLORS[i]}"></span><b>${i + 1}. ${t.name}</b><small class="muted">${ok ? c.length + ' tiles' : 'not finished'}</small></div>`;
+  }).join('');
+  document.querySelectorAll('.tab').forEach((el) => (el.onclick = () => loadT(+el.dataset.t)));
+}
+
+// ---------- stage assignment ----------
+function mini(cv, t) {
+  const x = cv.getContext('2d'), s = 4; x.fillStyle = '#cfe8b0'; x.fillRect(0, 0, COLS * s, ROWS * s);
+  x.fillStyle = '#b08a55'; for (const [a, b] of cells(D.templates[t].path)) x.fillRect(a * s, b * s, s, s);
+}
+function drawPick() {
+  $('pick').innerHTML = D.templates.map((t, i) => `<button data-p="${i}" style="border-color:${COLORS[i]};border-width:2px"><span class="dot" style="background:${COLORS[i]}"></span> ${i + 1}. ${t.name}</button>`).join('');
+  document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => {
+    if (!sel.size) return msg('msg2', 'Select some stages first.');
+    for (const n of sel) D.stages[n - 1] = +b.dataset.p; save(); drawStages(); drawBoard();
+  }));
+}
+function drawStages() {
+  let h = '';
+  for (let n = 1; n <= D.stages.length; n++) {
+    if ((n - 1) % PER_WORLD === 0) h += `<div class="world">World ${(n - 1) / PER_WORLD + 1} · ${WORLDS[(n - 1) / PER_WORLD] || ''}</div>`;
+    const t = D.stages[n - 1];
+    h += `<div class="st ${sel.has(n) ? 'sel' : ''}" data-n="${n}" style="background:${COLORS[t]}33"><b>${n}</b><canvas width="${COLS * 4}" height="${ROWS * 4}" data-t="${t}"></canvas></div>`;
+  }
+  $('stages').innerHTML = h;
+  document.querySelectorAll('.st').forEach((el) => (el.onclick = () => { const n = +el.dataset.n; sel.has(n) ? sel.delete(n) : sel.add(n); el.classList.toggle('sel'); }));
+  document.querySelectorAll('.st canvas').forEach((c) => mini(c, +c.dataset.t));
+  $('counts').textContent = D.templates.map((t, i) => `${i + 1}. ${t.name}: ${D.stages.filter((s) => s === i).length} stages`).join(' · ');
+}
+$('selAll').onclick = () => { sel = new Set(D.stages.map((_, i) => i + 1)); drawStages(); };
+$('selNone').onclick = () => { sel = new Set(); drawStages(); };
+$('applyRot').onclick = () => {
+  const r = $('rot').value.split(/[^0-9]+/).filter(Boolean).map((v) => +v - 1);
+  if (!r.length || r.some((v) => v < 0 || v >= D.templates.length)) return msg('msg2', `Use template numbers 1 to ${D.templates.length}, e.g. 1,2,3.`);
+  if (!sel.size) return msg('msg2', 'Select some stages first.');
+  [...sel].sort((a, b) => a - b).forEach((n, i) => (D.stages[n - 1] = r[i % r.length]));
+  save(); drawStages(); drawBoard(); msg('msg2', 'Done.', true);
+};
+
+// ---------- export ----------
+$('copy').onclick = async () => {
+  const bad = D.templates.map((t, i) => [t, i]).filter(([t, i]) => !done(cells(t.path)));
+  if (bad.length) return msg('msg2', 'Finish the path of: ' + bad.map(([t, i]) => `${i + 1}. ${t.name}`).join(', '));
+  const plan = { templates: D.templates.map((t) => ({ name: t.name, path: t.path })), stages: D.stages.map((t) => t + 1) };
+  const text = 'CHALLENGE MAPS ' + JSON.stringify({ templates: plan.templates });
+  $('out').value = text;
+  try { await navigator.clipboard.writeText(text); msg('msg2', 'Copied. Paste it in the chat.', true); }
+  catch { $('out').select(); msg('msg2', 'Select the text in the box and copy it.', true); }
+};
+let resetArm = 0;
+$('reset').onclick = () => {
+  if (Date.now() - resetArm > 4000) { resetArm = Date.now(); return msg('msg2', 'Tap Start over again to throw away your edits.'); }
+  D = structuredClone(START); sel = new Set(); save(); loadT(0); drawPick(); drawStages();
+};
+
+$('saveNote').textContent = store ? 'Your work is saved in this browser as you go.' : 'This viewer cannot save: copy the plan before you close it.';
+loadT(0); drawPick(); drawStages();
+</script>

@@ -11,7 +11,7 @@ import { COLS, MAPS, ROWS, type MapId } from '../data/maps';
 import { RULES, type Tier } from '../data/rules';
 import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
 import { loadMap, type LoadedMap } from './map';
-import { applyAuras, branchOf, canTarget, stats, upCost, type BranchKey, type Stats, type TowerInst, type Owner } from './towers';
+import { applyAuras, branchOf, canTarget, stats, towerEl, upCost, type BranchKey, type Stats, type TowerInst, type Owner } from './towers';
 import type { WaveDef } from '../data/waves';
 import { challengeHp, challengeWave, forgeCost, rollPerks } from './challenge';
 import { stageHp, stageKillMul, stageMapDef, stageStartSugar, stageWave } from './stages';
@@ -52,6 +52,8 @@ export interface EnemyInst extends Enemy {
   /** Damage the shield still soaks. While `shieldEl` is set, hits of that element do nothing. */
   shield: number;
   shieldEl?: Element;
+  /** Hits still blocked by a Toad's shield (each blocked hit does nothing). */
+  block: number;
 }
 
 export interface HeroInst { id: HeroId; x: number; y: number; cd: number; ability: number; squash: number }
@@ -62,6 +64,8 @@ export interface Float { x: number; y: number; text?: string; color: string; t: 
 export interface Rain { x: number; y: number; half: number; t: number; life: number; n: number; drops: number; dmg: number; el: Element; burn: number }
 export interface Coin { x: number; y: number; vx: number; vy: number; t: number; life: number }
 export interface Smoke { x: number; y: number; t: number; life: number; r: number }
+/** Poison puddle left on the lane where a poison hit lands (looks only). */
+export interface Pool { x: number; y: number; t: number; life: number }
 export type Sel = { tower: TowerInst } | { x: number; y: number; clear?: boolean } | null;
 
 export type Mode = 'solo' | 'challenge';
@@ -156,6 +160,7 @@ export class Game {
   rains: Rain[] = [];
   coins: Coin[] = [];
   smoke: Smoke[] = [];
+  pools: Pool[] = [];
   queue: QueueItem[] = [];
   /** What the current wave has spawned so far, by enemy id. */
   spawned: Partial<Record<EnemyId, number>> = {};
@@ -199,7 +204,7 @@ export class Game {
     if (this.coop) this.gold = this.gold2 = Math.round((this.help ? stageStartSugar(this.stage, this.tier) : this.map.def.gold) * RULES.coop.startShare);
     this.jars = RULES.jars;
     this.wave = 0; this.phase = 'build'; this.countdown = -1;
-    this.enemies = []; this.towers = []; this.proj = []; this.floats = []; this.rains = []; this.coins = []; this.smoke = []; this.queue = [];
+    this.enemies = []; this.towers = []; this.proj = []; this.floats = []; this.rains = []; this.coins = []; this.smoke = []; this.pools = []; this.queue = [];
     this.spawned = {};
     this.spawnT = 0; this.hpMul = 1; this.gap = 0.8; this.sel = null; this.speed = 1;
     this.over = false; this.won = false; this.gaveUp = false; this.stars = 0; this.bubbleCd = 0; this.heavy = 0;
@@ -233,7 +238,7 @@ export class Game {
   /** Tower stats with every bonus applied: aura, meta rank, character stars, perks, forge. */
   statsOf(t: TowerInst): Stats {
     const mt = t.owner === 1 && this.meta2 ? this.meta2 : this.meta;
-    const s = stats(t), el = TOWERS[t.type].el, cb = mt.char[t.type] ?? 0, m = this.mods;
+    const s = stats(t), el = towerEl(t), cb = mt.char[t.type] ?? 0, m = this.mods;
     const f = (1 + RULES.rankDmg * mt.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + this.forgeBonus(t.owner === 1 ? 1 : 0));
     s.dmg *= f; s.poison *= f;
     s.rate *= 1 + m.rate;
@@ -490,7 +495,7 @@ export class Game {
       slow: 0, slowAmt: RULES.slowFactor, stun: 0, stunImm: 0, mist: 0, burnT: 0, burnDps: 0, frost: 0, dead: false, flash: 0, bubble: 0,
       bob: this.rng.next() * 6, smokeT: this.rng.next() * 0.3,
       shield: b.trait?.kind === 'shielded' ? hp * RULES.shieldedFrac : 0, shieldEl: b.trait?.kind === 'shielded' ? b.trait.el : undefined,
-      poisT: 0, poisDps: 0, dives: 0, swarmed: false,
+      poisT: 0, poisDps: 0, dives: 0, swarmed: false, block: 0,
       // A timed ability is first used at half its interval.
       timers: (b.abilities ?? []).map((a) => ('every' in a ? a.every / 2 : 0)),
     });
@@ -504,7 +509,7 @@ export class Game {
     const e: EnemyInst = {
       ...b, type, lane: from.lane, hp, maxHp: hp, rw: 0, x: from.x, y: from.y, wp: from.wp, dist: from.dist,
       slow: 0, slowAmt: RULES.slowFactor, stun: 0, stunImm: 0, mist: 0, burnT: 0, burnDps: 0, frost: 0, dead: false, flash: 0, bubble: 0,
-      bob: this.rng.next() * 6, smokeT: this.rng.next() * 0.3, poisT: 0, poisDps: 0, timers: [], dives: 0, swarmed: false, shield: 0,
+      bob: this.rng.next() * 6, smokeT: this.rng.next() * 0.3, poisT: 0, poisDps: 0, timers: [], dives: 0, swarmed: false, shield: 0, block: 0,
     };
     this.pushBack(e, back);
     return e;
@@ -557,9 +562,9 @@ export class Game {
         if (e.timers[i] > 0) return;
         let best: EnemyInst | null = null;
         for (const x of this.enemies)
-          if (x !== e && !x.dead && x.lane === e.lane && x.shield <= 0 && x.dist > e.dist && x.dist - e.dist <= a.radius && (!best || x.dist < best.dist)) best = x;
+          if (x !== e && !x.dead && x.lane === e.lane && x.shield <= 0 && x.block <= 0 && x.dist > e.dist && x.dist - e.dist <= a.radius && (!best || x.dist < best.dist)) best = x;
         if (!best) return; // keeps trying until someone walks ahead
-        best.shield = a.amount * this.hpMul; e.timers[i] = a.every;
+        best.block = a.hits; e.timers[i] = a.every;
         this.addFloat(best.x, best.y - 0.5, 'shield', '#9fe0a0', 0.7);
       } else if (a.kind === 'swarm') {
         if (!e.swarmed && e.hp / e.maxHp <= a.at) {
@@ -740,6 +745,8 @@ export class Game {
     this.floats = this.floats.filter((f) => f.t > 0);
     for (const c of this.coins) c.t -= dt;
     this.coins = this.coins.filter((c) => c.t > 0);
+    for (const s of this.pools) s.t -= dt;
+    if (this.pools.length) this.pools = this.pools.filter((s) => s.t > 0);
     for (const s of this.smoke) s.t -= dt;
     this.smoke = this.smoke.filter((s) => s.t > 0);
   }
@@ -759,7 +766,7 @@ export class Game {
       if (sp.poisonSplash) {
         for (const e of this.enemies)
           if (e !== prim && !e.dead && !e.bubble && canTarget(t, e) && dist(e.x - prim.x, e.y - prim.y) <= sp.poisonSplash)
-            this.poison(e, sp.poison * totalMult(b.el, e.el, e.trait, this.resist));
+            this.poison(e, sp.poison * totalMult(towerEl(t), e.el, e.trait, this.resist));
         this.floats.push({ x: prim.x, y: prim.y, ring: true, r: sp.poisonSplash, t: 0.3, life: 0.3, color: b.color });
       }
       if (sp.multi > 1) {
@@ -815,9 +822,14 @@ export class Game {
 
   private hit(e: EnemyInst, dmg: number, src: TowerInst | Element, o: HitOpts): void {
     if (e.bubble > 0) return;
-    const el = typeof src === 'string' ? src : TOWERS[src.type].el;
+    const el = typeof src === 'string' ? src : towerEl(src);
     if (e.trait?.kind === 'evasive' && !o.splash && this.rng.next() < RULES.evasiveDodge) {
       this.addFloat(e.x, e.y - 0.4, 'miss', '#8d8a99', 0.5);
+      return;
+    }
+    if (e.block > 0) {
+      e.block--;
+      this.addFloat(e.x, e.y - 0.4, e.block > 0 ? 'blocked' : 'shield broken', '#9fe0a0', 0.6);
       return;
     }
     const em = totalMult(el, e.el, e.trait, this.resist);
@@ -892,6 +904,11 @@ export class Game {
   private poison(e: EnemyInst, dps: number): void {
     e.poisDps = e.poisT > 0 ? Math.max(e.poisDps, dps) : dps;
     e.poisT = RULES.poisonDuration;
+    if (e.air) return;
+    // A puddle on the lane under it; a fresh one close by is refreshed instead of stacking.
+    const near = this.pools.find((p) => Math.abs(p.x - e.x) < 0.35 && Math.abs(p.y - e.y) < 0.35);
+    if (near) near.t = near.life;
+    else if (this.pools.length < 40) this.pools.push({ x: e.x, y: e.y + e.size * 0.6, t: RULES.poisonDuration, life: RULES.poisonDuration });
   }
 
   private bounty(e: EnemyInst): number {

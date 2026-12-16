@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { CHALLENGE } from '../src/data/challenge';
-import { ELEMENTS } from '../src/data/elements';
+import { ELEMENTS, type Element } from '../src/data/elements';
 import { ENEMIES, type EnemyId } from '../src/data/enemies';
 import { RULES } from '../src/data/rules';
 import { DEFAULT_LOADOUT, LOADOUT, TOWERS, type TowerId } from '../src/data/towers';
 import { challengeWave } from '../src/guardians/challenge';
 import { Game, type EnemyInst } from '../src/guardians/game';
-import { applyAuras, canTarget, stats, type TowerInst } from '../src/guardians/towers';
+import { applyAuras, canTarget, stats, towerEl, type TowerInst } from '../src/guardians/towers';
 import { cleanLoadout, newMeta, toggleLoadout } from '../src/meta/meta';
 
 const DT = 0.05;
-type Priv = { hit(e: EnemyInst, dmg: number, t: TowerInst, o: object): void };
+type Priv = { hit(e: EnemyInst, dmg: number, t: TowerInst | Element, o: object): void };
 
 /** A game on Meadow with one wave started and replaced by the given units. */
 function arena(units: EnemyId[], build: [number, number, TowerId, ('a' | 'b')?][] = []) {
@@ -282,6 +282,29 @@ describe('new Spoiled', () => {
     expect(rush.maxHp - rush.hp).toBeCloseTo(10);
     expect(crust.maxHp - crust.hp).toBeCloseTo(10);
   });
+  it('Sobe hits land and air; Goma turns Earth (Sniper) or Wood (Twin Kites) at level 3', () => {
+    const s = arena([], [[3, 2, 'sobe']]).towers[0];
+    expect(canTarget(s, { air: false })).toBe(true);
+    expect(canTarget(s, { air: true })).toBe(true);
+    const sn = arena([], [[3, 2, 'goma', 'a']]).towers[0], tk = arena([], [[3, 2, 'goma', 'b']]).towers[0];
+    expect(towerEl(sn)).toBe('earth');
+    expect(towerEl(tk)).toBe('wood');
+    expect(towerEl(arena([], [[3, 2, 'goma']]).towers[0])).toBe('neutral');
+    expect(canTarget(sn, { air: false })).toBe(false);
+  });
+  it('a poison hit leaves a puddle on the lane under land enemies only', () => {
+    const { g } = arena(['rockcake', 'bat']);
+    g.gap = 0.05;
+    run(g, 0.5);
+    const rock = g.enemies.find((e) => e.type === 'rockcake')!, bat = g.enemies.find((e) => e.type === 'bat')!;
+    (g as unknown as { poison(e: EnemyInst, d: number): void }).poison(bat, 5);
+    expect(g.pools.length).toBe(0);
+    (g as unknown as { poison(e: EnemyInst, d: number): void }).poison(rock, 5);
+    (g as unknown as { poison(e: EnemyInst, d: number): void }).poison(rock, 5);
+    expect(g.pools.length).toBe(1);
+    run(g, RULES.poisonDuration + 0.2);
+    expect(g.pools.length).toBe(0);
+  });
   it('the Spore heals ground units and the Toad shields the unit ahead', () => {
     const a = arena(['rockcake', 'spore']);
     a.g.gap = 0.05;
@@ -293,7 +316,15 @@ describe('new Spoiled', () => {
     const b = arena(['dumpling', 'toad']);
     b.g.gap = 1;
     run(b.g, 5);
-    expect(b.g.enemies.find((e) => e.type === 'dumpling')!.shield).toBe(50);
+    const dump = b.g.enemies.find((e) => e.type === 'dumpling')!;
+    expect(dump.block).toBe(1);
+    // The shield eats exactly one hit, then damage goes through.
+    const hp0 = dump.hp;
+    (b.g as unknown as Priv).hit(dump, 20, 'neutral', {});
+    expect(dump.hp).toBe(hp0);
+    expect(dump.block).toBe(0);
+    (b.g as unknown as Priv).hit(dump, 20, 'neutral', {});
+    expect(dump.hp).toBeLessThan(hp0);
   });
   it('Challenge pairs a Crust with runners and keeps every wave to two types', () => {
     for (let n = 1; n <= 200; n++) {

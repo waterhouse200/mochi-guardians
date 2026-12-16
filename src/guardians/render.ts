@@ -5,7 +5,7 @@ import { COLS, ROWS } from '../data/maps';
 import { RULES } from '../data/rules';
 import { TOWERS } from '../data/towers';
 import type { EnemyInst, Game, Rain } from './game';
-import { auraOf, stats, type TowerInst } from './towers';
+import { auraOf, stats, towerEl, type TowerInst } from './towers';
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
@@ -134,7 +134,7 @@ function tower(ctx: Ctx, g: Game, t: TowerInst, cell: number) {
   }
   drawMochi(
     ctx,
-    { kind: 'guardian', id: t.type, el: b.el, color: b.color, aura: !!b.aura, lvl: t.lvl, branch: t.branch, evo: g.meta.skin?.[t.type] ?? 0 },
+    { kind: 'guardian', id: t.type, el: towerEl(t), color: b.color, aura: !!b.aura, lvl: t.lvl, branch: t.branch, evo: g.meta.skin?.[t.type] ?? 0 },
     { cell, clock: g.clock, x: t.x, y: t.y, squash: t.squash, angle: t.angle, buffed: !!t.buff, mistRange: stats(t).mist ? stats(t).range : undefined },
   );  if (t.off! > 0) {
     // Knocked out by a boss: dimmed, with a countdown.
@@ -153,7 +153,7 @@ function enemy(ctx: Ctx, g: Game, e: EnemyInst, cell: number) {
     {
       cell, clock: g.clock, x: e.x, y: e.y, bob: e.bob, flash: e.flash > 0, burning: e.burnT > 0,
       slowed: e.slow > 0 || e.mist > 0, stunned: e.stun > 0, bubble: e.bubble > 0, hpFrac: e.hp / e.maxHp,
-      shield: e.shield > 0 ? (e.shieldEl ? EL_COLOR[e.shieldEl] : '#d8f5d0') : undefined,
+      shield: e.shield > 0 ? (e.shieldEl ? EL_COLOR[e.shieldEl] : '#d8f5d0') : e.block > 0 ? '#d8f5d0' : undefined,
     },
   );
 }
@@ -301,6 +301,20 @@ export function draw(ctx: Ctx, g: Game, view: View): void {
     const t = sel.tower, rr = stats(t).range * cell;
     ctx.strokeStyle = 'rgba(255,210,122,.85)'; ctx.fillStyle = 'rgba(255,210,122,.07)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc((t.x + 0.5) * cell, (t.y + 0.5) * cell, rr, 0, TAU); ctx.fill(); ctx.stroke();
+  }
+
+  // Poison puddles on the lane: a green blot with slow bubbles, fading out.
+  for (const p of g.pools) {
+    const a = Math.min(1, p.t / p.life * 2.5), age = p.life - p.t, px = p.x * cell, py = p.y * cell, r = cell * 0.3 * Math.min(1, 0.5 + age * 2);
+    ctx.fillStyle = `rgba(110,190,60,${0.42 * a})`;
+    ctx.beginPath(); ctx.ellipse(px, py, r, r * 0.45, 0, 0, TAU); ctx.ellipse(px + r * 0.5, py + r * 0.12, r * 0.5, r * 0.25, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = `rgba(60,130,40,${0.5 * a})`;
+    ctx.beginPath(); ctx.ellipse(px - r * 0.2, py, r * 0.45, r * 0.18, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = `rgba(200,245,140,${0.8 * a})`;
+    for (let i = 0; i < 3; i++) {
+      const k = (g.clock * 0.9 + i / 3 + p.x) % 1;
+      ctx.beginPath(); ctx.arc(px + (i - 1) * r * 0.45, py - k * cell * 0.18, cell * 0.035 * (1 - k * 0.5), 0, TAU); ctx.fill();
+    }
   }
 
   // Spoiled smoke trail.

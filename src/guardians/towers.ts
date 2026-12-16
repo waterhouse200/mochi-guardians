@@ -1,6 +1,7 @@
 import { dist } from '../core/dmath';
 import { RULES } from '../data/rules';
 import { TOWERS, type Branch, type Targets, type TowerId } from '../data/towers';
+import type { Element } from '../data/elements';
 
 export interface Buff {
   /** Damage bonus (0.1 = +10%). */
@@ -121,6 +122,11 @@ export function stats(t: TowerInst): Stats {
   return s;
 }
 
+/** The guardian's element; a Lv3 branch may change it (Goma). */
+export function towerEl(t: TowerInst): Element {
+  return branchOf(t)?.mod.el ?? TOWERS[t.type].el;
+}
+
 /** What the guardian can hit; a branch may narrow it. */
 export function targetsOf(t: TowerInst): Targets {
   return branchOf(t)?.mod.tg ?? TOWERS[t.type].tg;
@@ -141,7 +147,7 @@ export function applyAuras(towers: TowerInst[]): void {
     let best = 0;
     for (const l of lanterns) {
       const a = auraOf(l)!;
-      const d = a.d + (TOWERS[t.type].el === 'wood' ? a.wood : 0);
+      const d = a.d + (towerEl(t) === 'wood' ? a.wood : 0);
       if (dist(l.x - t.x, l.y - t.y) <= a.rad && d + a.r > best) {
         best = d + a.r;
         t.buff = a.range ? { d, r: a.r, range: a.range } : { d, r: a.r };

@@ -750,3 +750,13 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Change: journey start Sugar on Hard is Easy's +10% and on Hell +20%, rounded up to the next 10 (stage 1: 200 / 220 / 240; stage 100: 600 / 660 / 720). Why: owner decision (tried +15% / +30%, went back to +10% / +20%).
 - Follow-up: owner redrew Canyon (back to 41 tiles), Ribbon Road (41) and Honey Hook (43, four even switchbacks). With enemy HP x1.3 / x1.6: Hard with every mochi at Lv 15 (1 evolution): 99 stages 3★, stage 22 at 2★; Hell at Lv 25 (3 evolutions): all 100 at 3★. Nothing lost.
 - Follow-up: owner redrew Honey Hook (39 tiles, three wide sweeps, in and out on the right edge). HP x1.3 / x1.6. Hard with every mochi at Lv 16 (2 evolutions, +34%): 98 at 3★ (22, 24 at 2★). Hell at Lv 20 (2 evolutions, +42%): 94 at 3★ (24, 53, 75, 86, 88, 95 at 2★). Nothing lost.
+
+## 2026-12-16 — Fungus Toad shield blocks one hit
+- Change: the Toad's shield on the unit ahead now blocks that unit's next hit (any size), then breaks. Was a 50 × wave-HP shield that soaked damage. Still every 6 s, unit ahead within 2 tiles, never on a unit that already has a shield. The Ray's Water shield is unchanged.
+- Why: owner. In a packed group the Toad kept handing out 50-point shields, so the front units looked permanently shielded, like a bug.
+
+## 2026-12-16 — Sobe hits land and air; Goma picks an element at level 3
+- Change: Sobe (Phoenix Roost, Fire) now hits land and air (was air only). Damage, chain (2 more enemies, 4 with Ember Chain) and burn unchanged.
+- Change: Goma (Sky Ballista) stays air only and Neutral at Lv1–2. At level 3 the Sniper path turns it Earth and the Twin Kites path turns it Wood (`BranchMod.el`). Its numbers are unchanged.
+- Why: owner. Too many mochi were air only (Goma, Sobe, Yuki); Goma also had no element to counter fliers with.
+- Stage sim (`scripts/stage-sim.ts 1 100`, Easy, no levels, team incl. Sobe), together with the Toad change: bot clears 100/100 before and after; jars kept 1868 -> 1877 of 2000.

@@ -40,12 +40,12 @@ Lv2 = ×1.6 dmg, ×1.1 rate, +0.2 range, cost 1.0× build (owner decision 2026-1
 | Taro Tots | taro | Earth | ground | 70 | 10 dmg every 2 s in r1.3, 0.6 s stun (boss half) | stomp stun | Quake: 1.0 s stun | Tremor: 2× stomp rate, 0.4 s |
 | Ichi (was Chilli Puff) | ichigo daifuku | Fire | ground | 90 | 30 dmg, 0.7/s, r2.4, splash 0.9 | heavy splash | Inferno: hits burn +30% over 3 s | Big Boom: +50% splash, −20% rate |
 | Mimi (was Bluebelle) | mizu shingen | Water | both | 75 | 14 dmg, 1.2/s, r2.8, slow 40% 1.5 s | slow | Frostbite: slowed take +25% from all | Mist: no shots, 30% slow aura in range |
-| Goma (was Sesame) | black sesame | Neutral | air | 110 | 60 dmg, 0.8/s, r3.4 | anti-air | Sniper: +1 range, +60% dmg, −30% rate | Twin Kites: 2 bolts |
+| Goma (was Sesame) | black sesame | Neutral | air | 110 | 60 dmg, 0.8/s, r3.4 | anti-air | Sniper: turns Earth, +1 range, +60% dmg, −30% rate | Twin Kites: turns Wood, 2 bolts |
 | Wabi (was Glow) | warabi | Neutral | both (aura) | 80 | 6 dmg, 0.8/s; aura +10/15/20% dmg & rate, radius 1.5/1.5/2.0 | buff, no stack | Tempo: +30% rate, +10% dmg | Might: +30% dmg, +10% rate |
 | Mitsu (was Dollop) | kuromitsu | Neutral | none | 60 | +1 Sugar / 3 s (Lv2: 2 s) only while a wave runs | economy | Jam Jar: 2 per tick | Tip Jar: +3 per kill within 2 tiles |
 | Macchi (Thorn Grove) | matcha | Wood | ground | 80 | 18 dps incl. DoT, r2.8 | root 1 s + poison | Deep Roots: root 2 s | Spores: poison floor 3 tiles |
 | Kuri (Earth Catapult) | chestnut | Earth | ground | 140 | huge splash, longest ground range, 0.4/s | siege | Boulder: +50% splash | Caltrops: leaves knock-back trap tiles |
-| Sobe (Phoenix Roost) | isobe-yaki | Fire | air | 120 | chain-burn, hit jumps to 2 fliers | anti-air chain | Ember Chain: 4 hops | Scorch: burn ×2 |
+| Sobe (Phoenix Roost) | isobe-yaki | Fire | both | 120 | chain-burn, hit jumps to 2 more enemies | chain | Ember Chain: 4 hops | Scorch: burn ×2 |
 | Yuki (Tide Totem) | yukimi | Water | air | 100 | area slow pulse + moderate dmg to fliers | anti-air control | Freeze: 0.5 s freeze pulse | Deep Tide: +1 radius |
 | Yomo (Spirit Grove) | yomogi | Wood | both | 95 | 12 dmg, 1.0/s, r2.6; doubles adjacency affinity (+10%) for guardians touching it | support | Bloom: +10% dmg to Wood allies in r2 | Canopy: guardians in r2 ignore fog |
 
@@ -70,7 +70,7 @@ HP ×1.14 per wave inside a level, ×1.25 per level number, tier multiplier (Eas
 | Cinder Bat | Charcoal Bat | Fire | air | flier swarm | 35 / 2.4 | — | 8 |
 | Storm Ray | Spilled-Tea Ray | Water | air | flier tank | 140 / 1.2 | Shielded (Water) | 12 |
 | Seed Drone | Mould Spore | Wood | air | support | 60 / 1.4 | heals ground below 2%/s | 10 |
-| Shaman | Fungus Toad | Wood | ground | support | 70 / 1.0 | shields unit ahead (50) | 10 |
+| Shaman | Fungus Toad | Wood | ground | support | 70 / 1.0 | shields unit ahead (blocks 1 hit) | 10 |
 | Rock Shell | Stale Macaron Tortoise | Earth | ground | support | 120 / 0.7 | Rooted; Colossus takes half while alive | 10 |
 | Gold Beetle | Sugar Bunny (cute) | Neutral | ground | bounty | 60 / 2.4 | 8× bounty, no jar on leak | 40 |
 | Honey Moth | Honey Bee (cute) | Neutral | air | bounty | 40 / 2.6 | Evasive; 8×, no jar | 40 |

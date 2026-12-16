@@ -11,7 +11,7 @@ import { TOWERS, type TowerId } from '../data/towers';
 import { STAGES, stageInfo } from '../data/stages';
 import { Game, type MetaBonus, type Mode } from '../guardians/game';
 import { draw, fitView, type View } from '../guardians/render';
-import { auraOf, branchOf, upCost, type BranchKey, type Owner, type TowerInst, targetsOf } from '../guardians/towers';
+import { auraOf, branchOf, upCost, type BranchKey, type Owner, type TowerInst, targetsOf, towerEl } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 import { TIER_NAME, type Tier } from '../data/rules';
 import { addEnergy, adsLeft, blockName, maxSpeed, metaBonus, postGameAd, preGameAd, recordRun, spendEnergy, startPlay, totalStars, touchDay, useAd, type Reward } from '../meta/meta';
@@ -415,7 +415,7 @@ export function startApp(): Game {
       }
       if (a) line = `Ring ${a.rad}: allies +${Math.round(a.d * 100)}% dmg${a.r ? `, +${Math.round(a.r * 100)}% speed` : ''}${a.wood ? ` (Wood +${Math.round((a.d + a.wood) * 100)}%)` : ''}${a.range ? `, +${a.range} range` : ''}. No stacking.`;
       if (t.off! > 0) line = `Knocked out for ${Math.ceil(t.off!)} s. ` + line;
-      line = `<span class="tgTag" style="color:${EL_COLOR[b.el]}">${GLYPH[b.el]} ${tg}</span> ` + line;
+      { const te = towerEl(t); line = `<span class="tgTag" style="color:${EL_COLOR[te]}">${GLYPH[te]} ${tg}</span> ` + line; }
       const who = !g.coop ? '' : t.owner === 2 ? '<span class="pp ps">Shared</span> ' : `<span class="pp p${t.owner + 1}">P${t.owner + 1}</span> `;
       const P_ = `data-o="${t.owner}"`;
       body = `<div class="row">${portraitHtml(t.type, 46)}<div class="info"><b>${who}</b><b style="color:${b.color === '#4a4652' ? '#c9c2d2' : b.color}">${b.name}${br ? ' · ' + br.name : ''} <span class="bars">${[0, 1, 2, 3, 4].map((i) => `<i class="${i <= t.lvl ? 'on' : ''}"></i>`).join('')}</span></b><div class="chips">${chips}</div><small>${line}</small></div>`;
