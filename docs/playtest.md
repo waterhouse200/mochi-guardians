@@ -808,3 +808,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Co-op maps (owner): Map Sugar 240 on all six (five were 220), so each player starts with 144 Sugar.
 - Mochi levels (owner): Star Candy per level 30 / 50 / 70 / 90 / 125 / 165 / 205 / 250 / 300 / 350 / 410 / 475 / 540 / 600 / 660 / 725 / 790 / 860 / 935 / 1,015 / 1,095 / 1,180 / 1,265 / 1,350 / 1,435 / 1,525 / 1,600 / 1,685 / 1,770 / 1,860 / 1,975 / 2,060 / 2,150 / 2,250 / 2,400 (Lv 1–35; 34,245 in all, was 48,185). Damage per level unchanged, so Lv 31–35 damage stays at Claude's placeholder (+56.5 / 58 / 59.5 / 61 / 64%).
 - Why: owner's balance pass in the sheet; Forge and levels were too dear to reach.
+
+## 2026-12-18 — 200 waves: dearer mochi, tougher late waves
+- Changed (owner asked; amounts are Claude's, picked with the bot): in the 200 waves and online co-op, building and upgrading a mochi costs ×1.25 (rounded to 5), so Lv 1→5 is 12× the base price instead of 9.6×. Stages keep normal prices. Enemy HP growth `quad` 0.004 → 0.007: ×3.0 at wave 10 (was 2.8), ×25 at 50 (18), ×85 at 100 (56), ×310 at 200 (191). Online co-op uses the same HP curve.
+- Why: a bot with level-0 mochi cleared all 200 waves on Easy in 11 of 15 runs and filled every pad by wave ~80; the owner maxed everything too early.
+- Bot check after (5 maps × 3 runs, level-0 mochi, `scripts/challenge-sim.ts`): Easy ends wave 38–60, Hard 32–52, Hell 16–32; no run reaches wave 200 and no board fills up. Was: Easy 11/15 cleared, Hard 2/15, Hell all ~37.

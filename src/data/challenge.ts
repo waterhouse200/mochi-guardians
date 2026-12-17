@@ -6,8 +6,11 @@ export const CHALLENGE = {
   waves: 200,
   /** Everyone faces the same 200 waves, so builds can be compared. */
   seed: 20261210,
-  /** HP multiplier = 1 + lin·(n−1) + quad·(n−1)². About ×2.8 at wave 10, ×18 at 50, ×56 at 100, ×191 at 200. */
-  hp: { lin: 0.16, quad: 0.004 },
+  /**
+   * HP multiplier = 1 + lin·(n−1) + quad·(n−1)². About ×3.0 at wave 10, ×25 at 50, ×86 at 100, ×310 at 200.
+   * Owner request 2026-12-18 (levels must get tougher): quad 0.004 → 0.007.
+   */
+  hp: { lin: 0.16, quad: 0.007 },
   /** Wave size in "weight" units: base + perWave·n, capped. */
   budget: { base: 8, perWave: 0.35, max: 36 },
   /** How much of the budget one unit uses. */
@@ -46,6 +49,11 @@ export const CHALLENGE = {
    */
   income: { bonusBase: 20, bonusStep: 3, bonusEvery: 5, killMul: 0.85 },
   minEnemySpeed: 0.5,
+  /**
+   * Owner request 2026-12-18 (players maxed everything too early): building and upgrading a mochi costs this many
+   * times its usual Sugar in the 200 waves and online co-op, rounded to 5. Stages keep the normal prices.
+   */
+  costMul: 1.25,
   /**
    * Solo Challenge difficulty (owner request 2026-12-14: Hard and Hell were too easy).
    * units: minions per wave × this (bosses and the Bunny, Bee and Puff are not counted). hp: enemy HP × this.

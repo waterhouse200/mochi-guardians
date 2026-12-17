@@ -7,7 +7,6 @@ import { CHALLENGE } from '../src/data/challenge';
 import { challengeHp, challengeWave } from '../src/guardians/challenge';
 import { TOWERS } from '../src/data/towers';
 import { Game } from '../src/guardians/game';
-import { upCost } from '../src/guardians/towers';
 import { loadMap } from '../src/guardians/map';
 
 const DT = 0.05;
@@ -98,9 +97,9 @@ describe('co-op rules', () => {
     expect(g.zone(3, 7)).toBe(2);
     expect(g.zone(3, 8)).toBe(1);
     expect(g.build(3, 2, 'pip')!.owner).toBe(0);
-    expect([g.gold, g.gold2]).toEqual([start - TOWERS.pip.cost, start]);
+    expect([g.gold, g.gold2]).toEqual([start - g.buildCost('pip'), start]);
     expect(g.build(3, 12, 'mimi')!.owner).toBe(1);
-    expect(g.gold2).toBe(start - TOWERS.mimi.cost);
+    expect(g.gold2).toBe(start - g.buildCost('mimi'));
     expect(g.build(3, 7, 'pip')).toBeNull(); // the middle lane itself
   });
   it('a player cannot build on their side with their partner\'s Sugar', () => {
@@ -109,12 +108,18 @@ describe('co-op rules', () => {
     expect(g.build(3, 2, 'pip')).toBeNull();
     expect(g.build(3, 12, 'pip')).not.toBeNull();
   });
+  it('online co-op and the 200 waves charge 1.25× for mochi, rounded to 5; stages do not', () => {
+    const g = coop(), stage = new Game('meadow', 1);
+    expect(g.buildCost('pip')).toBe(Math.round((TOWERS.pip.cost * 1.25) / 5) * 5);
+    expect(stage.buildCost('pip')).toBe(TOWERS.pip.cost);
+    expect(new Game('maze', 1, { mode: 'challenge' }).buildCost('pip')).toBe(g.buildCost('pip'));
+  });
   it('upgrading and selling use the owner\'s purse', () => {
     const g = coop();
     const t = g.build(3, 10, 'mimi')!;
     g.gold = 9999; g.gold2 = 0;
     expect(g.upgrade(t)).toBe(false);
-    g.gold2 = upCost(t);
+    g.gold2 = g.upCostOf(t);
     expect(g.upgrade(t)).toBe(true);
     g.sell(t);
     expect([g.gold, g.gold2]).toEqual([9999, t.spent]);

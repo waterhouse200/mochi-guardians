@@ -436,15 +436,32 @@ export class Game {
     this.onChange();
   }
 
+  /** Price multiplier for mochi in this mode (200 waves and online co-op cost more). */
+  private get costMul(): number {
+    return this.mode === 'challenge' || this.endless ? CHALLENGE.costMul : 1;
+  }
+
+  /** Sugar to place a mochi of this type in this game. */
+  buildCost(type: TowerId): number {
+    const m = this.costMul, c = TOWERS[type].cost;
+    return m === 1 ? c : Math.round((c * m) / 5) * 5;
+  }
+
+  /** Sugar for this mochi's next upgrade in this game (0 at max). */
+  upCostOf(t: TowerInst): number {
+    const m = this.costMul, c = upCost(t);
+    return m === 1 || !c ? c : Math.round((c * m) / 5) * 5;
+  }
+
   towerAt(x: number, y: number): TowerInst | undefined {
     return this.towers.find((t) => t.x === x && t.y === y);
   }
 
   /** `by` is who builds; it only matters when helping on a stage, where there are no sides. */
   build(x: number, y: number, type: TowerId, by: 0 | 1 = 0): TowerInst | null {
-    const b = TOWERS[type], player = this.help ? by : this.zone(x, y);
-    if (this.over || !this.map.buildable(x, y) || this.towerAt(x, y) || !this.pay(player, b.cost)) return null;
-    const t: TowerInst = { type, x, y, lvl: 0, branch: null, cd: 0, spent: b.cost, angle: 0, squash: 0, buff: null, owner: player };
+    const cost = this.buildCost(type), player = this.help ? by : this.zone(x, y);
+    if (this.over || !this.map.buildable(x, y) || this.towerAt(x, y) || !this.pay(player, cost)) return null;
+    const t: TowerInst = { type, x, y, lvl: 0, branch: null, cd: 0, spent: cost, angle: 0, squash: 0, buff: null, owner: player };
     this.towers.push(t);
     this.used.add(type);
     this.sel = { tower: t };
@@ -456,7 +473,7 @@ export class Game {
   /** Lv1→2, and Lv3→4→5 after the split. Lv2→3 goes through chooseBranch. */
   upgrade(t: TowerInst): boolean {
     if (t.lvl === 1 || t.lvl >= RULES.maxLvl) return false;
-    const c = upCost(t);
+    const c = this.upCostOf(t);
     if (!this.pay(t.owner, c)) return false;
     t.spent += c; t.lvl++;
     this.addFloat(t.x + 0.5, t.y, 'Lv' + (t.lvl + 1) + ' ✨', '#ffd27a', 0.8);
@@ -466,7 +483,7 @@ export class Game {
 
   chooseBranch(t: TowerInst, branch: BranchKey): boolean {
     if (t.lvl !== 1 || !TOWERS[t.type].branches['abc'.indexOf(branch)]) return false;
-    const c = upCost(t);
+    const c = this.upCostOf(t);
     if (!this.pay(t.owner, c)) return false;
     t.spent += c; t.lvl = 2; t.branch = branch;
     this.addFloat(t.x + 0.5, t.y, branchOf(t)!.name + ' ✨', '#ffd27a', 0.8);

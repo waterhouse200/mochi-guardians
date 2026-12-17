@@ -70,7 +70,7 @@ describe('online co-op', () => {
     applyCmd(g, { a: 'sell', p: 1, x: 3, y: 2 });
     expect([g.towers.length, g.towers[0].lvl, g.gold]).toEqual([1, 0, gold]);
     applyCmd(g, { a: 'sell', p: 0, x: 3, y: 2 });
-    expect(g.gold).toBe(gold + TOWERS.pip.cost);
+    expect(g.gold).toBe(gold + g.buildCost('pip'));
   });
   it('each player\'s guardians use that player\'s own upgrades', () => {
     const g = mkGame(1);

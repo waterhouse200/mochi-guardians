@@ -11,7 +11,7 @@ import { TOWERS, type TowerId } from '../data/towers';
 import { STAGES, stageInfo } from '../data/stages';
 import { Game, type MetaBonus, type Mode } from '../guardians/game';
 import { draw, fitView, type View } from '../guardians/render';
-import { auraOf, branchOf, upCost, type BranchKey, type Owner, type TowerInst, targetsOf, towerEl } from '../guardians/towers';
+import { auraOf, branchOf, type BranchKey, type Owner, type TowerInst, targetsOf, towerEl } from '../guardians/towers';
 import { wavePreview } from '../guardians/waves';
 import { TIER_NAME, type Tier } from '../data/rules';
 import { addEnergy, adsLeft, blockName, maxSpeed, metaBonus, postGameAd, preGameAd, recordRun, spendEnergy, startPlay, totalStars, touchDay, useAd, type Reward } from '../meta/meta';
@@ -197,7 +197,7 @@ export function startApp(): Game {
       { text: 'Start wave 1. Your mochi shoots by itself.', target: () => vis('#waveBtn'), done: () => g.wave >= 1 },
       { text: 'Stop the Spoiled before they reach the jars!', target: () => null, done: () => g.phase === 'build' && g.wave >= 1 },
       { text: 'Sugar left over? Spend it! Build more mochi on the pads. One mochi is not enough.', hold: true,
-        enter: () => { let best = -1; for (let y = 0; y < g.map.rows; y++) for (let x = 0; x < g.map.cols; x++) if (g.map.buildable(x, y) && !g.towerAt(x, y)) { const n = laneNear(x, y, 2.2) * 10 - y; if (n > best) { best = n; P = [x, y]; } } topUp(Math.min(...g.loadout.map((k) => TOWERS[k].cost))); },
+        enter: () => { let best = -1; for (let y = 0; y < g.map.rows; y++) for (let x = 0; x < g.map.cols; x++) if (g.map.buildable(x, y) && !g.towerAt(x, y)) { const n = laneNear(x, y, 2.2) * 10 - y; if (n > best) { best = n; P = [x, y]; } } topUp(Math.min(...g.loadout.map((k) => g.buildCost(k)))); },
         target: () => g.towerAt(P[0], P[1]) ? null : vis('[data-a="build"]') ?? cellRect(P[0], P[1]),
         done: () => g.towers.length >= 2 },
       { text: 'The circle is its range. A mochi only hits the Spoiled inside it, so build next to the path.', hold: true,
@@ -205,11 +205,11 @@ export function startApp(): Game {
         target: () => { const t = tw(); return t ? cellRect(t.x, t.y) : null; },
         done: () => performance.now() - tipAt > 5000 },
       { text: 'Level up your mochi.', hold: true,
-        enter: () => { const t = tw()!; topUp(upCost(t)); g.sel = { tower: t }; g.onChange(); },
+        enter: () => { const t = tw()!; topUp(g.upCostOf(t)); g.sel = { tower: t }; g.onChange(); },
         target: () => vis('[data-a="up"]') ?? cellRect(tw()!.x, tw()!.y),
         done: () => tw()!.lvl >= 1 },
       { text: 'Level 3 splits into a path. Pick one!', hold: true,
-        enter: () => { const t = tw()!; topUp(upCost(t)); g.sel = { tower: t }; g.onChange(); },
+        enter: () => { const t = tw()!; topUp(g.upCostOf(t)); g.sel = { tower: t }; g.onChange(); },
         target: () => vis('#panel .row.split') ?? cellRect(tw()!.x, tw()!.y),
         done: () => tw()!.lvl >= 2 },
       { text: 'Rocks and trees block pads. Tap this one, then Clear.', hold: true,
@@ -395,7 +395,7 @@ export function startApp(): Game {
     let body = '';
     const s = g.sel;
     if (s && 'tower' in s) {
-      const t = s.tower, b = TOWERS[t.type], cost = upCost(t), st = g.statsOf(t), br = branchOf(t);
+      const t = s.tower, b = TOWERS[t.type], cost = g.upCostOf(t), st = g.statsOf(t), br = branchOf(t);
       const tgt = targetsOf(t), tg = tgt === 'both' ? 'Air + Land' : tgt === 'air' ? 'Air only' : tgt === 'none' ? 'no attack' : 'Land only';
       const a = auraOf(t);
       const chip = (k: string, v: string) => `<span class="sc"><i>${k}</i>${v}</span>`;
@@ -450,7 +450,7 @@ export function startApp(): Game {
       body = '<div class="row">' + g.loadout.map((k) => {
         const b = TOWERS[k];
         const tg = b.tg === 'both' ? 'A+L' : b.tg === 'air' ? 'AIR' : b.tg === 'none' ? 'ECO' : 'LAND';
-        return `<button class="slot ${s ? 'ready' : ''}" data-a="build" data-t="${k}" data-o="${o ?? (g.coop ? 'any' : 0)}" data-cost="${b.cost}" style="--c:${b.color}"><span class="tg">${tg}</span><span class="elc" style="background:${EL_COLOR[b.el]}">${GLYPH[b.el]}</span>${portraitHtml(k, 40)}<b>${b.name}</b><small>${IC.sugar}${b.cost}</small></button>`;
+        return `<button class="slot ${s ? 'ready' : ''}" data-a="build" data-t="${k}" data-o="${o ?? (g.coop ? 'any' : 0)}" data-cost="${g.buildCost(k)}" style="--c:${b.color}"><span class="tg">${tg}</span><span class="elc" style="background:${EL_COLOR[b.el]}">${GLYPH[b.el]}</span>${portraitHtml(k, 40)}<b>${b.name}</b><small>${IC.sugar}${g.buildCost(k)}</small></button>`;
       }).join('') + '</div>';
       const perks = g.perksTaken.length ? ` · ${g.perksTaken.length} perk${g.perksTaken.length > 1 ? 's' : ''}` : '';
       const pick = o === null ? 'Pick a guardian for this pad.'

@@ -35,14 +35,14 @@ function botRun(seed: number) {
       // Build while good spots are free (team in turn, air mochi on air-heavy waves are still useful later).
       const [id, br] = TEAM[k % TEAM.length];
       const free = pads(g).filter(([x, y]) => !g.towerAt(x, y)).map(([x, y]) => ({ x, y, c: cover(g, x, y, TOWERS[id].range) })).sort((a, b) => b.c - a.c)[0];
-      const up = g.towers.filter((t) => t.lvl < RULES.maxLvl).sort((a, b) => a.lvl - b.lvl || upCost(a) - upCost(b))[0];
+      const up = g.towers.filter((t) => t.lvl < RULES.maxLvl).sort((a, b) => a.lvl - b.lvl || g.upCostOf(a) - g.upCostOf(b))[0];
       // Prefer building on a spot that reaches 4+ lane tiles; otherwise upgrade the lowest guardian.
       if (free && free.c >= 4 && (!up || up.lvl >= 1)) {
-        if (g.gold < TOWERS[id].cost) return;
+        if (g.gold < g.buildCost(id)) return;
         pay(() => g.build(free.x, free.y, id)); k++; continue;
       }
       if (up) {
-        if (g.gold < upCost(up)) return;
+        if (g.gold < g.upCostOf(up)) return;
         const b = TEAM.find(([t]) => t === up.type)?.[1] ?? 'a';
         pay(() => (up.lvl === 1 ? g.chooseBranch(up, b) : g.upgrade(up))); continue;
       }
