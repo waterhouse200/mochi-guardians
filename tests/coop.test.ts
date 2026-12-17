@@ -211,7 +211,7 @@ describe('online co-op follows the 200-wave mode (owner 2026-12-17)', () => {
   it('each player has their own Forge with the co-op prices and ladder', () => {
     const g = new Game('coopLanes', 3, { coop: true });
     g.gold = g.gold2 = 1e6;
-    expect(g.forgeCostFor(1)).toBe(RULES.coop.forge.start);
+    expect(g.forgeCostFor(1)).toBe(RULES.coop.forge.prices[0]);
     expect(g.forge(1)).toBe(true);
     expect(g.forgeBonus(1)).toBe(RULES.coop.forge.bonus[0]);
     expect(g.forgeBonus(0)).toBe(0);

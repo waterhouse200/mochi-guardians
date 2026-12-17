@@ -36,8 +36,8 @@ export const CHALLENGE = {
   perkEvery: 5,
   perkChoices: 3,
   /** Sugar Forge: spend Sugar for a permanent (this run) damage boost. cost = base × growth^level. */
-  /** Sugar Forge in the Challenge: first price and how many levels can be bought (ladder in RULES.forge). */
-  forge: { start: 1000, levels: 10 },
+  /** Sugar Forge in the Challenge: price of each level (owner's sheet, 2026-12-18; bonus in RULES.forge). */
+  forge: { prices: [500, 850, 1350, 2000, 2750, 3500, 4250, 5000, 6000, 7250] },
   /** Sugar to clear one tree or rock in the solo Challenge. Journey stages pay a tenth (STAGES.clearCost). */
   clearCost: 2000,
   /**

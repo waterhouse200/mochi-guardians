@@ -1,5 +1,4 @@
-import { powi } from '../core/dmath';
-import { RULES, type Tier } from '../data/rules';
+import { type Tier } from '../data/rules';
 import { makeRng, type Rng } from '../core/rng';
 import { CHALLENGE, PERKS, type PerkDef } from '../data/challenge';
 import { ENEMIES, type EnemyId } from '../data/enemies';
@@ -69,8 +68,7 @@ export function rollPerks(rng: Rng, allow: (p: PerkDef) => boolean = () => true)
   return rng.shuffle(PERKS.filter(allow)).slice(0, C.perkChoices);
 }
 
-/** Price of Forge level `level + 1` when the first level costs `start`. */
-export function forgeCost(level: number, start: number = C.forge.start): number {
-  const F = RULES.forge;
-  return Math.floor((start * powi(F.growth, level)) / F.roundTo) * F.roundTo;
+/** Price of Forge level `level + 1` from a mode's price list. */
+export function forgeCost(level: number, prices: readonly number[] = C.forge.prices): number {
+  return prices[Math.min(level, prices.length - 1)];
 }

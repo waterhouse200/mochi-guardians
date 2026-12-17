@@ -20,7 +20,7 @@ describe('mochi levels', () => {
     s.candy = 100000;
     const costs: number[] = [];
     while (rankCost(s, 'pip') !== null) { costs.push(rankCost(s, 'pip')!); expect(buyRank(s, 'pip')).toBe(true); }
-    expect(costs).toEqual([30, 50, 80, 120, 180, 220, 280, 350, 425, 525]);
+    expect(costs).toEqual([30, 50, 70, 90, 125, 165, 205, 250, 300, 350]);
     expect(s.ranks.pip).toBe(10);
     expect(buyRank(s, 'pip')).toBe(false);
     expect(s.ranks.ichi).toBe(0); // nobody else moved
@@ -44,7 +44,7 @@ describe('mochi levels', () => {
     s.frags.pip = 10000;
     expect(upgradeChar(s, 'pip')).toBe(true); // 1 star
     expect(rankCap(s, 'pip')).toBe(15);
-    expect(rankCost(s, 'pip')).toBe(575); // level 11 in the owner table
+    expect(rankCost(s, 'pip')).toBe(410); // level 11 in the owner table
     expect(rankCost(s, 'pip')!).toBeGreaterThan(levelCost(9));
     while (buyRank(s, 'pip'));
     expect(s.ranks.pip).toBe(15);

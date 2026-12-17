@@ -103,8 +103,8 @@ export const STAGES = {
    * Sugar Forge on a stage: the late Sugar sink once every pad is built and upgraded. Each level is +dmg for every
    * guardian and the hero, for this stage only. costs[i] = Sugar for level i+1.
    */
-  /** Sugar Forge in a stage: first price and how many levels can be bought (ladder in RULES.forge). */
-  forge: { start: 300, levels: 7 },
+  /** Sugar Forge in a stage: price of each level (owner's sheet, 2026-12-18; bonus in RULES.forge). */
+  forge: { prices: [250, 500, 800, 1200, 1500, 1900, 2250] },
   /** Sugar to clear one tree or rock and build there on a journey stage: 10% of the Challenge price (CHALLENGE.clearCost). Solo only. */
   clearCost: 200,
   escortShare: 0.45,

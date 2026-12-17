@@ -21,22 +21,22 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 const forge: (string | number)[][] = [['Mode', 'Forge level', 'Price of this level', 'Sugar spent in total', 'Damage bonus (total)']];
 for (const [mode, def] of [['Stage', STAGES.forge], ['200 waves', CHALLENGE.forge]] as const) {
   let sum = 0;
-  for (let l = 0; l < Math.min(def.levels, RULES.forge.bonus.length); l++) {
-    const c = forgeCost(l, def.start); sum += c;
+  for (let l = 0; l < Math.min(def.prices.length, RULES.forge.bonus.length); l++) {
+    const c = forgeCost(l, def.prices); sum += c;
     forge.push([mode, l + 1, c, sum, `${Math.round(RULES.forge.bonus[l] * 100)}%`]);
   }
 }
 {
   const F = RULES.coop.forge; let sum = 0;
-  for (let l = 0; l < Math.min(F.levels, F.bonus.length); l++) {
-    const c = forgeCost(l, F.start); sum += c;
+  for (let l = 0; l < Math.min(F.prices.length, F.bonus.length); l++) {
+    const c = forgeCost(l, F.prices); sum += c;
     forge.push(['Co-op (each player)', l + 1, c, sum, `${Math.round(F.bonus[l] * 100)}%`]);
   }
 }
 
 // Guardians
 const maxMochi = META.levels.dmg[META.levels.dmg.length - 1] + META.star.bonus[META.star.bonus.length - 1];
-const maxForge = RULES.forge.bonus[CHALLENGE.forge.levels - 1];
+const maxForge = RULES.forge.bonus[CHALLENGE.forge.prices.length - 1];
 const g: (string | number)[][] = [['Guardian', 'Mochi', 'Element', 'Hits', 'Level', 'Branch', 'Sugar spent in total', 'Damage per hit', 'Hits per second',
   'Targets per shot', 'Damage per second', 'DPS per 100 Sugar', `DPS with max mochi (+${Math.round(maxMochi * 100)}%)`,
   `DPS with max mochi + max 200-wave Forge (+${Math.round(maxForge * 100)}%)`, 'Range (tiles)', 'Extra']];

@@ -802,3 +802,9 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Placeholders (Claude's, until the owner sets them in the sheet): star damage bonus 0 / 0 / 2 / 4 / 6 / 8% at 0★–5★ (keeps the +8% cap and the old values for each look); Lv 31–35 cost 2,950 / 3,150 / 3,400 / 3,650 / 3,950 Star Candy and +56.5 / 58 / 59.5 / 61 / 64% damage.
 - Saves from before this move every mochi up one star when loaded, so no player loses a look, levels or power.
 - Why: owner wants cheaper, more frequent evolutions starting from zero.
+
+## 2026-12-18 — Owner's sheet: Forge prices, co-op start Sugar, mochi level prices
+- Forge (owner): price per level is now a list per mode instead of ×1.75 a level. Stage 250 / 500 / 800 / 1,200 / 1,500 / 1,900 / 2,250 (8,400 for all 7, was 19,600). 200 waves and co-op (each player) 500 / 850 / 1,350 / 2,000 / 2,750 / 3,500 / 4,250 / 5,000 / 6,000 / 7,250 (33,450 for all 10, was 357,700). Damage bonus in total for every mode 1 / 2 / 3 / 5 / 7 / 9 / 12 / 15 / 18 / 21% (was 1 / 2 / 3 / 4 / 6 / 8 / 11 / 14 / 17 / 20%).
+- Co-op maps (owner): Map Sugar 240 on all six (five were 220), so each player starts with 144 Sugar.
+- Mochi levels (owner): Star Candy per level 30 / 50 / 70 / 90 / 125 / 165 / 205 / 250 / 300 / 350 / 410 / 475 / 540 / 600 / 660 / 725 / 790 / 860 / 935 / 1,015 / 1,095 / 1,180 / 1,265 / 1,350 / 1,435 / 1,525 / 1,600 / 1,685 / 1,770 / 1,860 / 1,975 / 2,060 / 2,150 / 2,250 / 2,400 (Lv 1–35; 34,245 in all, was 48,185). Damage per level unchanged, so Lv 31–35 damage stays at Claude's placeholder (+56.5 / 58 / 59.5 / 61 / 64%).
+- Why: owner's balance pass in the sheet; Forge and levels were too dear to reach.

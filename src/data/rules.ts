@@ -65,8 +65,8 @@ export const RULES = {
      * Online co-op (owner 2026-12-17): enemy HP, Hard/Hell minions and Sugar follow the 200-wave mode (CHALLENGE.hp,
      * CHALLENGE.tier, CHALLENGE.income), and each player gets the full end-of-wave bonus. Waves 1–10 stay Level 1's.
      */
-    /** Each player's own Forge: first price, levels, and total damage bonus by level (owner will set these). */
-    forge: { start: 1000, levels: 10, bonus: [0.01, 0.02, 0.03, 0.04, 0.06, 0.08, 0.11, 0.14, 0.17, 0.2] },
+    /** Each player's own Forge: price of each level and total damage bonus by level (owner's sheet, 2026-12-18). */
+    forge: { prices: [500, 850, 1350, 2000, 2750, 3500, 4250, 5000, 6000, 7250], bonus: [0.01, 0.02, 0.03, 0.05, 0.07, 0.09, 0.12, 0.15, 0.18, 0.21] },
     /**
      * After wave `from`, enemies may resist cold (slows and mist work `cut` as well) or stuns (stun, root and
      * knock-back `cut` as long/far). The share of enemies with one grows from 0 at `from` to all of them at `fullAt`.
@@ -74,11 +74,10 @@ export const RULES = {
     resist: { from: 100, fullAt: 200, cut: 0.5 },
   },
   /**
-   * Sugar Forge (owner's ladder, 2026-12-11). `bonus[n-1]` is the total damage bonus at level n. Each level costs
-   * `growth` times the one before, rounded down to `roundTo`; the first price is per mode. In co-op each player
-   * has their own Forge: own Sugar, own guardians.
+   * Sugar Forge (owner's sheet, 2026-12-18). `bonus[n-1]` is the total damage bonus at level n. Prices are per mode
+   * (`prices[n-1]` = Sugar for level n). In co-op each player has their own Forge: own Sugar, own guardians.
    */
-  forge: { bonus: [0.01, 0.02, 0.03, 0.04, 0.06, 0.08, 0.11, 0.14, 0.17, 0.2], growth: 1.75, roundTo: 50 },
+  forge: { bonus: [0.01, 0.02, 0.03, 0.05, 0.07, 0.09, 0.12, 0.15, 0.18, 0.21] },
   /** Extra-target search radius around the primary target, by target count. */
   multiRadius: { 2: 1.2, 3: 0.7 } as Record<number, number>,
 

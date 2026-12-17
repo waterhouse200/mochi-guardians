@@ -118,7 +118,7 @@ export const MAPS: Record<MapId, MapDef> = {
     coop: { split: 'rows', sharedRows: [7] },
   },
   coopBridges: {
-    id: 'coopBridges', name: 'Twin Bridges', gold: 220, cols: 10, rows: 15,
+    id: 'coopBridges', name: 'Twin Bridges', gold: 240, cols: 10, rows: 15,
     lanes: [
       [[0, 0], [0, 2], [3, 2], [3, 0], [5, 0], [5, 2], [7, 2], [7, 0], [9, 0], [9, 6], [7, 6], [7, 4], [5, 4], [5, 5], [3, 5], [3, 4], [0, 4], [0, 7], [9, 7]],
       [[0, 14], [0, 12], [3, 12], [3, 14], [5, 14], [5, 12], [7, 12], [7, 14], [9, 14], [9, 8], [7, 8], [7, 10], [5, 10], [5, 9], [3, 9], [3, 10], [0, 10], [0, 7], [9, 7]],
@@ -126,7 +126,7 @@ export const MAPS: Record<MapId, MapDef> = {
     coop: { split: 'rows', sharedRows: [7] },
   },
   coopLShoes: {
-    id: 'coopLShoes', name: 'L Shoes', gold: 220, cols: 10, rows: 15,
+    id: 'coopLShoes', name: 'L Shoes', gold: 240, cols: 10, rows: 15,
     lanes: [
       [[0, 0], [3, 0], [3, 2], [0, 2], [0, 4], [5, 4], [5, 0], [8, 0], [8, 6], [0, 6], [0, 7], [9, 7]],
       [[0, 14], [3, 14], [3, 12], [0, 12], [0, 10], [5, 10], [5, 14], [8, 14], [8, 8], [0, 8], [0, 7], [9, 7]],
@@ -134,7 +134,7 @@ export const MAPS: Record<MapId, MapDef> = {
     coop: { split: 'rows', sharedRows: [7] },
   },
   coopInsider: {
-    id: 'coopInsider', name: 'Insider Attack', gold: 220, cols: 10, rows: 15,
+    id: 'coopInsider', name: 'Insider Attack', gold: 240, cols: 10, rows: 15,
     lanes: [
       [[9, 0], [9, 5], [3, 5], [3, 2], [5, 2], [5, 3], [7, 3], [7, 0], [0, 0], [0, 2], [1, 2], [1, 4], [0, 4], [0, 7], [9, 7]],
       [[9, 14], [9, 9], [3, 9], [3, 12], [5, 12], [5, 11], [7, 11], [7, 14], [0, 14], [0, 12], [1, 12], [1, 10], [0, 10], [0, 7], [9, 7]],
@@ -142,7 +142,7 @@ export const MAPS: Record<MapId, MapDef> = {
     coop: { split: 'rows', sharedRows: [7] },
   },
   coopTough: {
-    id: 'coopTough', name: 'Tough Stands', gold: 220, cols: 10, rows: 15,
+    id: 'coopTough', name: 'Tough Stands', gold: 240, cols: 10, rows: 15,
     lanes: [
       [[9, 0], [0, 0], [0, 2], [5, 2], [5, 4], [7, 4], [7, 2], [9, 2], [9, 6], [3, 6], [3, 4], [0, 4], [0, 7], [9, 7]],
       [[9, 14], [0, 14], [0, 12], [5, 12], [5, 10], [7, 10], [7, 12], [9, 12], [9, 8], [3, 8], [3, 10], [0, 10], [0, 7], [9, 7]],
@@ -150,7 +150,7 @@ export const MAPS: Record<MapId, MapDef> = {
     coop: { split: 'rows', sharedRows: [7] },
   },
   coopKeys: {
-    id: 'coopKeys', name: 'Key Points', gold: 220, cols: 10, rows: 15,
+    id: 'coopKeys', name: 'Key Points', gold: 240, cols: 10, rows: 15,
     lanes: [
       [[0, 0], [0, 3], [3, 3], [3, 0], [5, 0], [5, 3], [7, 3], [7, 0], [9, 0], [9, 6], [7, 6], [7, 5], [0, 5], [0, 7], [9, 7]],
       [[0, 14], [0, 11], [3, 11], [3, 14], [5, 14], [5, 11], [7, 11], [7, 14], [9, 14], [9, 8], [7, 8], [7, 9], [0, 9], [0, 7], [9, 7]],

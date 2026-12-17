@@ -338,7 +338,7 @@ export class Game {
     return true;
   }
 
-  private get forgeDef(): { start: number; levels: number } {
+  private get forgeDef(): { prices: readonly number[] } {
     return this.endless ? RULES.coop.forge : this.mode === 'challenge' ? CHALLENGE.forge : STAGES.forge;
   }
 
@@ -359,11 +359,11 @@ export class Game {
   }
 
   forgeMaxedFor(o: 0 | 1 = 0): boolean {
-    return this.forgeLvls[o] >= Math.min(this.forgeDef.levels, this.forgeLadder.length);
+    return this.forgeLvls[o] >= Math.min(this.forgeDef.prices.length, this.forgeLadder.length);
   }
 
   forgeCostFor(o: 0 | 1 = 0): number {
-    return forgeCost(this.forgeLvls[o], this.forgeDef.start);
+    return forgeCost(this.forgeLvls[o], this.forgeDef.prices);
   }
 
   canForgeFor(o: 0 | 1 = 0): boolean {
