@@ -265,7 +265,7 @@ export class Game {
   statsOf(t: TowerInst): Stats {
     const mt = t.owner === 1 && this.meta2 ? this.meta2 : this.meta;
     const s = stats(t), el = towerEl(t), cb = mt.char[t.type] ?? 0, m = this.mods;
-    const f = (1 + RULES.rankDmg * mt.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + this.forgeBonus(t.owner === 1 ? 1 : 0));
+    const f = (1 + RULES.rankDmg * mt.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + this.forgeBonus(t.owner === 1 ? 1 : 0)) * (this.hard200 ? CHALLENGE.dmgMul : 1);
     s.dmg *= f; s.poison *= f;
     s.rate *= 1 + m.rate;
     s.range += m.range;
@@ -436,20 +436,24 @@ export class Game {
     this.onChange();
   }
 
-  /** Price multiplier for mochi in this mode (200 waves and online co-op cost more). */
-  private get costMul(): number {
-    return this.mode === 'challenge' || this.endless ? CHALLENGE.costMul : 1;
+  /** 200 waves and online co-op: mochi cost more and hit harder (CHALLENGE.costMul / dmgMul). */
+  private get hard200(): boolean {
+    return this.mode === 'challenge' || this.endless;
+  }
+
+  private costMul(type: TowerId): number {
+    return this.hard200 ? CHALLENGE.costMulEl[TOWERS[type].el] ?? CHALLENGE.costMul : 1;
   }
 
   /** Sugar to place a mochi of this type in this game. */
   buildCost(type: TowerId): number {
-    const m = this.costMul, c = TOWERS[type].cost;
+    const m = this.costMul(type), c = TOWERS[type].cost;
     return m === 1 ? c : Math.round((c * m) / 5) * 5;
   }
 
   /** Sugar for this mochi's next upgrade in this game (0 at max). */
   upCostOf(t: TowerInst): number {
-    const m = this.costMul, c = upCost(t);
+    const m = this.costMul(t.type), c = upCost(t);
     return m === 1 || !c ? c : Math.round((c * m) / 5) * 5;
   }
 

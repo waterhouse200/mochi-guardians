@@ -108,10 +108,13 @@ describe('co-op rules', () => {
     expect(g.build(3, 2, 'pip')).toBeNull();
     expect(g.build(3, 12, 'pip')).not.toBeNull();
   });
-  it('online co-op and the 200 waves charge 1.25× for mochi, rounded to 5; stages do not', () => {
+  it('online co-op and the 200 waves charge more for mochi (Neutral most), rounded to 5, and hit harder; stages do not', () => {
     const g = coop(), stage = new Game('meadow', 1);
-    expect(g.buildCost('pip')).toBe(Math.round((TOWERS.pip.cost * 1.25) / 5) * 5);
+    expect(g.buildCost('pip')).toBe(Math.round((TOWERS.pip.cost * 1.3) / 5) * 5); // Neutral
+    expect(g.buildCost('mimi')).toBe(Math.round((TOWERS.mimi.cost * 1.15) / 5) * 5); // Water
     expect(stage.buildCost('pip')).toBe(TOWERS.pip.cost);
+    const a = g.build(3, 2, 'pip')!, b = stage.build(3, 2, 'pip')!;
+    expect(g.statsOf(a).dmg).toBeCloseTo(stage.statsOf(b).dmg * 1.15);
     expect(new Game('maze', 1, { mode: 'challenge' }).buildCost('pip')).toBe(g.buildCost('pip'));
   });
   it('upgrading and selling use the owner\'s purse', () => {

@@ -813,3 +813,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Changed (owner asked; amounts are Claude's, picked with the bot): in the 200 waves and online co-op, building and upgrading a mochi costs ×1.25 (rounded to 5), so Lv 1→5 is 12× the base price instead of 9.6×. Stages keep normal prices. Enemy HP growth `quad` 0.004 → 0.007: ×3.0 at wave 10 (was 2.8), ×25 at 50 (18), ×85 at 100 (56), ×310 at 200 (191). Online co-op uses the same HP curve.
 - Why: a bot with level-0 mochi cleared all 200 waves on Easy in 11 of 15 runs and filled every pad by wave ~80; the owner maxed everything too early.
 - Bot check after (5 maps × 3 runs, level-0 mochi, `scripts/challenge-sim.ts`): Easy ends wave 38–60, Hard 32–52, Hell 16–32; no run reaches wave 200 and no board fills up. Was: Easy 11/15 cleared, Hard 2/15, Hell all ~37.
+
+## 2026-12-18 — 200 waves retune (previous change too tough)
+- Changed (owner: "too tough, 20% more is okay; mochi cost slightly more, Neutral most, and more power to make up for it"; amounts are Claude's): enemy HP `quad` 0.007 → 0.005, about 20% above the original curve (×2.9 at wave 10, ×21 at 50, ×67 at 100, ×230 at 200). In the 200 waves and online co-op mochi cost ×1.15 (Neutral ×1.3), rounded to 5, and deal ×1.15 damage. Stages unchanged.
+- Bot check (5 maps × 3 runs, level-0 mochi): Easy ends wave 60–200 (5 of 15 clear), Hard 38–120, Hell 27–38. When the bot survives, half its mochi reach Lv 5 around wave 140–175 and all of them around 167–190 (owner fills the whole map at about wave 150).

@@ -27,7 +27,7 @@ function waveHp(n: number) { let hp = 0; for (const [id, c] of challengeWave(n))
 function botRun(seed: number) {
   const g = new Game(MAP, seed, { mode: 'challenge', hero: 'momo', meta: NONE });
   g.tier = TIER; g.reset(MAP);
-  const rows: { n: number; hp: number; earned: number; total: number; spent: number; towers: number; jars: number }[] = [];
+  const rows: { n: number; hp: number; earned: number; total: number; spent: number; towers: number; maxed: number; jars: number }[] = [];
   let earned = g.gold, spent = 0, waveEarn = 0, k = 0;
   const pay = (f: () => unknown) => { const before = g.gold; f(); spent += Math.max(0, before - g.gold); };
   const spend = () => {
@@ -58,7 +58,7 @@ function botRun(seed: number) {
     if (g.heroReady && g.enemies.length >= 4) { const lead = g.enemies.reduce((a, b) => (b.dist > a.dist ? b : a)); g.meteor(lead.x, lead.y); }
     const before = g.gold; g.update(0.05); const got = Math.max(0, g.gold - before); earned += got; waveEarn += got;
     if (g.wave !== last && g.phase === 'build' || g.over) {
-      if (g.wave !== last) { rows.push({ n: g.wave, hp: waveHp(g.wave), earned: waveEarn, total: earned, spent, towers: g.towers.length, jars: g.jars }); waveEarn = 0; last = g.wave; }
+      if (g.wave !== last) { rows.push({ n: g.wave, hp: waveHp(g.wave), earned: waveEarn, total: earned, spent, towers: g.towers.length, maxed: g.towers.filter((t) => t.lvl >= RULES.maxLvl).length, jars: g.jars }); waveEarn = 0; last = g.wave; }
     }
   }
   return { rows, reached: g.wave, won: g.won, jars: g.jars, forge: g.forgeLvls[0], perks: g.perksTaken.map((p) => p.id) };
