@@ -64,6 +64,28 @@ META.levels.cost.forEach((c, i) => { cand += c; m.push([i + 1, c, cand, `+${r2(M
 m.push([]); m.push(['Stars', 'Fragments for this star', '', 'Extra damage bonus']);
 META.star.bonus.forEach((v, i) => m.push([i + 1, i ? META.star.need[i - 1] : 0, '', `+${v * 100}%`]));
 
+// Evolution: fragments are per mochi; every mochi needs the same amounts.
+const ev: (string | number)[][] = [['Mochi', 'Guardian', 'Element', ...META.star.need.flatMap((_, i) => [`Star ${i + 2} fragments`]), 'Fragments in total']];
+const allFrags = META.star.need.reduce((a, b) => a + b, 0);
+for (const id of Object.keys(TOWERS) as TowerId[]) { const b = TOWERS[id]; ev.push([b.mochi, b.name, b.el, ...META.star.need, allFrags]); }
+ev.push([]); ev.push(['Star', 'Fragments for this star', 'Fragments in total', 'Extra damage bonus', 'Max mochi level', 'Look']);
+let fsum = 0;
+META.star.bonus.forEach((v, i) => { const f = i ? META.star.need[i - 1] : 0; fsum += f;
+  ev.push([i + 1, f, fsum, `+${v * 100}%`, i === 0 ? META.rank.max : Math.min(META.levels.cost.length, META.rank.max + i * META.evolveLevels.levelsPerStar), META.looks[i]]); });
+const B = META.stageBox, T = B.tierMul;
+ev.push([]); ev.push(['Where fragments come from', 'Easy', 'Hard', 'Hell', 'Goes to']);
+ev.push(['Stage first clear', B.frags * T.easy, B.frags * T.hard, B.frags * T.abyss, 'one mochi in the team (closest to its next star)']);
+ev.push(['Boss stage first clear', B.bossFrags * T.easy, B.bossFrags * T.hard, B.bossFrags * T.abyss, 'same']);
+ev.push(['Stage replay', B.replayFrags, B.replayFrags, B.replayFrags, 'same']);
+ev.push(['200 waves: per 5 waves', META.challenge.fragsPer5, '', '', 'mochi used in the run']);
+ev.push([`Co-op: per ${META.coop.fragsEvery} waves`, '1 × difficulty', '', '', 'mochi used in the run']);
+ev.push(['Daily Surprise chest', `${META.chest.frags[0]}–${META.chest.frags[1]}`, '', '', '']);
+ev.push(['7-day login (whole week)', META.calendar.reduce((a, c) => a + (c.frags ?? 0), 0), '', '', '']);
+ev.push(['200-wave milestones (all, once)', META.milestones.reduce((a, c) => a + (c.frags ?? 0), 0), '', '', '']);
+ev.push(['Tokens: whole team', `${META.special.fragEach} each for ${META.special.fragCost} tokens`, '', '', 'every mochi in the team']);
+ev.push(['Tokens: one mochi', `${META.special.fragOne} for ${META.special.fragOneCost} tokens`, '', '', 'the chosen mochi']);
+writeFileSync(join(out, 'evolution.csv'), csv(ev));
+
 writeFileSync(join(out, 'forge.csv'), csv(forge));
 writeFileSync(join(out, 'guardians.csv'), csv(g));
 writeFileSync(join(out, 'mochi-levels.csv'), csv(m));

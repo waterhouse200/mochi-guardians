@@ -22,6 +22,8 @@ export interface EnemyInst extends Enemy {
   type: EnemyId;
   /** Co-op after wave 100: half as much from slows and mist ('cold') or from stuns, roots and knock-back ('stun'). */
   res?: 'cold' | 'stun';
+  /** Co-op: owner of the last guardian that hit it; that player gets its kill Sugar. */
+  by?: Owner;
   lane: number;
   maxHp: number;
   x: number;
@@ -323,6 +325,12 @@ export class Game {
   private earnLane(lane: number, n: number): void {
     if (this.coop && !this.help && this.map.lanes.length === 2) this.earnTo(lane as 0 | 1, n);
     else this.earn(n);
+  }
+
+  /** Co-op: kill Sugar goes to the player whose guardian landed the last hit (shared guardians split it); no hit known, the lane's player. */
+  private earnKill(e: EnemyInst, n: number): void {
+    if (this.coop && !this.help && this.map.lanes.length === 2 && e.by !== undefined) this.earnTo(e.by, n);
+    else this.earnLane(e.lane, n);
   }
 
   /** Every mode has a Forge. In co-op each player has their own. */
@@ -655,7 +663,7 @@ export class Game {
           e.dead = true;
           this.kills++;
           this.onSfx('kill');
-          if (e.rw) { this.earnLane(e.lane, this.bounty(e)); this.coins.push({ x: e.x, y: e.y, vx: 0, vy: -1, t: 0.7, life: 0.8 }); }
+          if (e.rw) { this.earnKill(e, this.bounty(e)); this.coins.push({ x: e.x, y: e.y, vx: 0, vy: -1, t: 0.7, life: 0.8 }); }
           continue;
         }
       }
@@ -866,6 +874,7 @@ export class Game {
       this.addFloat(e.x, e.y - 0.4, e.block > 0 ? 'blocked' : 'shield broken', '#9fe0a0', 0.6);
       return;
     }
+    if (typeof src !== 'string') e.by = src.owner;
     const em = totalMult(el, e.el, e.trait, this.resist);
     let d = dmg * em * (1 + (e.air ? this.mods.air : this.mods.ground));
     for (const a of e.abilities ?? [])
@@ -915,7 +924,7 @@ export class Game {
       this.kills++;
       this.onSfx('kill');
       if (e.rw) {
-        this.earnLane(e.lane, this.bounty(e));
+        this.earnKill(e, this.bounty(e));
         const n = e.cute ? 8 : Math.min(5, 2 + Math.floor(e.rw / 5));
         for (let i = 0; i < n; i++)
           this.coins.push({ x: e.x, y: e.y, vx: (this.rng.next() - 0.5) * 2, vy: -1 - this.rng.next(), t: 0.6 + this.rng.next() * 0.2, life: 0.8 });

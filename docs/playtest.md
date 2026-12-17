@@ -792,3 +792,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Each player gets their own Forge: `RULES.coop.forge` (first-pass 1,000 Sugar, 10 levels, same +1…+20% ladder as the 200-wave mode; owner will set prices and %).
 - After wave 100 some enemies resist cold (slows and mist half as strong) or stuns (stun, root and knock-back half). Share grows from none at wave 100 to all at wave 200 (`RULES.coop.resist`).
 - Why: owner — co-op should be unlimited and at least as hard as the 200-wave mode, with immunity growing after wave 100.
+
+## 2026-12-17 — Co-op kill Sugar goes to the killer
+- Changed: in co-op, an enemy's kill Sugar goes to the player whose guardian landed the last hit (also for poison/burn finishing it), not to the lane's player. Shared guardians split it; if no guardian hit it, the lane's player gets it. The wave-clear bonus stays the full amount for each player.
+- Why: owner request — Sugar must not be shared; if your partner kills an enemy in your lane, they get the reward, and you only get the round-clear reward.

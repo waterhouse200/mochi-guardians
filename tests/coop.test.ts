@@ -138,6 +138,17 @@ describe('co-op rules', () => {
     expect(g.gold - a).toBe(perLane[0] * kill + bonus);
     expect(g.gold2 - b).toBe(perLane[1] * kill + bonus);
   });
+  it('kill Sugar goes to the player whose guardian killed it, even in the partner\'s lane (owner 2026-12-17)', () => {
+    const g = coop();
+    g.startWave();
+    let k = 0;
+    while (!g.enemies.some((e) => e.lane === 0 && e.rw) && k++ < 2000) g.update(DT);
+    const e = g.enemies.find((x) => x.lane === 0 && x.rw)!;
+    const a = g.gold, b = g.gold2, pay = Math.round(e.rw * CHALLENGE.income.killMul);
+    e.by = 1;
+    (g as unknown as { kill(e: unknown): void }).kill(e);
+    expect([g.gold - a, g.gold2 - b]).toEqual([0, pay]);
+  });
   it('co-op is endless: wave 11 comes after wave 10, and the game ends only when the jars run out', () => {
     const g = coop();
     expect(g.endless).toBe(true);
