@@ -13,14 +13,17 @@ export const META = {
    * cost[i] = Star Candy for level i+1. dmg[i] = total damage bonus at level i+1 (not per level).
    */
   levels: {
-    cost: [30, 50, 80, 120, 180, 220, 280, 350, 425, 525, 575, 625, 700, 775, 875, 925, 975, 1050, 1150, 1325, 1400, 1475, 1575, 1700, 1950, 2050, 2150, 2300, 2500, 2750],
-    dmg: [0.03, 0.045, 0.06, 0.075, 0.1, 0.115, 0.13, 0.145, 0.16, 0.18, 0.195, 0.21, 0.225, 0.24, 0.27, 0.285, 0.3, 0.315, 0.33, 0.37, 0.385, 0.4, 0.415, 0.43, 0.46, 0.475, 0.49, 0.505, 0.52, 0.55],
+    cost: [30, 50, 80, 120, 180, 220, 280, 350, 425, 525, 575, 625, 700, 775, 875, 925, 975, 1050, 1150, 1325, 1400, 1475, 1575, 1700, 1950, 2050, 2150, 2300, 2500, 2750, /* Lv 31–35, placeholders until the owner sets them: */ 2950, 3150, 3400, 3650, 3950],
+    dmg: [0.03, 0.045, 0.06, 0.075, 0.1, 0.115, 0.13, 0.145, 0.16, 0.18, 0.195, 0.21, 0.225, 0.24, 0.27, 0.285, 0.3, 0.315, 0.33, 0.37, 0.385, 0.4, 0.415, 0.43, 0.46, 0.475, 0.49, 0.505, 0.52, 0.55, /* Lv 31–35 placeholders */ 0.565, 0.58, 0.595, 0.61, 0.64],
   },
-  /** Owner decision 2026-12-14: each evolution (star) unlocks `levelsPerStar` more levels past rank.max (5 stars = 30). */
+  /** Owner decision 2026-12-14: each evolution (star) unlocks `levelsPerStar` more levels past rank.max (owner 2026-12-17: 0★ to 5★, so 5★ = Lv 35). */
   evolveLevels: { levelsPerStar: 5 },
-  /** Character stars from fragments. need[i] = fragments to go from star i+1 to i+2. Bonus caps at +8% (BRIEF §1 pillar 5). */
-  star: { need: [75, 150, 300, 500], bonus: [0, 0.02, 0.04, 0.06, 0.08] },
-  /** Each star is an evolution: it unlocks a look the player can wear (looks[i] at i+1 stars). Looks change nothing but the drawing. */
+  /**
+   * Character stars from fragments (owner 2026-12-17): a mochi starts at 0★; need[i] = fragments to go from i★ to (i+1)★.
+   * bonus[i] = damage bonus at i★. 0★ and 1★ are the same until the owner sets the bonus (cap +8%, BRIEF §1 pillar 5).
+   */
+  star: { need: [15, 45, 85, 135, 175], bonus: [0, 0, 0.02, 0.04, 0.06, 0.08] },
+  /** Evolution looks. 0★ and 1★ wear Classic; looks[i] unlocks at (i+1)★ from 2★ up. Looks change nothing but the drawing. */
   looks: ['Classic', 'Sprinkle', 'Ribbon', 'Crown', 'Radiant'],
   /**
    * Special Tokens: the paid currency. They come only from token packs, never from play, quests or chests.

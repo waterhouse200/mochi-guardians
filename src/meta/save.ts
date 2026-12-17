@@ -2,7 +2,7 @@ import { META } from '../data/meta';
 import { BLOCK_MAX, nameBlocked } from '../data/names';
 // Local save. localStorage for now; BRIEF §10 P3 moves this to IndexedDB and then cloud save.
 import { SPECIAL } from '../data/towers';
-import { RANK_TOP, cleanLoadout, initTeams, newMeta, type MetaState } from './meta';
+import { RANK_TOP, cleanLoadout, evolveLook, initTeams, newMeta, type MetaState } from './meta';
 
 export const SAVE_KEY = 'mochi-guardians-save-v1';
 const KEY = SAVE_KEY;
@@ -28,7 +28,9 @@ export function loadMeta(store: Store): MetaState {
       stagesHard: { ...data.stagesHard },
       stagesHell: { ...data.stagesHell },
       owned: Array.isArray(data.owned) ? data.owned.filter((k) => SPECIAL.includes(k)) : [],
-      stars: { ...base.stars, ...data.stars },
+      // Saves from before 0★ existed: each mochi moves up one star, so nobody loses a look, levels or power.
+      stars: Object.fromEntries(Object.keys(base.stars).map((k) => { const v = Math.max(0, Math.floor(Number(data.stars?.[k as keyof typeof base.stars]) || 0)); return [k, Math.min(META.star.need.length, data.starsV === 2 ? v : v + 1)]; })) as typeof base.stars,
+      starsV: 2,
       skins: { ...base.skins },
       looksOwned: {},
       // Saves from before levels were per mochi had one shared `rank`: every mochi keeps at least that level.
@@ -62,7 +64,7 @@ export function loadMeta(store: Store): MetaState {
       adFree: data.adFree && typeof data.adFree.day === 'string' ? { day: data.adFree.day, streak: Number(data.adFree.streak) || 0 } : { day: '', streak: 0 },
     };
     // Looks: older saves wear the newest evolution they have; never one that is not unlocked.
-    for (const k of Object.keys(base.stars) as (keyof typeof base.stars)[]) { const v = data.skins?.[k]; const own = Array.isArray(data.looksOwned?.[k]) ? data.looksOwned![k]!.filter((n) => META.special.looks.some((l) => l.id === n)) : []; if (own.length) out.looksOwned[k] = own; out.skins[k] = typeof v === 'number' && Number.isInteger(v) && v >= 0 && (v <= out.stars[k] || own.includes(v)) ? v : out.stars[k]; }
+    for (const k of Object.keys(base.stars) as (keyof typeof base.stars)[]) { const v = data.skins?.[k]; const own = Array.isArray(data.looksOwned?.[k]) ? data.looksOwned![k]!.filter((n) => META.special.looks.some((l) => l.id === n)) : []; if (own.length) out.looksOwned[k] = own; out.skins[k] = typeof v === 'number' && Number.isInteger(v) && v >= 0 && (v <= evolveLook(out.stars[k]) || own.includes(v)) ? v : evolveLook(out.stars[k]); }
     delete (out as { rank?: number }).rank; // the old shared rank now lives in `ranks`
     // Saves from before team sets: the one line-up becomes Set 1 and the other sets start as copies of it.
     initTeams(out, Array.isArray(data.teams) ? data.teams.slice(0, META.teamSets).map(mine) : [out.loadout], typeof data.team === 'number' ? data.team : 0);

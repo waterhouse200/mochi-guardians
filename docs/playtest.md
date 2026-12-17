@@ -796,3 +796,9 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 ## 2026-12-17 — Co-op kill Sugar goes to the killer
 - Changed: in co-op, an enemy's kill Sugar goes to the player whose guardian landed the last hit (also for poison/burn finishing it), not to the lane's player. Shared guardians split it; if no guardian hit it, the lane's player gets it. The wave-clear bonus stays the full amount for each player.
 - Why: owner request — Sugar must not be shared; if your partner kills an enemy in your lane, they get the reward, and you only get the round-clear reward.
+
+## 2026-12-17 — Stars start at 0★ (five evolutions)
+- Changed (owner): a mochi starts at 0★ and evolves 5 times; fragments 15 / 45 / 85 / 135 / 175 per star (455 in all, was 1,025). Each star unlocks 5 more levels, so 5★ = Lv 35. 1★ keeps the Classic look; Sprinkle, Ribbon, Crown and Radiant unlock at 2★–5★.
+- Placeholders (Claude's, until the owner sets them in the sheet): star damage bonus 0 / 0 / 2 / 4 / 6 / 8% at 0★–5★ (keeps the +8% cap and the old values for each look); Lv 31–35 cost 2,950 / 3,150 / 3,400 / 3,650 / 3,950 Star Candy and +56.5 / 58 / 59.5 / 61 / 64% damage.
+- Saves from before this move every mochi up one star when loaded, so no player loses a look, levels or power.
+- Why: owner wants cheaper, more frequent evolutions starting from zero.

@@ -6,9 +6,9 @@ import {
   toggleLoadout,
   useTeam,
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, maxSpeed, metaBonus, newMeta, openChest, rankCost, rankCap, needsEvolve, levelCost, RANK_TOP, mazeRuns, recordRun, touchDay, upgradeChar,
+  fragNeed, maxSpeed, metaBonus, newMeta, openChest, rankCost, rankCap, needsEvolve, levelCost, RANK_TOP, mazeRuns, recordRun, touchDay, upgradeChar, canWear,
 } from '../src/meta/meta';
-import { loadMeta, saveMeta } from '../src/meta/save';
+import { SAVE_KEY, loadMeta, saveMeta } from '../src/meta/save';
 
 const T0 = new Date(2026, 11, 10, 9, 0, 0).getTime();
 const HOUR = 3600000, DAY = 24 * HOUR;
@@ -35,14 +35,14 @@ describe('mochi levels', () => {
     s.ranks.pip = 5; s.ranks.ichi = 2;
     expect(metaBonus(s).heroRank).toBe(3);
   });
-  it('each evolution unlocks 5 more levels, dearer than level 10; 5 stars reach level 30', () => {
+  it('each evolution unlocks 5 more levels, dearer than level 10; 5 stars reach level 35', () => {
     const s = newMeta();
     s.candy = 1e7;
     while (buyRank(s, 'pip'));
     expect(s.ranks.pip).toBe(10);
     expect(needsEvolve(s, 'pip')).toBe(true);
     s.frags.pip = 10000;
-    expect(upgradeChar(s, 'pip')).toBe(true); // 2 stars
+    expect(upgradeChar(s, 'pip')).toBe(true); // 1 star
     expect(rankCap(s, 'pip')).toBe(15);
     expect(rankCost(s, 'pip')).toBe(575); // level 11 in the owner table
     expect(rankCost(s, 'pip')!).toBeGreaterThan(levelCost(9));
@@ -51,11 +51,11 @@ describe('mochi levels', () => {
     while (upgradeChar(s, 'pip'));
     while (buyRank(s, 'pip'));
     expect(s.ranks.pip).toBe(RANK_TOP);
-    expect(RANK_TOP).toBe(30);
+    expect(RANK_TOP).toBe(35);
     expect(needsEvolve(s, 'pip')).toBe(false);
     expect(rankCost(s, 'pip')).toBeNull();
-    // +55% at level 30, times the 5-star +8%
-    expect(metaBonus(s).char.pip).toBeCloseTo(1.55 * 1.08 - 1);
+    // top level, times the 5-star bonus
+    expect(metaBonus(s).char.pip).toBeCloseTo((1 + META.levels.dmg[34]) * (1 + META.star.bonus[5]) - 1);
   });
   it('evolve levels do not raise the hero past the normal 10-level scale', () => {
     const s = newMeta();
@@ -79,18 +79,43 @@ describe('mochi levels', () => {
 });
 
 describe('character fragments', () => {
-  it('stars cost 75/150/300/500 fragments and cap at +8%', () => {
+  it('stars start at 0★ and cost 15/45/85/135/175 fragments; capped at +8% (owner 2026-12-17)', () => {
     const s = newMeta();
-    s.frags.pip = 74;
+    expect(s.stars.pip).toBe(0);
+    s.frags.pip = 14;
     expect(upgradeChar(s, 'pip')).toBe(false);
-    s.frags.pip = 1025;
-    for (let i = 0; i < 4; i++) expect(upgradeChar(s, 'pip')).toBe(true);
+    s.frags.pip = 455;
+    for (let i = 0; i < 5; i++) expect(upgradeChar(s, 'pip')).toBe(true);
+    expect(s.stars.pip).toBe(5);
     expect(s.frags.pip).toBe(0);
     expect(charBonus(s, 'pip')).toBe(0.08);
     expect(fragNeed(s, 'pip')).toBeNull();
     s.frags.pip = 999;
     expect(upgradeChar(s, 'pip')).toBe(false);
     expect(charBonus(s, 'taro')).toBe(0);
+  });
+});
+
+describe('0★ start (owner 2026-12-17)', () => {
+  const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
+  it('1★ keeps the Classic look; 2★ unlocks Sprinkle and wears it', () => {
+    const s = newMeta();
+    s.frags.pip = 60;
+    upgradeChar(s, 'pip');
+    expect([s.stars.pip, s.skins.pip, canWear(s, 'pip', 1)]).toEqual([1, 0, false]);
+    upgradeChar(s, 'pip');
+    expect([s.stars.pip, s.skins.pip, canWear(s, 'pip', 1)]).toEqual([2, 1, true]);
+  });
+  it('an older save moves every mochi up one star and keeps its look', () => {
+    const store = mem();
+    const old = newMeta() as Partial<ReturnType<typeof newMeta>>;
+    delete old.starsV;
+    old.stars!.pip = 1; old.skins!.pip = 1; old.stars!.ichi = 4; old.ranks!.ichi = 30;
+    store.setItem(SAVE_KEY, JSON.stringify(old));
+    const s = loadMeta(store);
+    expect([s.stars.pip, s.skins.pip, s.stars.taro, s.stars.ichi, s.ranks.ichi]).toEqual([2, 1, 1, 5, 30]);
+    saveMeta(store, s);
+    expect(loadMeta(store).stars.pip).toBe(2); // only once
   });
 });
 

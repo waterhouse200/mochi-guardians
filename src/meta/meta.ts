@@ -52,9 +52,11 @@ export interface MetaState {
   /** Level of each mochi, 0..10. Each level adds damage to that mochi only. */
   ranks: Record<TowerId, number>;
   frags: Record<TowerId, number>;
-  /** Star upgrades bought per character, 0..4 (shown as 1..5 stars). */
+  /** 2 once stars count from 0★ (owner 2026-12-17). */
+  starsV?: 2;
+  /** Stars per character, 0..5 (owner 2026-12-17; saves from before then are moved up by one when loaded). */
   stars: Record<TowerId, number>;
-  /** The look each mochi wears, 0..stars (0 = Classic). */
+  /** The look each mochi wears (0 = Classic; evolution looks up to evolveLook(stars)). */
   skins: Record<TowerId, number>;
   /** Time (ms) the Daily Surprise is next ready. */
   chestAt: number;
@@ -124,7 +126,7 @@ const perChar = (v: number) => Object.fromEntries(ALL_MOCHI.map((k) => [k, v])) 
 
 export function newMeta(): MetaState {
   const s: MetaState = {
-    v: 1, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), skins: perChar(0), chestAt: 0,
+    v: 1, starsV: 2, candy: 0, special: 0, ranks: perChar(0), frags: perChar(0), stars: perChar(0), skins: perChar(0), chestAt: 0,
     cal: { claimed: 0, lastDay: '' },
     quests: { day: '', waves: 0, kills: 0, reach: 0, claimed: [] },
     weekly: { week: '', coop: 0, solo: 0, claimed: [] },
@@ -416,14 +418,24 @@ export function upgradeChar(s: MetaState, id: TowerId): boolean {
   if (need === null || s.frags[id] < need) return false;
   s.frags[id] -= need;
   s.stars[id]++;
-  s.skins[id] = s.stars[id]; // a new evolution is worn straight away; the player can switch back
+  if (s.stars[id] >= 2) s.skins[id] = evolveLook(s.stars[id]); // a new evolution look is worn straight away; the player can switch back
   return true;
+}
+
+/** The newest evolution look a mochi has at `stars` (0★ and 1★ both have Classic). */
+export function evolveLook(stars: number): number {
+  return Math.max(0, Math.min(META.looks.length - 1, stars - 1));
+}
+
+/** Stars a mochi needs for evolution look `look`. */
+export function lookStars(look: number): number {
+  return look === 0 ? 0 : look + 1;
 }
 
 /** A look can be worn if its star is reached (evolutions) or it was bought (special looks). */
 export function canWear(s: MetaState, id: TowerId, look: number): boolean {
   if (!Number.isInteger(look) || look < 0) return false;
-  return look < META.looks.length ? look <= s.stars[id] : !!s.looksOwned[id]?.includes(look);
+  return look < META.looks.length ? look <= evolveLook(s.stars[id]) : !!s.looksOwned[id]?.includes(look);
 }
 
 /** Buy a special look for one mochi with Special Tokens, and wear it. */

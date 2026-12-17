@@ -94,8 +94,10 @@ describe('evolutions', () => {
     const { setSkin, upgradeChar, metaBonus } = await import('../src/meta/meta');
     const s = newMeta();
     expect(setSkin(s, 'pip', 1)).toBe(false);
-    s.frags.pip = META.star.need[0];
-    expect(upgradeChar(s, 'pip')).toBe(true);
+    s.frags.pip = META.star.need[0] + META.star.need[1];
+    expect(upgradeChar(s, 'pip')).toBe(true); // 1★: still Classic
+    expect(s.skins.pip).toBe(0);
+    expect(upgradeChar(s, 'pip')).toBe(true); // 2★: Sprinkle
     expect(s.skins.pip).toBe(1);
     expect(setSkin(s, 'pip', 0)).toBe(true);
     expect(setSkin(s, 'pip', 2)).toBe(false);
@@ -109,12 +111,12 @@ describe('evolutions', () => {
     s.special = META.special.fragOneCost;
     expect(specialFragsFor(s, 'pip')).toBe(true);
     expect([s.special, s.frags.pip]).toEqual([0, META.special.fragOne]);
-    s.special = 99; s.stars.ichi = 4;
+    s.special = 99; s.stars.ichi = 5;
     expect(specialFragsFor(s, 'ichi')).toBe(false);
   });
   it('an old save wears the newest look it has', async () => {
     const { loadMeta } = await import('../src/meta/save');
-    const old = newMeta() as unknown as Record<string, unknown>; (old.stars as Record<string, number>).pip = 2; delete old.skins;
+    const old = newMeta() as unknown as Record<string, unknown>; (old.stars as Record<string, number>).pip = 2; delete old.skins; delete old.starsV; // old 3★ = new 3★ after the move up
     const s = loadMeta({ getItem: () => JSON.stringify(old), setItem: () => {} } as unknown as Storage);
     expect(s.skins.pip).toBe(2);
     expect(s.skins.ichi).toBe(0);

@@ -16,7 +16,7 @@ import type { Mode } from '../guardians/game';
 import { soloWave, wavePreview, type WavePreview } from '../guardians/waves';
 import {
   buyRank, calendarReady, charBonus, chestReady, claimAll, claimCalendar, claimMilestone, claimQuest, claimableCount,
-  fragNeed, milestoneReady, specialChest, adFreeReady, adFreeToday, claimAdFree, skipCost, skipStage, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, adsLeft, useAd, addEnergy, specialRank, stageStars, tierOpen, openChest, power, questReady, weeklyReady, claimWeekly, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, setName, totalStars, blockName, isBlocked, rankCap, levelDmg, needsEvolve, RANK_TOP,
+  fragNeed, milestoneReady, specialChest, adFreeReady, adFreeToday, claimAdFree, skipCost, skipStage, specialFrags, specialFragsFor, setSkin, buyLook, mazeRuns, buyMochi, owns, roster, useTeam, adsLeft, useAd, addEnergy, specialRank, stageStars, tierOpen, openChest, power, questReady, weeklyReady, claimWeekly, rankCost, rankTokenCost, toggleLoadout, upgradeChar, type MetaState, type Reward, buyEnergy, energyNextIn, spendEnergy, tickEnergy, metaBonus, rollName, setName, totalStars, blockName, isBlocked, rankCap, levelDmg, needsEvolve, RANK_TOP, evolveLook, lookStars,
 } from '../meta/meta';
 import { IC } from './icons';
 import { getLevels, setLevels } from '../core/audio';
@@ -243,7 +243,7 @@ export function createMenu(d: MenuDeps) {
 
   /** Mochi: one guardian on a stage, the whole cast as tiles underneath. */
   function mochi(): string {
-    const k = selChar, b = TOWERS[k], need = fragNeed(s, k), have = s.frags[k], stars = s.stars[k] + 1, can = need !== null && have >= need;
+    const k = selChar, b = TOWERS[k], need = fragNeed(s, k), have = s.frags[k], stars = s.stars[k], nextLook = stars + 1 >= 2 ? META.looks[evolveLook(stars + 1)] : null, can = need !== null && have >= need;
     const inTeam = s.loadout.includes(k), lv = s.ranks[k], lvCost = rankCost(s, k), lvTok = rankTokenCost(s, k);
     const slots = Array.from({ length: RULES.loadoutSize }, (_, i) => s.loadout[i]);
     return `
@@ -258,7 +258,7 @@ export function createMenu(d: MenuDeps) {
       if (!owns(s, id)) return `<button class="tile shut" data-tab="shop" style="--e:${EL_COLOR[t.el]}">${portraitHtml(id, 50)}<b>${t.name}</b><small>${IC.gem} Shop</small></button>`;
       const inT = s.loadout.includes(id), full = s.loadout.length >= RULES.loadoutSize;
       return `<div class="tileW"><button class="tile ${id === k ? 'on' : ''} ${inT ? 'inTeam' : ''}" data-act="pickChar" data-id="${id}" style="--e:${EL_COLOR[t.el]}">
-        ${portraitHtml(id, 50)}<b>${t.name}</b><small>Lv ${s.ranks[id]} · ${'★'.repeat(s.stars[id] + 1)}</small>
+        ${portraitHtml(id, 50)}<b>${t.name}</b><small>Lv ${s.ranks[id]} · ${s.stars[id] ? '★'.repeat(s.stars[id]) : '0★'}</small>
         ${up ? '<i class="ndot on"></i>' : ''}</button>
         <button class="tileTeam ${inT ? 'out' : full ? 'full' : 'add'}" data-act="team" data-id="${id}" aria-label="${inT ? `Take ${t.name} out` : `Add ${t.name}`}">${inT ? '−' : '+'}</button></div>`;
     }).join('') + `</div>
@@ -284,12 +284,12 @@ export function createMenu(d: MenuDeps) {
             : `<div class="bar"><i style="width:${Math.min(100, (have / need) * 100)}%"></i></div>
                <div class="row between"><small>${IC.frag} ${have}/${need} fragments</small><small class="muted">stars +${pct(charBonus(s, k))}</small></div>`}
           ${need === null ? '' : can
-            ? `<button class="chunky wide primary" data-act="star" data-id="${k}">Evolve to ${stars + 1}★ · ${META.looks[stars]} look · +${META.evolveLevels.levelsPerStar} levels</button>`
-            : `<small class="muted">Collect ${need - have} more fragment${need - have === 1 ? '' : 's'} to evolve ${b.name} to ${stars + 1}★, unlock the ${META.looks[stars]} look and ${META.evolveLevels.levelsPerStar} more levels.</small>`}
+            ? `<button class="chunky wide primary" data-act="star" data-id="${k}">Evolve to ${stars + 1}★ ·${nextLook ? ` ${nextLook} look ·` : ''} +${META.evolveLevels.levelsPerStar} levels</button>`
+            : `<small class="muted">Collect ${need - have} more fragment${need - have === 1 ? '' : 's'} to evolve ${b.name} to ${stars + 1}★${nextLook ? `, unlock the ${nextLook} look` : ''} and ${META.evolveLevels.levelsPerStar} more levels.</small>`}
 <div class="looks"><div class="row between"><b>Evolutions</b><small class="muted">a new look with every star</small></div>
-            <div class="lookRow">${META.looks.map((nm, i) => i < stars
+            <div class="lookRow">${META.looks.map((nm, i) => i <= evolveLook(stars)
               ? `<button class="look ${s.skins[k] === i ? 'on' : ''}" data-act="skin" data-id="${k}" data-look="${i}">${portraitHtml(k, 46, i)}<small>${nm}</small></button>`
-              : `<span class="look locked">${portraitHtml(k, 46, i)}<small>${i + 1}★</small></span>`).join('')}</div>
+              : `<span class="look locked">${portraitHtml(k, 46, i)}<small>${lookStars(i)}★</small></span>`).join('')}</div>
 <div class="row between"><b>Special looks</b><small class="muted">Diamonds only</small></div>
             <div class="lookRow sp">${META.special.looks.map((l) => s.looksOwned[k]?.includes(l.id)
               ? `<button class="look ${s.skins[k] === l.id ? 'on' : ''}" data-act="skin" data-id="${k}" data-look="${l.id}">${portraitHtml(k, 58, l.id)}<small>${l.name}</small></button>`
@@ -298,7 +298,7 @@ export function createMenu(d: MenuDeps) {
             ${need === null ? '' : `<button class="chunky tok wide" data-act="spFragOne" data-id="${k}" ${s.special >= META.special.fragOneCost ? '' : 'disabled'}>${META.special.fragOne} ${b.name} fragments · ${IC.gem} ${META.special.fragOneCost}</button>`}</div>
         </div>
       </div>
-      <p class="foot">Fragments belong to one guardian each. They come from stage treasure boxes, quests and the Daily Surprise. Each star adds +2% power, up to +8%. Levels are bought with Star Candy, one mochi at a time, and each costs more than the last. Every evolution also unlocks ${META.evolveLevels.levelsPerStar} more levels.</p>`;
+      <p class="foot">Fragments belong to one guardian each. They come from stage treasure boxes, quests and the Daily Surprise. Stars add up to +${pct(META.star.bonus[META.star.bonus.length - 1])} power. Levels are bought with Star Candy, one mochi at a time, and each costs more than the last. Every evolution also unlocks ${META.evolveLevels.levelsPerStar} more levels.</p>`;
   }
 
   /** Upgrades: every mochi you own with its own level. Line-up first. */
@@ -700,7 +700,7 @@ export function createMenu(d: MenuDeps) {
     else if (act === 'chest') {
       if (chestReady(s, now)) got('Daily Surprise!', openChest(s, now, d.rng));
       else { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
-    } else if (act === 'star') { if (upgradeChar(s, b.dataset.id as TowerId)) { d.save(); render(); flash(`${TOWERS[b.dataset.id as TowerId].name} evolved: ${META.looks[s.stars[b.dataset.id as TowerId]]} look unlocked!`); } }
+    } else if (act === 'star') { if (upgradeChar(s, b.dataset.id as TowerId)) { d.save(); render(); const st = s.stars[b.dataset.id as TowerId]; flash(`${TOWERS[b.dataset.id as TowerId].name} evolved to ${st}★${st >= 2 ? `: ${META.looks[evolveLook(st)]} look unlocked` : ''}!`); } }
     else if (act === 'rank') { const id = b.dataset.id as TowerId, y = $('tabBody').scrollTop; if (buyRank(s, id)) { d.save(); render(); $('tabBody').scrollTop = y; flash(`${TOWERS[id].name} is level ${s.ranks[id]}!`); } }
     else if (act === 'cal') got('Login gift', claimCalendar(s, now, d.rng));
     else if (act === 'adFree') { if (claimAdFree(s, now)) { d.save(); render(); flash('No ads for the rest of today.'); } }

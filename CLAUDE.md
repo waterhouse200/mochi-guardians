@@ -31,5 +31,5 @@ Theme: squishy mochi critters (named after real mochi flavours) defend the Snack
 - Sugar Mill produces only while a wave runs.
 - Support is scarce in Chess: 3 of 30, single-tier synergy.
 - Every melee/shooter has an on-hit effect; effect follows element (Wood poison, Water slow/freeze, Fire burn/explosive, Earth stun/knock-back, Neutral crit/pierce/bounce).
-- Gear/mastery caps: +8% mastery, +15% per stat gear, +60% per loadout. Owner decision 2026-12-14: mochi levels can go past 10 after evolving (5 per star, up to 30, +2% each; `META.evolveLevels`), so one mochi's level bonus tops out at +80% (+94% with stars).
+- Gear/mastery caps: +8% mastery, +15% per stat gear, +60% per loadout. Owner decision 2026-12-14: mochi levels can go past 10 after evolving (5 per star, up to 30, +2% each; `META.evolveLevels`), so one mochi's level bonus tops out at +80% (+94% with stars). Owner decision 2026-12-17: mochi start at 0★ and evolve 5 times (15/45/85/135/175 fragments), so levels go up to 35; 1★ keeps the Classic look; star bonus per star is set by the owner in the sheet.
 - Colour-blind glyphs on every element everywhere: ▲ ● ✦ ✿ ○.
