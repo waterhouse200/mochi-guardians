@@ -3,8 +3,9 @@ export const NET = {
   /** Room server: Cloud Run (project mochi-663da, asia-southeast1, service mochi-rooms). For a server on this Mac,
    *  build with VITE_ROOM_SERVER=ws://<this Mac's address>:8787. */
   url: ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_ROOM_SERVER) ?? 'wss://mochi-rooms-1029021958450.asia-southeast1.run.app',
-  /** Game version for matching: phones only meet phones on the same one. 2 = 10 × 15 co-op boards (2026-12-16). */
-  ver: 2,
+  /** Game version for matching: phones only meet phones on the same one. 2 = 10 × 15 co-op boards (2026-12-16).
+   *  3 = co-op follows the 200 waves (HP, mochi prices and damage, killer gets the Sugar), 2026-12-18. */
+  ver: 3,
   /** The host seals one frame of commands this often (ms). */
   frameMs: 100,
   /** Simulation ticks per frame; tick length is frameMs / ticksPerFrame. */
