@@ -1,6 +1,6 @@
 // Runs the real game with no screen: (A) a simple bot plays the 200-Wave Challenge on Easy with no mochi levels or
 // stars, logging Sugar and enemy HP every wave; (B) every build spot filled at Lv5 for waves 191–200.
-// Run: npx vite-node scripts/challenge-sim.ts   (changes nothing)
+// Run: npx vite-node scripts/challenge-sim.ts [map]   (TIER=easy|hard|abyss, SEEDS=11,22; changes nothing)
 import { COLS, ROWS, MAPS, type MapId } from '../src/data/maps';
 import { RULES } from '../src/data/rules';
 import { ENEMIES } from '../src/data/enemies';
@@ -12,6 +12,7 @@ import { challengeHp, challengeWave } from '../src/guardians/challenge';
 
 const MAP = (process.argv[2] ?? 'maze') as MapId;
 const NONE = undefined; // no mochi levels, no stars
+const TIER = (process.env.TIER ?? 'easy') as 'easy' | 'hard' | 'abyss'; // abyss = Hell
 const cover = (g: Game, x: number, y: number, r: number) => { let n = 0; for (const l of g.map.lanes) for (const [cx, cy] of l.cells) if (Math.hypot(cx - x, cy - y) <= r) n++; return n; };
 const pads = (g: Game) => { const p: [number, number][] = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (g.map.buildable(x, y)) p.push([x, y]); return p; };
 
@@ -25,7 +26,7 @@ function waveHp(n: number) { let hp = 0; for (const [id, c] of challengeWave(n))
 // ---------- A: bot plays the whole run ----------
 function botRun(seed: number) {
   const g = new Game(MAP, seed, { mode: 'challenge', hero: 'momo', meta: NONE });
-  g.tier = 'easy'; g.reset(MAP);
+  g.tier = TIER; g.reset(MAP);
   const rows: { n: number; hp: number; earned: number; total: number; spent: number; towers: number; jars: number }[] = [];
   let earned = g.gold, spent = 0, waveEarn = 0, k = 0;
   const pay = (f: () => unknown) => { const before = g.gold; f(); spent += Math.max(0, before - g.gold); };
@@ -97,6 +98,6 @@ function fullBoard(fromWave: number, forgeLvls: number) {
 const seeds = (process.env.SEEDS ?? '11,22,33').split(',').map(Number);
 const runs = seeds.map(botRun);
 console.log(JSON.stringify({ map: MAP, pads: pads(new Game(MAP, 1, { mode: 'challenge' })).length,
-  runs: runs.map((r) => ({ seed: 0, reached: r.reached, won: r.won, forge: r.forge, perks: r.perks, rows: r.rows })),
+  tier: TIER, runs: runs.map((r) => ({ seed: 0, reached: r.reached, won: r.won, jars: r.jars, forge: r.forge, perks: r.perks, rows: r.rows })),
   full: process.env.SEEDS ? [] : [0, 5, 10].map((f) => ({ forge: f, ...fullBoard(191, f) })),
   start: MAPS[MAP].gold, killMul: CHALLENGE.income.killMul }));
