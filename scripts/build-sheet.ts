@@ -10,6 +10,7 @@ import { STAGES } from '../src/data/stages';
 import { META } from '../src/data/meta';
 import { stats, upCost, BRANCH_KEYS, type TowerInst } from '../src/guardians/towers';
 import { forgeCost } from '../src/guardians/challenge';
+import { evolveLook } from '../src/meta/meta';
 
 const out = process.argv[2] ?? 'docs/sheets';
 mkdirSync(out, { recursive: true });
@@ -22,14 +23,14 @@ for (const [mode, def] of [['Stage', STAGES.forge], ['200 waves', CHALLENGE.forg
   let sum = 0;
   for (let l = 0; l < Math.min(def.levels, RULES.forge.bonus.length); l++) {
     const c = forgeCost(l, def.start); sum += c;
-    forge.push([mode, l + 1, c, sum, `+${Math.round(RULES.forge.bonus[l] * 100)}%`]);
+    forge.push([mode, l + 1, c, sum, `${Math.round(RULES.forge.bonus[l] * 100)}%`]);
   }
 }
 {
   const F = RULES.coop.forge; let sum = 0;
   for (let l = 0; l < Math.min(F.levels, F.bonus.length); l++) {
     const c = forgeCost(l, F.start); sum += c;
-    forge.push(['Co-op (each player)', l + 1, c, sum, `+${Math.round(F.bonus[l] * 100)}%`]);
+    forge.push(['Co-op (each player)', l + 1, c, sum, `${Math.round(F.bonus[l] * 100)}%`]);
   }
 }
 
@@ -58,20 +59,19 @@ for (const id of Object.keys(TOWERS) as TowerId[]) {
 }
 
 // Mochi levels
-const m: (string | number)[][] = [['Mochi level', 'Star Candy for this level', 'Star Candy in total', 'Damage bonus (total)', 'Evolutions needed']];
+const pc = (v: number) => `${r2(v * 100)}%`;
+const m: (string | number)[][] = [['Mochi level', 'Star Candy for this level', 'Star Candy in total', 'Damage bonus (total)', 'Stars needed', 'Note']];
 let cand = 0;
-META.levels.cost.forEach((c, i) => { cand += c; m.push([i + 1, c, cand, `+${r2(META.levels.dmg[i] * 100)}%`, i < META.rank.max ? 0 : Math.ceil((i + 1 - META.rank.max) / META.evolveLevels.levelsPerStar)]); });
-m.push([]); m.push(['Stars', 'Fragments for this star', '', 'Extra damage bonus']);
-META.star.bonus.forEach((v, i) => m.push([i + 1, i ? META.star.need[i - 1] : 0, '', `+${v * 100}%`]));
+META.levels.cost.forEach((c, i) => { cand += c; m.push([i + 1, c, cand, pc(META.levels.dmg[i]), i < META.rank.max ? 0 : Math.ceil((i + 1 - META.rank.max) / META.evolveLevels.levelsPerStar), i >= 30 ? 'placeholder, set your own' : '']); });
 
-// Evolution: fragments are per mochi; every mochi needs the same amounts.
-const ev: (string | number)[][] = [['Mochi', 'Guardian', 'Element', ...META.star.need.flatMap((_, i) => [`Star ${i + 2} fragments`]), 'Fragments in total']];
+// Evolution: fragments are per mochi; every mochi needs the same amounts. Mochi start at 0★.
+const ev: (string | number)[][] = [['Mochi', 'Guardian', 'Element', ...META.star.need.map((_, i) => `To ${i + 1}★ fragments`), 'Fragments in total']];
 const allFrags = META.star.need.reduce((a, b) => a + b, 0);
 for (const id of Object.keys(TOWERS) as TowerId[]) { const b = TOWERS[id]; ev.push([b.mochi, b.name, b.el, ...META.star.need, allFrags]); }
-ev.push([]); ev.push(['Star', 'Fragments for this star', 'Fragments in total', 'Extra damage bonus', 'Max mochi level', 'Look']);
+ev.push([]); ev.push(['Star', 'Fragments for this star', 'Fragments in total', 'Damage bonus now', 'New damage bonus (you fill in)', 'Max mochi level', 'Look']);
 let fsum = 0;
 META.star.bonus.forEach((v, i) => { const f = i ? META.star.need[i - 1] : 0; fsum += f;
-  ev.push([i + 1, f, fsum, `+${v * 100}%`, i === 0 ? META.rank.max : Math.min(META.levels.cost.length, META.rank.max + i * META.evolveLevels.levelsPerStar), META.looks[i]]); });
+  ev.push([`${i}★`, f, fsum, pc(v), '', META.rank.max + i * META.evolveLevels.levelsPerStar, META.looks[evolveLook(i)]]); });
 const B = META.stageBox, T = B.tierMul;
 ev.push([]); ev.push(['Where fragments come from', 'Easy', 'Hard', 'Hell', 'Goes to']);
 ev.push(['Stage first clear', B.frags * T.easy, B.frags * T.hard, B.frags * T.abyss, 'one mochi in the team (closest to its next star)']);
