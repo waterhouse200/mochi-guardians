@@ -25,7 +25,13 @@ for (const [mode, def] of [['Stage', STAGES.forge], ['200 waves', CHALLENGE.forg
     forge.push([mode, l + 1, c, sum, `+${Math.round(RULES.forge.bonus[l] * 100)}%`]);
   }
 }
-forge.push(['Co-op (endless)', 'none', '', '', 'No Forge in online co-op']);
+{
+  const F = RULES.coop.forge; let sum = 0;
+  for (let l = 0; l < Math.min(F.levels, F.bonus.length); l++) {
+    const c = forgeCost(l, F.start); sum += c;
+    forge.push(['Co-op (each player)', l + 1, c, sum, `+${Math.round(F.bonus[l] * 100)}%`]);
+  }
+}
 
 // Guardians
 const maxMochi = META.levels.dmg[META.levels.dmg.length - 1] + META.star.bonus[META.star.bonus.length - 1];

@@ -110,7 +110,7 @@ describe('stage Sugar Forge and clearing', () => {
     g.gold = 99999;
     expect(g.forgeMaxed).toBe(true);
     expect(g.forge()).toBe(false);
-    expect(new Game('lanes', 1, { coop: true }).hasForge).toBe(false);
+    expect(new Game('lanes', 1, { coop: true }).hasForge).toBe(true); // online co-op has its own Forge (owner 2026-12-17)
   });
   it('a tree or rock can be cleared for Sugar and built on (stages pay a tenth of the Challenge price); the lane and entrance tiles cannot', () => {
     // Stage 100 on Hell rolls plenty of rocks and trees; take the first of each.

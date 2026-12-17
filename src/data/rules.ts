@@ -59,7 +59,20 @@ export const RULES = {
   loadoutSize: 6,
   /** Co-op: each player starts with this share of the map's Sugar. */
   /** Co-op: `fullWavePerLane` sends the whole wave down each side (double the enemies, one wave per player). */
-  coop: { startShare: 0.6, fullWavePerLane: true },
+  coop: {
+    startShare: 0.6, fullWavePerLane: true,
+    /**
+     * Online co-op (owner 2026-12-17): enemy HP, Hard/Hell minions and Sugar follow the 200-wave mode (CHALLENGE.hp,
+     * CHALLENGE.tier, CHALLENGE.income), and each player gets the full end-of-wave bonus. Waves 1–10 stay Level 1's.
+     */
+    /** Each player's own Forge: first price, levels, and total damage bonus by level (owner will set these). */
+    forge: { start: 1000, levels: 10, bonus: [0.01, 0.02, 0.03, 0.04, 0.06, 0.08, 0.11, 0.14, 0.17, 0.2] },
+    /**
+     * After wave `from`, enemies may resist cold (slows and mist work `cut` as well) or stuns (stun, root and
+     * knock-back `cut` as long/far). The share of enemies with one grows from 0 at `from` to all of them at `fullAt`.
+     */
+    resist: { from: 100, fullAt: 200, cut: 0.5 },
+  },
   /**
    * Sugar Forge (owner's ladder, 2026-12-11). `bonus[n-1]` is the total damage bonus at level n. Each level costs
    * `growth` times the one before, rounded down to `roundTo`; the first price is per mode. In co-op each player

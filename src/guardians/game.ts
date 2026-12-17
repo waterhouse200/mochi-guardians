@@ -20,6 +20,8 @@ import { buildQueue, heavyLane, soloWave, type QueueItem } from './waves';
 
 export interface EnemyInst extends Enemy {
   type: EnemyId;
+  /** Co-op after wave 100: half as much from slows and mist ('cold') or from stuns, roots and knock-back ('stun'). */
+  res?: 'cold' | 'stun';
   lane: number;
   maxHp: number;
   x: number;
@@ -103,6 +105,8 @@ const freshMods = (): Mods => ({
 interface HitOpts { splash?: boolean; crit?: number; burn?: number; frost?: boolean; slow?: number; root?: number; poison?: number; knock?: number }
 
 const slowProof = (e: EnemyInst) => e.trait?.kind === 'rooted';
+/** Co-op after wave 100: how much of a slow, stun, root or knock-back this enemy still takes. */
+const resCut = (e: EnemyInst, kind: 'cold' | 'stun') => (e.res === kind ? RULES.coop.resist.cut : 1);
 
 export class Game {
   mapKey: MapId;
@@ -252,7 +256,7 @@ export class Game {
 
   waveDef(n: number): WaveDef {
     // Endless co-op: the ten level waves first, then the Challenge wave list (bosses every 10, air raids, bounties).
-    return this.mode === 'challenge' ? challengeWave(n, this.coop ? 'easy' : this.tier) : this.endless ? (n <= RULES.wavesPerLevel ? soloWave(n) : challengeWave(n)) : stageWave(this.stage, n);
+    return this.mode === 'challenge' ? challengeWave(n, this.coop ? 'easy' : this.tier) : this.endless ? (n <= RULES.wavesPerLevel ? soloWave(n) : challengeWave(n, this.tier)) : stageWave(this.stage, n);
   }
 
   /** Tower stats with every bonus applied: aura, meta rank, character stars, perks, forge. */
@@ -321,28 +325,33 @@ export class Game {
     else this.earn(n);
   }
 
-  /** The Challenge and solo stages have a Forge; co-op Level 1 has none. In co-op each player has their own. */
+  /** Every mode has a Forge. In co-op each player has their own. */
   get hasForge(): boolean {
-    return this.mode === 'challenge' || !this.coop || this.help;
+    return true;
   }
 
   private get forgeDef(): { start: number; levels: number } {
-    return this.mode === 'challenge' ? CHALLENGE.forge : STAGES.forge;
+    return this.endless ? RULES.coop.forge : this.mode === 'challenge' ? CHALLENGE.forge : STAGES.forge;
+  }
+
+  /** Total damage bonus by Forge level. */
+  private get forgeLadder(): readonly number[] {
+    return this.endless ? RULES.coop.forge.bonus : RULES.forge.bonus;
   }
 
   /** Total damage bonus this player's Forge gives their guardians. */
   forgeBonus(o: 0 | 1 = 0): number {
     const n = this.forgeLvls[this.coop ? o : 0];
-    return n ? RULES.forge.bonus[n - 1] : 0;
+    return n ? this.forgeLadder[n - 1] : 0;
   }
 
   /** What the bonus would be after this player's next Forge level. */
   forgeNext(o: 0 | 1 = 0): number {
-    return RULES.forge.bonus[Math.min(this.forgeLvls[o], RULES.forge.bonus.length - 1)];
+    return this.forgeLadder[Math.min(this.forgeLvls[o], this.forgeLadder.length - 1)];
   }
 
   forgeMaxedFor(o: 0 | 1 = 0): boolean {
-    return this.forgeLvls[o] >= Math.min(this.forgeDef.levels, RULES.forge.bonus.length);
+    return this.forgeLvls[o] >= Math.min(this.forgeDef.levels, this.forgeLadder.length);
   }
 
   forgeCostFor(o: 0 | 1 = 0): number {
@@ -412,6 +421,7 @@ export class Game {
     this.gap = Math.max(RULES.spawnGap.min, RULES.spawnGap.base - this.wave * RULES.spawnGap.perWave);
     this.hpMul = this.mode === 'challenge'
       ? challengeHp(this.wave) * (this.coop ? 1 : CHALLENGE.tier[this.tier].hp) // solo Challenge can be played on Hard or Hell
+      : this.endless ? challengeHp(this.wave) * CHALLENGE.tier[this.tier].hp // online co-op follows the 200-wave curve
       : powi(RULES.hpPerWave, this.wave - 1) * powi(RULES.hpPerLevel, this.level - 1) * (this.coop && !this.help ? RULES.tierHp[this.tier] : STAGES.tierHp[this.tier] * stageHp(this.stage));
     this.spawnT = 0;
     this.phase = 'wave';
@@ -519,6 +529,9 @@ export class Game {
       // A timed ability is first used at half its interval.
       timers: (b.abilities ?? []).map((a) => ('every' in a ? a.every / 2 : 0)),
     });
+    const R = RULES.coop.resist;
+    if (this.endless && this.wave > R.from && this.rng.next() < (this.wave - R.from) / (R.fullAt - R.from))
+      this.enemies[this.enemies.length - 1].res = this.rng.next() < 0.5 ? 'cold' : 'stun';
     if (b.boss) this.shake = 0.6;
     if (mini) this.addFloat(wps[0][0], wps[0][1], 'Mini boss! Big Sugar', '#ffd27a', 1.6, true);
   }
@@ -614,7 +627,8 @@ export class Game {
         // Level ends on the last kill; otherwise the next build phase starts.
         this.phase = 'build';
         const bonus = this.waveBonus(this.wave);
-        this.earn(bonus);
+        if (this.endless) { this.earnTo(0, bonus); this.earnTo(1, bonus); } // online co-op: the full bonus to each player
+        else this.earn(bonus);
         this.addFloat(this.map.cols / 2, this.map.rows / 2, '+' + bonus + ' wave bonus', '#ffd27a', 1.6, true);
         if (this.wave >= this.maxWaves) this.endGame(true);
         else if (this.mode === 'challenge' && this.wave % CHALLENGE.perkEvery === 0) {
@@ -654,7 +668,7 @@ export class Game {
       }
       if (e.stun > 0) { e.stun -= dt; continue; }
       const wps = this.map.lanes[e.lane].wp;
-      let rem = e.sp * Math.max(CHALLENGE.minEnemySpeed, 1 + this.mods.enemySpeed) * Math.min(e.slow > 0 ? e.slowAmt : 1, e.mist > 0 ? RULES.mistFactor : 1) * dt;
+      let rem = e.sp * Math.max(CHALLENGE.minEnemySpeed, 1 + this.mods.enemySpeed) * (1 - (1 - Math.min(e.slow > 0 ? e.slowAmt : 1, e.mist > 0 ? RULES.mistFactor : 1)) * resCut(e, 'cold')) * dt;
       while (rem > 0 && e.wp < wps.length) {
         const [tx, ty] = wps[e.wp], dx = tx - e.x, dy = ty - e.y, d = dist(dx, dy);
         if (d <= rem) { e.x = tx; e.y = ty; rem -= d; e.dist += d; e.wp++; }
@@ -711,7 +725,7 @@ export class Game {
             if (e.dead) continue;
             if (b.slow && !slowProof(e)) e.slow = b.slow;
             if (st.stun > 0 && e.stunImm <= 0) {
-              e.stun = Math.max(e.stun, e.boss ? st.stun * RULES.bossStunMul : st.stun);
+              e.stun = Math.max(e.stun, (e.boss ? st.stun * RULES.bossStunMul : st.stun) * resCut(e, 'stun'));
               e.stunImm = RULES.stunImmunity;
             }
           }
@@ -881,10 +895,10 @@ export class Game {
     if (o.poison) this.poison(e, o.poison * em);
     if (!e.air && e.hp > 0) {
       if (o.root && e.stunImm <= 0) {
-        e.stun = Math.max(e.stun, e.boss ? o.root * RULES.bossStunMul : o.root);
+        e.stun = Math.max(e.stun, (e.boss ? o.root * RULES.bossStunMul : o.root) * resCut(e, 'stun'));
         e.stunImm = RULES.stunImmunity;
       }
-      if (o.knock && !e.boss) this.pushBack(e, o.knock);
+      if (o.knock && !e.boss) this.pushBack(e, o.knock * resCut(e, 'stun'));
     }
     const base = elMult(el, e.el);
     this.addFloat(
@@ -932,14 +946,14 @@ export class Game {
   }
 
   private bounty(e: EnemyInst): number {
-    const k = this.mode === 'challenge' ? CHALLENGE.income.killMul : 1;
+    const k = this.mode === 'challenge' || this.endless ? CHALLENGE.income.killMul : 1;
     return Math.round(e.rw * k * (1 + this.mods.reward));
   }
 
   /** Sugar paid when wave `n` ends. Stages pay a flat amount by difficulty; the Challenge grows it once every few waves. */
   waveBonus(n: number): number {
     const I = CHALLENGE.income;
-    return this.mode === 'challenge' ? I.bonusBase + I.bonusStep * Math.floor(n / I.bonusEvery) : RULES.waveBonus[this.coop && !this.help ? 'easy' : this.tier];
+    return this.mode === 'challenge' || this.endless ? I.bonusBase + I.bonusStep * Math.floor(n / I.bonusEvery) : RULES.waveBonus[this.coop && !this.help ? 'easy' : this.tier];
   }
 
   /** Give up the run (used by the menu's quit button). */

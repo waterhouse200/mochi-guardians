@@ -3,6 +3,8 @@ import { stageStartSugar } from '../src/guardians/stages';
 import { describe, expect, it } from 'vitest';
 import { COOP_MAPS, MAPS } from '../src/data/maps';
 import { RULES } from '../src/data/rules';
+import { CHALLENGE } from '../src/data/challenge';
+import { challengeHp, challengeWave } from '../src/guardians/challenge';
 import { TOWERS } from '../src/data/towers';
 import { Game } from '../src/guardians/game';
 import { upCost } from '../src/guardians/towers';
@@ -117,7 +119,7 @@ describe('co-op rules', () => {
     g.sell(t);
     expect([g.gold, g.gold2]).toEqual([9999, t.spent]);
   });
-  it('each lane gets the full wave (in pairs) and pays its own player; the wave bonus is split', () => {
+  it('each lane gets the full wave (in pairs) and pays its own player; each player gets the full 200-wave bonus', () => {
     const g = coop();
     g.gold = g.gold2 = 5000;
     for (const [x, y] of [[3, 2], [3, 3], [5, 2], [5, 3], [1, 2], [3, 6]]) {
@@ -132,9 +134,9 @@ describe('co-op rules', () => {
     while (g.phase === 'wave' && guard++ < 20000) g.update(DT);
     expect(g.kills).toBe(16);
     expect(perLane).toEqual([8, 8]); // co-op sends the whole wave down each lane
-    const bonus = RULES.waveBonus.easy;
-    expect(g.gold - a).toBe(perLane[0] * ENEMIES.crumb.rw + Math.ceil(bonus / 2));
-    expect(g.gold2 - b).toBe(perLane[1] * ENEMIES.crumb.rw + Math.floor(bonus / 2));
+    const I = CHALLENGE.income, bonus = I.bonusBase, kill = Math.round(ENEMIES.crumb.rw * I.killMul);
+    expect(g.gold - a).toBe(perLane[0] * kill + bonus);
+    expect(g.gold2 - b).toBe(perLane[1] * kill + bonus);
   });
   it('co-op is endless: wave 11 comes after wave 10, and the game ends only when the jars run out', () => {
     const g = coop();
@@ -181,3 +183,41 @@ describe('co-op rules', () => {
     expect([g.gold, g.gold2]).toEqual([stageStartSugar(1) - TOWERS.mimi.cost, 0]);
   });
 });
+
+describe('online co-op follows the 200-wave mode (owner 2026-12-17)', () => {
+  const at = (tier: 'easy' | 'hard' | 'abyss', wave: number) => {
+    const g = new Game('coopLanes', 3, { coop: true });
+    g.tier = tier; g.wave = wave - 1; g.startWave();
+    return g;
+  };
+  it('enemy HP and Hard/Hell minions match the 200-wave mode after wave 10', () => {
+    for (const t of ['easy', 'hard', 'abyss'] as const) {
+      const g = at(t, 120);
+      expect(g.hpMul).toBeCloseTo(challengeHp(120) * CHALLENGE.tier[t].hp, 6);
+      expect(g.waveDef(120)).toEqual(challengeWave(120, t));
+    }
+  });
+  it('each player has their own Forge with the co-op prices and ladder', () => {
+    const g = new Game('coopLanes', 3, { coop: true });
+    g.gold = g.gold2 = 1e6;
+    expect(g.forgeCostFor(1)).toBe(RULES.coop.forge.start);
+    expect(g.forge(1)).toBe(true);
+    expect(g.forgeBonus(1)).toBe(RULES.coop.forge.bonus[0]);
+    expect(g.forgeBonus(0)).toBe(0);
+  });
+  it('no cold or stun resist before wave 100; about half the enemies have one at wave 150', () => {
+    const count = (wave: number) => {
+      const g = at('easy', wave); const seen = new Set<object>();
+      g.jars = 1e9;
+      for (let k = 0; g.queue.length && k < 4000; k++) { g.update(0.05); for (const e of g.enemies) seen.add(e); }
+      const all = [...seen] as { res?: string }[];
+      return { n: all.length, res: all.filter((e) => e.res).length };
+    };
+    expect(count(90).res).toBe(0);
+    let n = 0, res = 0;
+    for (let w = 141; w <= 160; w++) { const c = count(w); n += c.n; res += c.res; }
+    expect(res / n).toBeGreaterThan(0.3);
+    expect(res / n).toBeLessThan(0.7);
+  });
+});
+

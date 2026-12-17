@@ -785,3 +785,10 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 ## 2026-12-17 — Mochi Pro for the owner's own player
 - Change: Mochi Pro (3× speed, no ads) is always on for the owner's Game Center ID (`OWNER_GC_IDS` in src/data/meta.ts). Nobody else is affected.
 - Why: owner wants 3× while testing; Pro is not on sale yet.
+
+## 2026-12-17 — Online co-op as hard as the 200-wave mode
+- Change: online co-op (endless) now uses the 200-wave HP curve and Hard/Hell extras (×1.4 / ×1.8 HP, +20% / +50% minions) after Level 1's ten waves. Was ×1.14 HP every wave, compounding (×45 at wave 30, ×540 at 50), so nobody could reach wave 100.
+- Sugar: kill Sugar ×0.85 and the 200-wave end-of-wave bonus (20, +3 every 5 waves), the full bonus to each player (was half of a flat 45 each).
+- Each player gets their own Forge: `RULES.coop.forge` (first-pass 1,000 Sugar, 10 levels, same +1…+20% ladder as the 200-wave mode; owner will set prices and %).
+- After wave 100 some enemies resist cold (slows and mist half as strong) or stuns (stun, root and knock-back half). Share grows from none at wave 100 to all at wave 200 (`RULES.coop.resist`).
+- Why: owner — co-op should be unlimited and at least as hard as the 200-wave mode, with immunity growing after wave 100.
