@@ -584,7 +584,8 @@ export class Game {
   private tierHpFix(type: EnemyId): number {
     if (this.mode !== 'challenge' && !this.endless) return 1;
     if (this.mode === 'challenge' && this.coop) return 1;
-    const own = CHALLENGE.tierHp[type]?.[this.tier];
+    const boss = this.waveDef(this.wave).find(([id]) => ENEMIES[id].boss && CHALLENGE.tierHp[id]?.[this.tier] !== undefined)?.[0];
+    const own = CHALLENGE.tierHp[boss ?? type]?.[this.tier];
     return own === undefined ? 1 : own / CHALLENGE.tier[this.tier].hp;
   }
 

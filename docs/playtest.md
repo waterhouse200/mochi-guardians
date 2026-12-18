@@ -867,3 +867,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - What: Spilled-Tea Rays on Hard and Hell now come in Easy's number (no ×1.2 / ×1.5) and with Easy's HP (no ×1.4 / ×1.8). Other enemies keep the tier's numbers. Tables `CHALLENGE.tierUnits` and `CHALLENGE.tierHp`.
 - Why: owner request. Sim (level-0 bot, 5 maps × 3 seeds) had Hard and Hell runs ending at waves 32–52 on ray-only waves.
 - Sim after: Hard 3/15 wins (was 2), no run ends before wave 60. Hell 1/15 wins (was 0), runs now end at wave 60–180 instead of 32–39. Ray waves cost 3–6 lives at most; the wave-60/120/180 Kite + ghost waves are now the walls.
+
+## 2026-12-18 — 200 waves: Kite waves easier on Hard and Hell
+- What: on Hard and Hell, the Hungry Kite waves (60/120/180) send Easy's number of ghosts, and the Kites and their ghosts have Easy's HP. A boss listed in `CHALLENGE.tierUnits` / `tierHp` now sets the numbers for its whole wave.
+- Why: owner request after the ray change. Kite waves took 7–20 lives and ended most Hard/Hell runs at wave 60, 120 or 180.
+- Sim after (level-0 bot, 5 maps × 3 seeds): Hard 12/15 wins (was 3), Hell 8/15 (was 1). Easy is unchanged (12/15). Pathy Newy is still the hardest map: game overs at wave 60.

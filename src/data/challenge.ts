@@ -85,10 +85,12 @@ export const CHALLENGE = {
    * units: minions per wave × this (bosses and the Bunny, Bee and Puff are not counted). hp: enemy HP × this.
    */
   tier: { easy: { units: 1, hp: 1 }, hard: { units: 1.2, hp: 1.4 }, abyss: { units: 1.5, hp: 1.8 } },
-  /** Owner request 2026-12-18: ray waves too hard on Hard/Hell. These minions get this units × instead of the tier's. */
-  tierUnits: { ray: { hard: 1, abyss: 1 } } as Partial<Record<EnemyId, Partial<Record<Tier, number>>>>,
-  /** Same request: these enemies get this HP × instead of the tier's. */
-  tierHp: { ray: { hard: 1, abyss: 1 } } as Partial<Record<EnemyId, Partial<Record<Tier, number>>>>,
+  /**
+   * Owner request 2026-12-18: ray and Kite waves too hard on Hard/Hell. These enemies get this units × / HP × instead of the tier's.
+   * A boss listed here sets it for its whole wave (the Kite's ghosts too).
+   */
+  tierUnits: { ray: { hard: 1, abyss: 1 }, kite: { hard: 1, abyss: 1 } } as Partial<Record<EnemyId, Partial<Record<Tier, number>>>>,
+  tierHp: { ray: { hard: 1, abyss: 1 }, kite: { hard: 1, abyss: 1 } } as Partial<Record<EnemyId, Partial<Record<Tier, number>>>>,
 } as const;
 
 export interface PerkMod {

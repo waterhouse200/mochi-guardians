@@ -20,10 +20,11 @@ function count(budget: number, id: EnemyId, min: number): number {
 
 /** Wave `n` of the Challenge (1..200) on a difficulty: Hard and Hell send more minions (never more bosses or cute units). */
 export function challengeWave(n: number, tier: Tier = 'easy'): WaveDef {
-  const k = C.tier[tier].units;
   const def = baseWave(n);
-  if (k === 1) return def;
-  return def.map(([id, c]) => [id, ENEMIES[id].boss || ENEMIES[id].cute ? c : Math.round(c * (C.tierUnits[id]?.[tier] ?? k))]);
+  const boss = def.find(([id]) => ENEMIES[id].boss && C.tierUnits[id]?.[tier] !== undefined)?.[0];
+  const k = boss ? C.tierUnits[boss]![tier]! : C.tier[tier].units;
+  if (k === 1 && !def.some(([id]) => C.tierUnits[id]?.[tier] !== undefined)) return def;
+  return def.map(([id, c]) => [id, ENEMIES[id].boss || ENEMIES[id].cute ? c : Math.round(c * (boss ? k : C.tierUnits[id]?.[tier] ?? k))]);
 }
 
 /** Wave `n` of the Challenge on Easy. Same for every player; never more than two enemy types. */
