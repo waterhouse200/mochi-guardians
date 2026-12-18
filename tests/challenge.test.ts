@@ -187,12 +187,14 @@ describe('several bosses at once', () => {
 });
 
 describe('wave-clear Sugar', () => {
-  it('grows every 5 waves and pays a late bonus from wave 150 for the Forge', () => {
+  it('grows every 5 waves and pays for jars left every 10 waves', () => {
     const g = new Game('maze', 1, { mode: 'challenge' }), I = CHALLENGE.income;
     expect(g.waveBonus(1)).toBe(I.bonusBase);
-    expect(g.waveBonus(100)).toBe(I.bonusBase + I.bonusStep * 20);
+    expect(g.waveBonus(100)).toBe(I.bonusBase + I.bonusStep * 20 + g.jars * I.livesSugar);
     expect(g.waveBonus(149)).toBe(I.bonusBase + I.bonusStep * 29);
-    expect(g.waveBonus(150)).toBe(I.bonusBase + I.bonusStep * 30 + I.lateAdd);
+    expect(g.waveBonus(150)).toBe(I.bonusBase + I.bonusStep * 30 + g.jars * I.livesSugar);
+    g.jars = 7;
+    expect(g.waveBonus(160)).toBe(I.bonusBase + I.bonusStep * 32 + 7 * I.livesSugar);
     expect(new Game('meadow', 1).waveBonus(150)).toBe(RULES.waveBonus.easy);
   });
 });

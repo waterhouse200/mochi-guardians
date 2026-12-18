@@ -30,7 +30,7 @@ export function challengeWave(n: number, tier: Tier = 'easy'): WaveDef {
 function baseWave(n: number): WaveDef {
   const rng = makeRng(C.seed + n * 7919);
   const pick = (ids: EnemyId[]) => ids[rng.int(ids.length)];
-  const budget = Math.min(C.budget.max, C.budget.base + C.budget.perWave * n);
+  const budget = Math.min(C.budget.max, C.budget.base + C.budget.perWave * n) * (1 + Math.max(0, n - C.lateCrowd.from + 1) * C.lateCrowd.perWave);
   const slot = n % 10;
 
   if (slot === 0) {

@@ -265,7 +265,7 @@ export class Game {
   statsOf(t: TowerInst): Stats {
     const mt = t.owner === 1 && this.meta2 ? this.meta2 : this.meta;
     const s = stats(t), el = towerEl(t), cb = mt.char[t.type] ?? 0, m = this.mods;
-    const f = (1 + RULES.rankDmg * mt.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + this.forgeBonus(t.owner === 1 ? 1 : 0)) * this.costMul(t.type);
+    const f = (1 + RULES.rankDmg * mt.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + this.forgeBonus(t.owner === 1 ? 1 : 0)) * this.powerMul(t.type);
     s.dmg *= f; s.poison *= f;
     s.rate *= 1 + m.rate;
     s.range += m.range;
@@ -436,13 +436,18 @@ export class Game {
     this.onChange();
   }
 
-  /** 200 waves and online co-op: mochi cost more and hit harder by the same ratio (CHALLENGE.costMul / costMulEl). */
+  /** 200 waves and online co-op: mochi cost more and hit harder (CHALLENGE.costMul / dmgMul / priceAdj). */
   private get hard200(): boolean {
     return this.mode === 'challenge' || this.endless;
   }
 
   private costMul(type: TowerId): number {
-    return this.hard200 ? CHALLENGE.costMulEl[TOWERS[type].el] ?? CHALLENGE.costMul : 1;
+    if (!this.hard200) return 1;
+    return (CHALLENGE.costMulEl[TOWERS[type].el] ?? CHALLENGE.costMul) * (CHALLENGE.priceAdj[type] ?? 1);
+  }
+
+  private powerMul(type: TowerId): number {
+    return this.hard200 ? CHALLENGE.dmgMulEl[TOWERS[type].el] ?? CHALLENGE.dmgMul : 1;
   }
 
   /** Sugar to place a mochi of this type in this game. */
@@ -991,7 +996,7 @@ export class Game {
   /** Sugar paid when wave `n` ends. Stages pay a flat amount by difficulty; the Challenge grows it once every few waves. */
   waveBonus(n: number): number {
     const I = CHALLENGE.income;
-    return this.mode === 'challenge' || this.endless ? I.bonusBase + I.bonusStep * Math.floor(n / I.bonusEvery) + (n >= I.lateFrom ? I.lateAdd : 0) : RULES.waveBonus[this.coop && !this.help ? 'easy' : this.tier];
+    return this.mode === 'challenge' || this.endless ? I.bonusBase + I.bonusStep * Math.floor(n / I.bonusEvery) + (n % I.livesEvery === 0 ? this.jars * I.livesSugar : 0) : RULES.waveBonus[this.coop && !this.help ? 'easy' : this.tier];
   }
 
   /** Give up the run (used by the menu's quit button). */

@@ -839,3 +839,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Changed (Claude's pick from the sim): `CHALLENGE.income.lateAdd` 300 from `lateFrom` 150, added to every wave-clear bonus (wave 150 = 470, wave 200 = 520). About +15,000 Sugar over waves 150–200. Also online co-op.
 - Sim (Easy, level-0 mochi, 3 seeds, Forge reached): late +200: Maze 7/3*/8, Ribbon 1/7/7. +300: Maze 8/4*/9, Ribbon 4/7/8. +400: Maze 9/5*/10, Ribbon 5/8/9. +250 from wave 130: Maze 9/6*/9, Ribbon 6/8/8 but board full earlier (144–159). (* that run lost at wave 180.)
 - Board still fills (30 Lv5 mochi) around waves 150–166; the late bonus doesn't change that.
+
+## 2026-12-18 — 200 waves: per-mochi prices, lives bonus, bigger late waves
+- Owner: Neutral ×1.5 price / ×1.3 power; on the value table Pip +20% price, Saku/Sobe/Kina/Kuri/Yomo/Yuki/Macchi 5–10% cheaper; no big free Sugar (it must be earned); every 10 waves Sugar for lives left (20 jars = 20); from wave 150 slowly more enemies so more Sugar can be farmed.
+- Changed: `dmgMul` 1.2 / `dmgMulEl.neutral` 1.3 back as their own numbers; `priceAdj` pip 1.2, kina/kuri/yuki/yomo/macchi 0.9, saku/sobe 0.95 (Claude split the 5–10% by value per Sugar). Removed +300 from wave 150. `income.livesEvery` 10 / `livesSugar` 1. `lateCrowd` from 150, +1% minions a wave (Claude's pick; wave 200 ×1.5).
+- Sim (Easy, level-0 mochi, 3 seeds). Maze: Forge 8/9*/7, 30 Lv5 mochi at 146/128/143. Ribbon: Forge 2/0*/0*, died at 180 and 60 (dearer Pip is the bot's only air answer for the wave-60 kites). Crowd +2%: Maze Forge 8/9*/8, Ribbon 4/2/0*; +3%: Maze 9/9*/9, Ribbon 5/0*/0*. (* lost)

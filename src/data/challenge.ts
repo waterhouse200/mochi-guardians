@@ -1,6 +1,7 @@
 // Non-stop Challenge: 200 generated waves, a perk pick every 5, and the Sugar Forge as the late-game sink.
 import type { Element } from './elements';
 import type { EnemyId } from './enemies';
+import type { TowerId } from './towers';
 
 export const CHALLENGE = {
   waves: 200,
@@ -53,19 +54,28 @@ export const CHALLENGE = {
    * Sugar income in the Challenge. The end-of-wave bonus is bonusBase + bonusStep for every full `bonusEvery` waves
    * (so it only changes once every 5 waves), and kill bounties are multiplied by killMul.
    * 2026-12-18 (Claude's pick, owner asked for Forge 7 to be reachable): bonusStep 3 → 5 (wave 100 = 120, wave 200 = 220).
-   * From wave `lateFrom` every wave-clear bonus also pays `lateAdd`, Sugar for the Forge once the board is full.
+   * Owner request 2026-12-18 (no big free Sugar, it must be earned): the +300 from wave 150 is gone; instead every
+   * `livesEvery` waves the bonus adds `livesSugar` per Snack Jar left (owner: 20 jars = 20 Sugar).
    */
-  income: { bonusBase: 20, bonusStep: 5, bonusEvery: 5, killMul: 0.85, lateFrom: 150, lateAdd: 300 },
+  income: { bonusBase: 20, bonusStep: 5, bonusEvery: 5, killMul: 0.85, livesEvery: 10, livesSugar: 1 },
+  /**
+   * Owner request 2026-12-18 (more Sugar to farm late): from wave `from` the wave size grows by `perWave` a wave
+   * (Claude's pick 0.01: wave 200 has ×1.5 the minions of wave 149).
+   */
+  lateCrowd: { from: 150, perWave: 0.01 },
   minEnemySpeed: 0.5,
   /**
-   * Owner request 2026-12-18 (players maxed everything too early; ×1.25 for all was too tough): in the 200 waves and
-   * online co-op, building and upgrading a mochi costs `costMul` times its usual Sugar (`costMulEl` for an element,
-   * Neutral dearest), rounded to 5, and hit harder by the same ratio. Stages keep normal numbers.
-   * Owner request 2026-12-18: price and power go up by the same ratio; Neutral was too cheap and the rest too steep,
-   * so ×1.2 for elements and ×1.5 for Neutral (was ×1.3 / ×1.45 price with ×1.15 damage for all).
+   * In the 200 waves and online co-op a mochi's price is × `costMul` (`costMulEl` for an element) × `priceAdj` for that
+   * mochi, rounded to 5; its power is × `dmgMul` (`dmgMulEl`). Stages keep normal numbers.
+   * Owner requests 2026-12-18: ×1.15 for all was too easy, ×1.3 too steep; Neutral was too cheap. Now ×1.2 price and
+   * ×1.2 power, Neutral ×1.5 price and ×1.3 power. Per mochi from the owner's marks on the value table: Pip +20%;
+   * Kina, Kuri, Yuki, Yomo, Macchi −10%; Saku, Sobe −5% (owner said 5–10%; Claude split it by value per Sugar).
    */
   costMul: 1.2,
   costMulEl: { neutral: 1.5 } as Partial<Record<Element, number>>,
+  dmgMul: 1.2,
+  dmgMulEl: { neutral: 1.3 } as Partial<Record<Element, number>>,
+  priceAdj: { pip: 1.2, kina: 0.9, kuri: 0.9, yuki: 0.9, yomo: 0.9, macchi: 0.9, saku: 0.95, sobe: 0.95 } as Partial<Record<TowerId, number>>,
   /**
    * Solo Challenge difficulty (owner request 2026-12-14: Hard and Hell were too easy).
    * units: minions per wave × this (bosses and the Bunny, Bee and Puff are not counted). hp: enemy HP × this.
