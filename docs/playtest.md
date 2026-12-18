@@ -854,3 +854,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Owner: upgrade prices Lv1→2→3→4→5 should be exponential, not linear; every mode. Then: Pip's cost must not go up, at most 10% over its original price.
 - Changed: `RULES.lv3/lv4/lv5.costMul` 1.4 / 2.2 / 4.0 → 1.6 / 2.56 / 4.096 (Lv2 stays 1.0). A mochi now costs 10.3× its build price to reach Lv5 (was 9.6×), e.g. Ichi 864 → 923. Pip keeps 1.0 / 1.4 / 2.2 / 4.0 (`TOWERS.pip.upMul`). In 200 waves and co-op Pip costs ×1.1 (`CHALLENGE.priceSet`, in place of Neutral ×1.5); power stays Neutral ×1.3.
 - Sim: stages 1–40 and 91–100 on Easy, bot results the same as before. 200 waves Easy (3 seeds): 10 of 15 cleared, Forge 0–10, 30 Lv5 mochi at waves 130–170.
+
+## 2026-12-18 — 200 waves: Pip starts at 80
+- Owner: Pip (×1.8 = 90 in the build on the phone) should start at 80. "At most 10%" meant on top of Neutral ×1.5, not on Pip's normal price (Claude had set ×1.1 = 55).
+- Changed: `CHALLENGE.priceSet.pip` 1.1 → 1.6. Pip in 200 waves and co-op: 80 / 80 / 110 / 175 / 320 (normal upgrade curve kept for Pip). Power stays ×1.3.
