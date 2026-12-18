@@ -14,6 +14,7 @@ import { challengeHp, challengeWave } from '../src/guardians/challenge';
 { const C = CHALLENGE as any, E = process.env;
   if (E.COST) C.costMul = +E.COST; if (E.COSTN) C.costMulEl = { neutral: +E.COSTN };
   if (E.BSTEP) C.income = { ...C.income, bonusStep: +E.BSTEP };
+  if (E.LATE) C.income = { ...C.income, lateAdd: +E.LATE, lateFrom: +(E.LATEFROM ?? C.income.lateFrom) };
   if (E.QUAD || E.LIN) C.hp = { lin: +(E.LIN ?? C.hp.lin), quad: +(E.QUAD ?? C.hp.quad) }; }
 const MAP = (process.argv[2] ?? 'maze') as MapId;
 const NONE = undefined; // no mochi levels, no stars

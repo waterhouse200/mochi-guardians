@@ -53,8 +53,9 @@ export const CHALLENGE = {
    * Sugar income in the Challenge. The end-of-wave bonus is bonusBase + bonusStep for every full `bonusEvery` waves
    * (so it only changes once every 5 waves), and kill bounties are multiplied by killMul.
    * 2026-12-18 (Claude's pick, owner asked for Forge 7 to be reachable): bonusStep 3 → 5 (wave 100 = 120, wave 200 = 220).
+   * From wave `lateFrom` every wave-clear bonus also pays `lateAdd`, Sugar for the Forge once the board is full.
    */
-  income: { bonusBase: 20, bonusStep: 5, bonusEvery: 5, killMul: 0.85 },
+  income: { bonusBase: 20, bonusStep: 5, bonusEvery: 5, killMul: 0.85, lateFrom: 150, lateAdd: 300 },
   minEnemySpeed: 0.5,
   /**
    * Owner request 2026-12-18 (players maxed everything too early; ×1.25 for all was too tough): in the 200 waves and

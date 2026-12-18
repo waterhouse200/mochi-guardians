@@ -991,7 +991,7 @@ export class Game {
   /** Sugar paid when wave `n` ends. Stages pay a flat amount by difficulty; the Challenge grows it once every few waves. */
   waveBonus(n: number): number {
     const I = CHALLENGE.income;
-    return this.mode === 'challenge' || this.endless ? I.bonusBase + I.bonusStep * Math.floor(n / I.bonusEvery) : RULES.waveBonus[this.coop && !this.help ? 'easy' : this.tier];
+    return this.mode === 'challenge' || this.endless ? I.bonusBase + I.bonusStep * Math.floor(n / I.bonusEvery) + (n >= I.lateFrom ? I.lateAdd : 0) : RULES.waveBonus[this.coop && !this.help ? 'easy' : this.tier];
   }
 
   /** Give up the run (used by the menu's quit button). */

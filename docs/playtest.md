@@ -833,3 +833,9 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Changed: mochi damage now uses the same multiplier as their price (`dmgMul` removed). `costMul` 1.3 → 1.2, Neutral 1.45 → 1.5. Enemy HP quad 0.005 → 0.0055 (+9% at wave 200). Claude's pick to keep the run survivable: wave-clear bonus step 3 → 5 (wave 100 = 120, wave 200 = 220).
 - Sim (Easy, level-0 mochi, 3 seeds; Mochi Maze / Ribbon Road): 30 Lv5 mochi at waves 155/156/150 and 177/159/154; Forge reached 5/0/7 and 0/3/5; one Maze run died at wave 180. Same prices and HP without the bigger bonus died at 180/180/120 on Maze.
 - Not met yet: Forge 7 is reached in only 1 of 6 sim runs. Bigger bonus all game (step 6) gets Forge 6–10 but fills the board by wave 131–164 again.
+
+## 2026-12-18 — 200 waves: +300 Sugar per wave from wave 150
+- Owner: not enough Sugar to reach Forge 7 ("try to play with the parameter").
+- Changed (Claude's pick from the sim): `CHALLENGE.income.lateAdd` 300 from `lateFrom` 150, added to every wave-clear bonus (wave 150 = 470, wave 200 = 520). About +15,000 Sugar over waves 150–200. Also online co-op.
+- Sim (Easy, level-0 mochi, 3 seeds, Forge reached): late +200: Maze 7/3*/8, Ribbon 1/7/7. +300: Maze 8/4*/9, Ribbon 4/7/8. +400: Maze 9/5*/10, Ribbon 5/8/9. +250 from wave 130: Maze 9/6*/9, Ribbon 6/8/8 but board full earlier (144–159). (* that run lost at wave 180.)
+- Board still fills (30 Lv5 mochi) around waves 150–166; the late bonus doesn't change that.
