@@ -844,3 +844,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Owner: Neutral ×1.5 price / ×1.3 power; on the value table Pip +20% price, Saku/Sobe/Kina/Kuri/Yomo/Yuki/Macchi 5–10% cheaper; no big free Sugar (it must be earned); every 10 waves Sugar for lives left (20 jars = 20); from wave 150 slowly more enemies so more Sugar can be farmed.
 - Changed: `dmgMul` 1.2 / `dmgMulEl.neutral` 1.3 back as their own numbers; `priceAdj` pip 1.2, kina/kuri/yuki/yomo/macchi 0.9, saku/sobe 0.95 (Claude split the 5–10% by value per Sugar). Removed +300 from wave 150. `income.livesEvery` 10 / `livesSugar` 1. `lateCrowd` from 150, +1% minions a wave (Claude's pick; wave 200 ×1.5).
 - Sim (Easy, level-0 mochi, 3 seeds). Maze: Forge 8/9*/7, 30 Lv5 mochi at 146/128/143. Ribbon: Forge 2/0*/0*, died at 180 and 60 (dearer Pip is the bot's only air answer for the wave-60 kites). Crowd +2%: Maze Forge 8/9*/8, Ribbon 4/2/0*; +3%: Maze 9/9*/9, Ribbon 5/0*/0*. (* lost)
+
+## 2026-12-18 — 200 waves: Pip +20% → +10%
+- Owner: Pip at ×1.8 (Neutral ×1.5 then +20%) was too hard to play; asked for +10% instead.
+- Changed: `priceAdj.pip` 1.2 → 1.1 (Pip ×1.65 price, ×1.3 power).
+- Sim (level-0 mochi, 3 seeds per map). Easy: 12 of 15 cleared (was 9), Forge 0–9, 30 Lv5 mochi at waves 133–169. Hard: 2 of 15 cleared (same as before), most end at waves 38–60.
