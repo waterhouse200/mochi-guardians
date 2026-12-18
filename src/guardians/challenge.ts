@@ -10,6 +10,12 @@ export function challengeHp(n: number): number {
   return 1 + C.hp.lin * (n - 1) + C.hp.quad * (n - 1) * (n - 1);
 }
 
+/** 200 waves on a tier with `CHALLENGE.lateHp`: extra HP × after its `from` wave. */
+export function lateHpMul(tier: Tier, n: number): number {
+  const L = C.lateHp[tier];
+  return L ? 1 + Math.max(0, n - L.from) * L.perWave : 1;
+}
+
 function unlocked(n: number, air: boolean | null): EnemyId[] {
   return (Object.keys(C.unlock) as EnemyId[]).filter((k) => C.unlock[k]! <= n && (air === null || ENEMIES[k].air === air));
 }

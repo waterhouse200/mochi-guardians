@@ -882,3 +882,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - What: Kite HP ×0.75 in 200 waves and online co-op, every difficulty (`CHALLENGE.hpAdj.kite`). Stage Kites unchanged. The 8 ghosts it drops keep their HP.
 - Why: owner request. Leak count on Kite waves showed the Kite and its 8 dropped ghosts caused every life lost there; the arrival ghosts never leaked.
 - Sim after (level-0 bot, 5 maps × 3 seeds): Easy 12/15, Hard 10/15 (was 7), Hell 3/15 (was 2). Pathy Newy still loses at wave 60 on Hard and Hell.
+
+## 2026-12-19 — 200 waves: Hell enemy HP rises after wave 120
+- What: on Hell (solo 200 waves and online co-op on Hell), enemy HP × (1 + 1% per wave past 120), so wave 200 has ×1.8 on top of Hell's ×1.8. `CHALLENGE.lateHp.abyss`. Easy and Hard unchanged.
+- Why: owner playtest. Owner clears Hell to wave 200 with mochi at Lv 4–10, 1★, nothing maxed; waves 140–200 felt easy.
+- Sim (level-0 bot, 5 maps × 3 seeds, Hell): 0/15 wins (was 3/15). Runs that used to win now end at wave 180; early losses (wave 60) unchanged. The bot can't play the owner's team well, so the owner's playtest decides.

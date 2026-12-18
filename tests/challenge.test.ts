@@ -198,3 +198,13 @@ describe('wave-clear Sugar', () => {
     expect(new Game('meadow', 1).waveBonus(150)).toBe(RULES.waveBonus.easy);
   });
 });
+
+describe('late Hell HP', () => {
+  it('adds 1% HP per wave after 120 on Hell only', async () => {
+    const { lateHpMul } = await import('../src/guardians/challenge');
+    expect(lateHpMul('abyss', 120)).toBe(1);
+    expect(lateHpMul('abyss', 200)).toBeCloseTo(1.8);
+    expect(lateHpMul('hard', 200)).toBe(1);
+    expect(lateHpMul('easy', 200)).toBe(1);
+  });
+});

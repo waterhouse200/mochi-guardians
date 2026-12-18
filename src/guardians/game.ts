@@ -13,7 +13,7 @@ import { LOADOUT, TOWERS, type TowerId } from '../data/towers';
 import { loadMap, type LoadedMap } from './map';
 import { applyAuras, branchOf, canTarget, stats, towerEl, upCost, type BranchKey, type Stats, type TowerInst, type Owner } from './towers';
 import type { WaveDef } from '../data/waves';
-import { challengeHp, challengeWave, forgeCost, rollPerks } from './challenge';
+import { challengeHp, challengeWave, forgeCost, lateHpMul, rollPerks } from './challenge';
 import { stageHp, stageKillMul, stageMapDef, stageStartSugar, stageWave } from './stages';
 import { STAGES, THEMES, stageInfo, type Theme } from '../data/stages';
 import { buildQueue, heavyLane, soloWave, type QueueItem } from './waves';
@@ -428,8 +428,8 @@ export class Game {
     this.spawned = {}; this.bossN = [];
     this.gap = Math.max(RULES.spawnGap.min, RULES.spawnGap.base - this.wave * RULES.spawnGap.perWave);
     this.hpMul = this.mode === 'challenge'
-      ? challengeHp(this.wave) * (this.coop ? 1 : CHALLENGE.tier[this.tier].hp) // solo Challenge can be played on Hard or Hell
-      : this.endless ? challengeHp(this.wave) * CHALLENGE.tier[this.tier].hp // online co-op follows the 200-wave curve
+      ? challengeHp(this.wave) * (this.coop ? 1 : CHALLENGE.tier[this.tier].hp * lateHpMul(this.tier, this.wave)) // solo Challenge can be played on Hard or Hell
+      : this.endless ? challengeHp(this.wave) * CHALLENGE.tier[this.tier].hp * lateHpMul(this.tier, this.wave) // online co-op follows the 200-wave curve
       : powi(RULES.hpPerWave, this.wave - 1) * powi(RULES.hpPerLevel, this.level - 1) * (this.coop && !this.help ? RULES.tierHp[this.tier] : STAGES.tierHp[this.tier] * stageHp(this.stage));
     this.spawnT = 0;
     this.phase = 'wave';
