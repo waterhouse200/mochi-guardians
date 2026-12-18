@@ -436,9 +436,12 @@ export class Game {
     this.onChange();
   }
 
-  /** 200 waves and online co-op: mochi cost more and hit harder (CHALLENGE.costMul / dmgMul / priceAdj). */
+  /**
+   * Mochi cost more and hit harder (CHALLENGE.costMul / dmgMul / priceAdj). Was 200 waves and online co-op only;
+   * owner 2026-12-19: stages use the same prices (and the power that goes with them).
+   */
   private get hard200(): boolean {
-    return this.mode === 'challenge' || this.endless;
+    return true;
   }
 
   private costMul(type: TowerId): number {

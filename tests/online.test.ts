@@ -103,7 +103,7 @@ describe('helping on a stage online', () => {
     applyCmd(g, { a: 'build', p: 1, x: a[0], y: a[1], t: 'pip' });
     applyCmd(g, { a: 'build', p: 0, x: b[0], y: b[1], t: 'pip' });
     expect(g.towers.map((t) => t.owner)).toEqual([1, 0]);
-    expect([g.gold, g.gold2]).toEqual([g1 - TOWERS.pip.cost, g2 - TOWERS.pip.cost]);
+    expect([g.gold, g.gold2]).toEqual([g1 - g.buildCost('pip'), g2 - g.buildCost('pip')]);
     applyCmd(g, { a: 'up', p: 0, x: a[0], y: a[1] }); // not yours
     expect(g.towers[0].lvl).toBe(0);
     applyCmd(g, { a: 'up', p: 1, x: a[0], y: a[1] });

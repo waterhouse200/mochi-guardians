@@ -123,10 +123,10 @@ describe('stage Sugar Forge and clearing', () => {
     expect(g.map.buildable(tx, ty)).toBe(false);
     g.gold = STAGES.clearCost - 1;
     expect(g.clearTile(tx, ty)).toBe(false);
-    g.gold = STAGES.clearCost * 2 + 50;
+    g.gold = STAGES.clearCost * 2 + g.buildCost('pip');
     expect(g.clearTile(tx, ty)).toBe(true);
     expect(g.clearTile(rx, ry)).toBe(true);
-    expect(g.gold).toBe(50);
+    expect(g.gold).toBe(g.buildCost('pip'));
     expect(g.map.tileKind(tx, ty)).toBe('pad');
     expect(g.build(tx, ty, 'pip')).not.toBeNull();
     g.gold = 99999;

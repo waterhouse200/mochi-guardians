@@ -108,14 +108,14 @@ describe('co-op rules', () => {
     expect(g.build(3, 2, 'pip')).toBeNull();
     expect(g.build(3, 12, 'pip')).not.toBeNull();
   });
-  it('online co-op and the 200 waves charge more for mochi (Neutral most), rounded to 5, and hit harder; stages do not', () => {
+  it('mochi cost more (Neutral most), rounded to 5, and hit harder in every mode (owner 2026-12-19: stages too)', () => {
     const g = coop(), stage = new Game('meadow', 1);
     expect(g.buildCost('pip')).toBe(Math.round((TOWERS.pip.cost * 1.6) / 5) * 5); // Pip 80
     expect(g.buildCost('goma')).toBe(Math.round((TOWERS.goma.cost * 1.5) / 5) * 5); // Neutral
     expect(g.buildCost('mimi')).toBe(Math.round((TOWERS.mimi.cost * 1.2) / 5) * 5); // Water
-    expect(stage.buildCost('pip')).toBe(TOWERS.pip.cost);
-    const a = g.build(3, 2, 'pip')!, b = stage.build(3, 2, 'pip')!;
-    expect(g.statsOf(a).dmg).toBeCloseTo(stage.statsOf(b).dmg * 1.3); // Neutral power
+    expect(stage.buildCost('pip')).toBe(g.buildCost('pip'));
+    const a = g.build(3, 2, 'pip')!;
+    expect(g.statsOf(a).dmg).toBeCloseTo(TOWERS.pip.dmg! * 1.3); // Neutral power
     expect(new Game('maze', 1, { mode: 'challenge' }).buildCost('pip')).toBe(g.buildCost('pip'));
   });
   it('upgrading and selling use the owner\'s purse', () => {
@@ -200,7 +200,7 @@ describe('co-op rules', () => {
     const g = new Game('twin', 1);
     expect(g.zone(6, 4)).toBe(0);
     expect(g.build(6, 4, 'mimi')!.owner).toBe(0);
-    expect([g.gold, g.gold2]).toEqual([stageStartSugar(1) - TOWERS.mimi.cost, 0]);
+    expect([g.gold, g.gold2]).toEqual([stageStartSugar(1) - g.buildCost('mimi'), 0]);
   });
 });
 

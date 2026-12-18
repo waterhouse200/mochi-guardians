@@ -61,8 +61,8 @@ describe('new guardians', () => {
     let rooted = false, maxDps = 0;
     run(g, 12, () => { const e = g.enemies[0]; if (e) { if (e.stun > 0) rooted = true; maxDps = Math.max(maxDps, e.poisDps); } });
     expect(rooted).toBe(true);
-    // Wood beats Earth (×1.5): one dose of 10/s, never two.
-    expect(maxDps).toBeCloseTo(10 * 1.5);
+    // Wood beats Earth (×1.5), mochi power ×1.2: one dose of 18/s, never two.
+    expect(maxDps).toBeCloseTo(10 * 1.5 * CHALLENGE.dmgMul);
   });
   it('Macchi cannot hit fliers', () => {
     const { g } = arena(['bat'], [[3, 2, 'macchi']]);
@@ -230,9 +230,9 @@ describe('five levels', () => {
     expect(t.lvl).toBe(4);
     expect(stats(t).burn).toBe(0.3);
     expect(g.upgrade(t)).toBe(false);
-    expect(t.spent).toBe(90 + 90 + 144 + 230 + 369);
+    expect(t.spent).toBe(110 + 110 + 175 + 275 + 445); // Ichi 90 × 1.2, each step × 1.6, rounded to 5
     g.gold = 0; g.sell(t);
-    expect(g.gold).toBe(923);
+    expect(g.gold).toBe(1115);
   });
   it('Pip splits three ways: long range, Air only, buff ring', () => {
     const g = new Game('meadow', 1, { mode: 'challenge' }); // fixed maze layout (journey stages roll their own rocks and trees)

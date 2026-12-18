@@ -111,7 +111,7 @@ describe('perks and forge', () => {
   it('meta rank and character stars raise damage', () => {
     const g = new Game('meadow', 1, { meta: { rank: 10, char: { pip: 0.08 } } });
     const t = g.build(3, 3, 'pip')!;
-    expect(g.statsOf(t).dmg).toBeCloseTo(TOWERS.pip.dmg! * 1.4 * 1.08);
+    expect(g.statsOf(t).dmg).toBeCloseTo(TOWERS.pip.dmg! * 1.4 * 1.08 * CHALLENGE.dmgMulEl.neutral!);
   });
 });
 
@@ -120,7 +120,7 @@ describe('exploit fixes', () => {
     const run = (jars: number) => {
       const g = new Game('meadow', 3);
       g.gold = 99999;
-      for (const [x, y] of [[3, 2], [5, 2], [4, 2]]) { const t = g.build(x, y, 'pip')!; g.upgrade(t); }
+      for (const [x, y] of [[3, 2], [5, 2], [4, 2]]) g.build(x, y, 'pip'); // Lv1: mochi hit harder since stages took the 200-wave power
       const spots = [[4, 0], [5, 0], [6, 0]].slice(0, jars); // row 0, beside the path at y=1
       for (const [x, y] of spots) { const m = g.build(x, y, 'mitsu')!; g.upgrade(m); g.chooseBranch(m, 'b'); m.cd = 1e9; } // no mill ticks: tips only
       const start = g.gold;

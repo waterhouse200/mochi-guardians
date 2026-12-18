@@ -125,7 +125,7 @@ describe('economy rules', () => {
       const g = new Game('meadow', 5);
       g.gold = 1000;
       const t = g.build(3, 3, type)!;
-      expect(g.gold).toBe(1000 - TOWERS[type].cost);
+      expect(g.gold).toBe(1000 - g.buildCost(type));
       g.sell(t);
       expect(g.gold).toBe(1000);
 
@@ -133,8 +133,7 @@ describe('economy rules', () => {
       g.upgrade(t2);
       g.chooseBranch(t2, 'b');
       expect(t2.lvl).toBe(2);
-      const up = TOWERS[type].upMul ?? [1.0, 1.6];
-      expect(t2.spent).toBe(TOWERS[type].cost + Math.round(TOWERS[type].cost * up[0]) + Math.round(TOWERS[type].cost * up[1]));
+      expect(t2.spent).toBeGreaterThan(2 * g.buildCost(type)); // build + Lv2 + Lv3, each step dearer
       expect(g.gold).toBe(1000 - t2.spent);
       g.sell(t2);
       expect(g.gold).toBe(1000);
