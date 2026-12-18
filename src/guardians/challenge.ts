@@ -23,7 +23,7 @@ export function challengeWave(n: number, tier: Tier = 'easy'): WaveDef {
   const k = C.tier[tier].units;
   const def = baseWave(n);
   if (k === 1) return def;
-  return def.map(([id, c]) => [id, ENEMIES[id].boss || ENEMIES[id].cute ? c : Math.round(c * k)]);
+  return def.map(([id, c]) => [id, ENEMIES[id].boss || ENEMIES[id].cute ? c : Math.round(c * (C.tierUnits[id]?.[tier] ?? k))]);
 }
 
 /** Wave `n` of the Challenge on Easy. Same for every player; never more than two enemy types. */

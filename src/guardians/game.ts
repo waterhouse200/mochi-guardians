@@ -555,7 +555,7 @@ export class Game {
     // A boss in the mini-boss wave of a journey stage is the mini boss: smaller, weaker, no abilities, big Sugar.
     const mini = !!ENEMIES[q.type].boss && this.mode === 'solo' && !(this.coop && !this.help) && this.wave === M.at && this.stage >= M.from;
     const b = mini ? { ...ENEMIES[q.type], name: 'Mini ' + ENEMIES[q.type].name, hp: ENEMIES[q.type].hp * M.hp, rw: M.sugar, size: ENEMIES[q.type].size * M.size, abilities: undefined } : ENEMIES[q.type];
-    const hp = Math.round(b.hp * this.hpMul);
+    const hp = Math.round(b.hp * this.hpMul * this.tierHpFix(q.type));
     const rw = Math.round(b.rw * powi(RULES.rewardPerLevel, this.level - 1) * (this.mode === 'solo' ? stageKillMul(this.stage) : 1));
     const wps = this.map.lanes[q.lane].wp;
     this.spawned[q.type] = (this.spawned[q.type] || 0) + 1;
@@ -578,6 +578,14 @@ export class Game {
       if (n > 1 && (this.mode === 'challenge' || this.endless)) this.enemies[this.enemies.length - 1].jars = CHALLENGE.extraBossJars;
     }
     if (mini) this.addFloat(wps[0][0], wps[0][1], 'Mini boss! Big Sugar', '#ffd27a', 1.6, true);
+  }
+
+  /** 200 waves / online co-op on Hard or Hell: some enemies (CHALLENGE.tierHp) swap the tier's HP × for their own. */
+  private tierHpFix(type: EnemyId): number {
+    if (this.mode !== 'challenge' && !this.endless) return 1;
+    if (this.mode === 'challenge' && this.coop) return 1;
+    const own = CHALLENGE.tierHp[type]?.[this.tier];
+    return own === undefined ? 1 : own / CHALLENGE.tier[this.tier].hp;
   }
 
   /** A unit spawned by a boss, at the boss's position. Pays no Sugar, so it cannot be farmed. */

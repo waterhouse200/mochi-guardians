@@ -862,3 +862,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 ## 2026-12-18 — Pip on the ×1.6 upgrade curve too
 - Owner: Pip should be exponential like the rest.
 - Changed: removed `TOWERS.pip.upMul`. Pip in 200 waves / co-op: 80 / 80 / 130 / 205 / 330 (was 80 / 80 / 110 / 175 / 320). Stages: 50 / 50 / 80 / 128 / 205 (was 50 / 50 / 70 / 110 / 200). Start price stays 80.
+
+## 2026-12-18 — 200 waves: Ray waves easier on Hard and Hell
+- What: Spilled-Tea Rays on Hard and Hell now come in Easy's number (no ×1.2 / ×1.5) and with Easy's HP (no ×1.4 / ×1.8). Other enemies keep the tier's numbers. Tables `CHALLENGE.tierUnits` and `CHALLENGE.tierHp`.
+- Why: owner request. Sim (level-0 bot, 5 maps × 3 seeds) had Hard and Hell runs ending at waves 32–52 on ray-only waves.
+- Sim after: Hard 3/15 wins (was 2), no run ends before wave 60. Hell 1/15 wins (was 0), runs now end at wave 60–180 instead of 32–39. Ray waves cost 3–6 lives at most; the wave-60/120/180 Kite + ghost waves are now the walls.
