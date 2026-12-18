@@ -28,10 +28,11 @@ export const RULES = {
 
   // Owner decision 2026-12-12: an upgrade never costs less than the guardian itself (was 0.8).
   lv2: { dmgMul: 1.6, rateMul: 1.1, rangeAdd: 0.2, costMul: 1.0, genAdd: 1 },
-  lv3: { costMul: 1.4 },
+  // Owner decision 2026-12-18: upgrade prices grow exponentially, ×1.6 each step (was 1.0 / 1.4 / 2.2 / 4.0).
+  lv3: { costMul: 1.6 },
   /** Two more levels after the Lv3 split. auraAdd is added to aura buffs, genAdd to Sugar per tick. */
-  lv4: { costMul: 2.2, dmgMul: 1.3, rangeAdd: 0.2, auraAdd: 0.05, genAdd: 1 },
-  lv5: { costMul: 4.0, dmgMul: 1.3, rangeAdd: 0.2, auraAdd: 0.05, genAdd: 1 },
+  lv4: { costMul: 2.56, dmgMul: 1.3, rangeAdd: 0.2, auraAdd: 0.05, genAdd: 1 },
+  lv5: { costMul: 4.096, dmgMul: 1.3, rangeAdd: 0.2, auraAdd: 0.05, genAdd: 1 },
   /** Highest level, 0-based (4 = Lv5). */
   maxLvl: 4,
   /** Bodyguard: takes this share of damage dealt to runners within the radius (tiles). */

@@ -65,7 +65,7 @@ export function branchOf(t: TowerInst): Branch | null {
 /** Cost of the next upgrade (0 at max). */
 export function upCost(t: TowerInst): number {
   const c = TOWERS[t.type].cost;
-  const mul = [RULES.lv2.costMul, RULES.lv3.costMul, RULES.lv4.costMul, RULES.lv5.costMul][t.lvl];
+  const mul = (TOWERS[t.type].upMul ?? [RULES.lv2.costMul, RULES.lv3.costMul, RULES.lv4.costMul, RULES.lv5.costMul])[t.lvl];
   return mul ? Math.round(c * mul) : 0;
 }
 

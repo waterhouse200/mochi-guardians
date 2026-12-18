@@ -133,18 +133,21 @@ describe('economy rules', () => {
       g.upgrade(t2);
       g.chooseBranch(t2, 'b');
       expect(t2.lvl).toBe(2);
-      expect(t2.spent).toBe(TOWERS[type].cost + Math.round(TOWERS[type].cost * 1.0) + Math.round(TOWERS[type].cost * 1.4));
+      const up = TOWERS[type].upMul ?? [1.0, 1.6];
+      expect(t2.spent).toBe(TOWERS[type].cost + Math.round(TOWERS[type].cost * up[0]) + Math.round(TOWERS[type].cost * up[1]));
       expect(g.gold).toBe(1000 - t2.spent);
       g.sell(t2);
       expect(g.gold).toBe(1000);
       expect(g.towers.length).toBe(0);
     }
   });
-  it('upgrade costs are 1.0× and 1.4× build: never cheaper than the guardian', () => {
+  it('upgrade costs are 1.0× and 1.6× build: never cheaper than the guardian', () => {
     const t = mk('ichi', 0, 0);
     expect(upCost(t)).toBe(90);
     t.lvl = 1;
-    expect(upCost(t)).toBe(126);
+    expect(upCost(t)).toBe(144);
+    const p = mk('pip', 1, 0); p.lvl = 1;
+    expect(upCost(p)).toBe(70); // Pip keeps the old 1.4
   });
   it('no early-call gold: sending a wave early pays nothing', () => {
     const g = new Game('meadow', 9);

@@ -215,7 +215,7 @@ describe('bosses', () => {
 });
 
 describe('five levels', () => {
-  it('Lv1→2, split at Lv3, then two more levels; costs 1.0/1.4/2.2/4.0 × build', () => {
+  it('Lv1→2, split at Lv3, then two more levels; costs 1.0/1.6/2.56/4.096 × build', () => {
     const g = new Game('meadow', 1);
     g.gold = 99999;
     const t = g.build(3, 3, 'ichi')!;
@@ -230,9 +230,9 @@ describe('five levels', () => {
     expect(t.lvl).toBe(4);
     expect(stats(t).burn).toBe(0.3);
     expect(g.upgrade(t)).toBe(false);
-    expect(t.spent).toBe(90 + 90 + 126 + 198 + 360);
+    expect(t.spent).toBe(90 + 90 + 144 + 230 + 369);
     g.gold = 0; g.sell(t);
-    expect(g.gold).toBe(864);
+    expect(g.gold).toBe(923);
   });
   it('Pip splits three ways: long range, Air only, buff ring', () => {
     const g = new Game('meadow', 1, { mode: 'challenge' }); // fixed maze layout (journey stages roll their own rocks and trees)

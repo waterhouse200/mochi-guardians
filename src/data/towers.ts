@@ -63,6 +63,8 @@ export interface Tower {
   el: Element;
   tg: Targets;
   cost: number;
+  /** Upgrade prices (Lv2…Lv5) × build price, if this mochi keeps its own instead of RULES.lv2…lv5. */
+  upMul?: readonly number[];
   dmg?: number;
   /** Attacks per second. */
   rate?: number;
@@ -106,6 +108,8 @@ export const TOWERS: Record<TowerId, Tower> = {
   pip: {
     id: 'pip', name: 'Pip', sub: 'Archer', mochi: 'shiratama', el: 'neutral', tg: 'both',
     cost: 50, dmg: 8, rate: 2.5, range: 2.6, proj: 11, color: '#f3eee4',
+    // Owner 2026-12-18: Pip keeps the old upgrade prices when the rest moved to ×1.6 a step.
+    upMul: [1.0, 1.4, 2.2, 4.0],
     desc: 'Fast, hits ground and air. Splits three ways at level 3.',
     branches: [
       { name: 'Longshot', desc: 'range 6. +60% dmg, half speed, crits', mod: { rangeAdd: 3.2, dmgMul: 1.6, rateMul: 0.5, crit: 0.2 } },

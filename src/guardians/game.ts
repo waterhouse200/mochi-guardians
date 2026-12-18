@@ -443,6 +443,8 @@ export class Game {
 
   private costMul(type: TowerId): number {
     if (!this.hard200) return 1;
+    const set = CHALLENGE.priceSet[type];
+    if (set) return set;
     return (CHALLENGE.costMulEl[TOWERS[type].el] ?? CHALLENGE.costMul) * (CHALLENGE.priceAdj[type] ?? 1);
   }
 

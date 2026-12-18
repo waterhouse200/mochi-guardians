@@ -70,13 +70,15 @@ export const CHALLENGE = {
    * Owner requests 2026-12-18: ×1.15 for all was too easy, ×1.3 too steep; Neutral was too cheap. Now ×1.2 price and
    * ×1.2 power, Neutral ×1.5 price and ×1.3 power. Per mochi from the owner's marks on the value table: Pip +20%;
    * Kina, Kuri, Yuki, Yomo, Macchi −10%; Saku, Sobe −5% (owner said 5–10%; Claude split it by value per Sugar).
-   * Owner 2026-12-18: Pip at +20% (×1.8) was too hard to play, so +20% → +10% (×1.65).
+   * Owner 2026-12-18: Pip at +20% (×1.8) was too hard to play; Pip may cost at most 10% over its normal price, so
+   * `priceSet` gives Pip ×1.1 in place of Neutral ×1.5 (power stays Neutral ×1.3).
    */
   costMul: 1.2,
   costMulEl: { neutral: 1.5 } as Partial<Record<Element, number>>,
   dmgMul: 1.2,
   dmgMulEl: { neutral: 1.3 } as Partial<Record<Element, number>>,
-  priceAdj: { pip: 1.1, kina: 0.9, kuri: 0.9, yuki: 0.9, yomo: 0.9, macchi: 0.9, saku: 0.95, sobe: 0.95 } as Partial<Record<TowerId, number>>,
+  priceAdj: { kina: 0.9, kuri: 0.9, yuki: 0.9, yomo: 0.9, macchi: 0.9, saku: 0.95, sobe: 0.95 } as Partial<Record<TowerId, number>>,
+  priceSet: { pip: 1.1 } as Partial<Record<TowerId, number>>,
   /**
    * Solo Challenge difficulty (owner request 2026-12-14: Hard and Hell were too easy).
    * units: minions per wave × this (bosses and the Bunny, Bee and Puff are not counted). hp: enemy HP × this.
