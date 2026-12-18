@@ -147,7 +147,7 @@ describe('economy rules', () => {
     t.lvl = 1;
     expect(upCost(t)).toBe(144);
     const p = mk('pip', 1, 0); p.lvl = 1;
-    expect(upCost(p)).toBe(70); // Pip keeps the old 1.4
+    expect(upCost(p)).toBe(80); // Pip too
   });
   it('no early-call gold: sending a wave early pays nothing', () => {
     const g = new Game('meadow', 9);

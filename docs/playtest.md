@@ -858,3 +858,7 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 ## 2026-12-18 — 200 waves: Pip starts at 80
 - Owner: Pip (×1.8 = 90 in the build on the phone) should start at 80. "At most 10%" meant on top of Neutral ×1.5, not on Pip's normal price (Claude had set ×1.1 = 55).
 - Changed: `CHALLENGE.priceSet.pip` 1.1 → 1.6. Pip in 200 waves and co-op: 80 / 80 / 110 / 175 / 320 (normal upgrade curve kept for Pip). Power stays ×1.3.
+
+## 2026-12-18 — Pip on the ×1.6 upgrade curve too
+- Owner: Pip should be exponential like the rest.
+- Changed: removed `TOWERS.pip.upMul`. Pip in 200 waves / co-op: 80 / 80 / 130 / 205 / 330 (was 80 / 80 / 110 / 175 / 320). Stages: 50 / 50 / 80 / 128 / 205 (was 50 / 50 / 70 / 110 / 200). Start price stays 80.
