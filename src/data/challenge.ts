@@ -58,9 +58,10 @@ export const CHALLENGE = {
    * Owner request 2026-12-18 (players maxed everything too early; ×1.25 for all was too tough): in the 200 waves and
    * online co-op, building and upgrading a mochi costs `costMul` times its usual Sugar (`costMulEl` for an element,
    * Neutral dearest), rounded to 5, and mochi hit `dmgMul` times harder to make up for it. Stages keep normal numbers.
+   * Owner request 2026-12-18: after wave 150 every mochi was Lv5 and only the Forge was left, so 1.15 → 1.3 (Neutral 1.3 → 1.45).
    */
-  costMul: 1.15,
-  costMulEl: { neutral: 1.3 } as Partial<Record<Element, number>>,
+  costMul: 1.3,
+  costMulEl: { neutral: 1.45 } as Partial<Record<Element, number>>,
   dmgMul: 1.15,
   /**
    * Solo Challenge difficulty (owner request 2026-12-14: Hard and Hell were too easy).

@@ -822,3 +822,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Owner report: on Hell the wave-180 boss wave (4 Hungry Kites + Flour Ghosts) took 18 of 20 jars while the waves around it were normal.
 - Cause: from wave 50 the 200 waves send 1 extra boss per 50 waves (4 at waves 150–199) and every boss took 5 jars, so 4 bosses could take all 20.
 - Changed (Claude's fix): in the 200 waves and online co-op only the first boss of a wave (per lane) takes 5 jars; each extra boss takes 2 (`CHALLENGE.extraBossJars`). Four bosses now take at most 11. Boss HP and numbers unchanged.
+
+## 2026-12-18 — 200 waves: mochi cost ×1.3 (Neutral ×1.45)
+- Owner report: after wave 150 every mochi was Lv5 and only the Forge was left to buy, so nothing to do.
+- Changed (owner picked Claude's suggestion): `CHALLENGE.costMul` 1.15 → 1.3, `costMulEl.neutral` 1.3 → 1.45. Also applies to online co-op. Damage ×1.15 unchanged.
+- Sim (Mochi Maze, Easy, level-0 mochi, 3 seeds): 30 maxed mochi at waves 140/154/144 before, 158/142/161 after; maxed at wave 150 went from 39/26/36 to 23/38/17. About 8–10 waves later on average.

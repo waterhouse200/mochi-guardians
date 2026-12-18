@@ -110,8 +110,8 @@ describe('co-op rules', () => {
   });
   it('online co-op and the 200 waves charge more for mochi (Neutral most), rounded to 5, and hit harder; stages do not', () => {
     const g = coop(), stage = new Game('meadow', 1);
-    expect(g.buildCost('pip')).toBe(Math.round((TOWERS.pip.cost * 1.3) / 5) * 5); // Neutral
-    expect(g.buildCost('mimi')).toBe(Math.round((TOWERS.mimi.cost * 1.15) / 5) * 5); // Water
+    expect(g.buildCost('pip')).toBe(Math.round((TOWERS.pip.cost * 1.45) / 5) * 5); // Neutral
+    expect(g.buildCost('mimi')).toBe(Math.round((TOWERS.mimi.cost * 1.3) / 5) * 5); // Water
     expect(stage.buildCost('pip')).toBe(TOWERS.pip.cost);
     const a = g.build(3, 2, 'pip')!, b = stage.build(3, 2, 'pip')!;
     expect(g.statsOf(a).dmg).toBeCloseTo(stage.statsOf(b).dmg * 1.15);
