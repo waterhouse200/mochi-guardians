@@ -10,6 +10,11 @@ import { Game } from '../src/guardians/game';
 import { upCost, stats, type BranchKey } from '../src/guardians/towers';
 import { challengeHp, challengeWave } from '../src/guardians/challenge';
 
+// Sim-only overrides to try numbers without editing data: COST=1.2 COSTN=1.5 QUAD=0.0055 LIN=0.16
+{ const C = CHALLENGE as any, E = process.env;
+  if (E.COST) C.costMul = +E.COST; if (E.COSTN) C.costMulEl = { neutral: +E.COSTN };
+  if (E.BSTEP) C.income = { ...C.income, bonusStep: +E.BSTEP };
+  if (E.QUAD || E.LIN) C.hp = { lin: +(E.LIN ?? C.hp.lin), quad: +(E.QUAD ?? C.hp.quad) }; }
 const MAP = (process.argv[2] ?? 'maze') as MapId;
 const NONE = undefined; // no mochi levels, no stars
 const TIER = (process.env.TIER ?? 'easy') as 'easy' | 'hard' | 'abyss'; // abyss = Hell

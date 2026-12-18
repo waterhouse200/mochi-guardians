@@ -265,7 +265,7 @@ export class Game {
   statsOf(t: TowerInst): Stats {
     const mt = t.owner === 1 && this.meta2 ? this.meta2 : this.meta;
     const s = stats(t), el = towerEl(t), cb = mt.char[t.type] ?? 0, m = this.mods;
-    const f = (1 + RULES.rankDmg * mt.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + this.forgeBonus(t.owner === 1 ? 1 : 0)) * (this.hard200 ? CHALLENGE.dmgMul : 1);
+    const f = (1 + RULES.rankDmg * mt.rank) * (1 + cb) * (1 + m.dmg + m.el[el]) * (1 + this.forgeBonus(t.owner === 1 ? 1 : 0)) * this.costMul(t.type);
     s.dmg *= f; s.poison *= f;
     s.rate *= 1 + m.rate;
     s.range += m.range;
@@ -436,7 +436,7 @@ export class Game {
     this.onChange();
   }
 
-  /** 200 waves and online co-op: mochi cost more and hit harder (CHALLENGE.costMul / dmgMul). */
+  /** 200 waves and online co-op: mochi cost more and hit harder by the same ratio (CHALLENGE.costMul / costMulEl). */
   private get hard200(): boolean {
     return this.mode === 'challenge' || this.endless;
   }

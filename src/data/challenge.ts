@@ -9,8 +9,9 @@ export const CHALLENGE = {
   /**
    * HP multiplier = 1 + lin·(n−1) + quad·(n−1)². About ×2.9 at wave 10, ×21 at 50, ×67 at 100, ×230 at 200.
    * Owner request 2026-12-18: about 20% tougher than before (quad 0.004 → 0.005; 0.007 was too tough).
+   * Owner request 2026-12-18 (mochi dearer, so enemies a bit tougher to balance): quad 0.005 → 0.0055 (+9% at wave 200).
    */
-  hp: { lin: 0.16, quad: 0.005 },
+  hp: { lin: 0.16, quad: 0.0055 },
   /** Wave size in "weight" units: base + perWave·n, capped. */
   budget: { base: 8, perWave: 0.35, max: 36 },
   /** How much of the budget one unit uses. */
@@ -51,18 +52,19 @@ export const CHALLENGE = {
   /**
    * Sugar income in the Challenge. The end-of-wave bonus is bonusBase + bonusStep for every full `bonusEvery` waves
    * (so it only changes once every 5 waves), and kill bounties are multiplied by killMul.
+   * 2026-12-18 (Claude's pick, owner asked for Forge 7 to be reachable): bonusStep 3 → 5 (wave 100 = 120, wave 200 = 220).
    */
-  income: { bonusBase: 20, bonusStep: 3, bonusEvery: 5, killMul: 0.85 },
+  income: { bonusBase: 20, bonusStep: 5, bonusEvery: 5, killMul: 0.85 },
   minEnemySpeed: 0.5,
   /**
    * Owner request 2026-12-18 (players maxed everything too early; ×1.25 for all was too tough): in the 200 waves and
    * online co-op, building and upgrading a mochi costs `costMul` times its usual Sugar (`costMulEl` for an element,
-   * Neutral dearest), rounded to 5, and mochi hit `dmgMul` times harder to make up for it. Stages keep normal numbers.
-   * Owner request 2026-12-18: after wave 150 every mochi was Lv5 and only the Forge was left, so 1.15 → 1.3 (Neutral 1.3 → 1.45).
+   * Neutral dearest), rounded to 5, and hit harder by the same ratio. Stages keep normal numbers.
+   * Owner request 2026-12-18: price and power go up by the same ratio; Neutral was too cheap and the rest too steep,
+   * so ×1.2 for elements and ×1.5 for Neutral (was ×1.3 / ×1.45 price with ×1.15 damage for all).
    */
-  costMul: 1.3,
-  costMulEl: { neutral: 1.45 } as Partial<Record<Element, number>>,
-  dmgMul: 1.15,
+  costMul: 1.2,
+  costMulEl: { neutral: 1.5 } as Partial<Record<Element, number>>,
   /**
    * Solo Challenge difficulty (owner request 2026-12-14: Hard and Hell were too easy).
    * units: minions per wave × this (bosses and the Bunny, Bee and Puff are not counted). hp: enemy HP × this.

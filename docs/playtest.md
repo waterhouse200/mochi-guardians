@@ -827,3 +827,9 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - Owner report: after wave 150 every mochi was Lv5 and only the Forge was left to buy, so nothing to do.
 - Changed (owner picked Claude's suggestion): `CHALLENGE.costMul` 1.15 → 1.3, `costMulEl.neutral` 1.3 → 1.45. Also applies to online co-op. Damage ×1.15 unchanged.
 - Sim (Mochi Maze, Easy, level-0 mochi, 3 seeds): 30 maxed mochi at waves 140/154/144 before, 158/142/161 after; maxed at wave 150 went from 39/26/36 to 23/38/17. About 8–10 waves later on average.
+
+## 2026-12-18 — 200 waves: price and power by the same ratio; Neutral ×1.5, others ×1.2
+- Owner feedback on ×1.3 / ×1.45: Neutral still too cheap, the rest too steep; price and power should rise by the same ratio; don't make it too hard, enemy HP may go up a bit; Forge should reach at least level 7.
+- Changed: mochi damage now uses the same multiplier as their price (`dmgMul` removed). `costMul` 1.3 → 1.2, Neutral 1.45 → 1.5. Enemy HP quad 0.005 → 0.0055 (+9% at wave 200). Claude's pick to keep the run survivable: wave-clear bonus step 3 → 5 (wave 100 = 120, wave 200 = 220).
+- Sim (Easy, level-0 mochi, 3 seeds; Mochi Maze / Ribbon Road): 30 Lv5 mochi at waves 155/156/150 and 177/159/154; Forge reached 5/0/7 and 0/3/5; one Maze run died at wave 180. Same prices and HP without the bigger bonus died at 180/180/120 on Maze.
+- Not met yet: Forge 7 is reached in only 1 of 6 sim runs. Bigger bonus all game (step 6) gets Forge 6–10 but fills the board by wave 131–164 again.
