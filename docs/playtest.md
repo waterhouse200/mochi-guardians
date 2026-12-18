@@ -887,3 +887,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - What: on Hell (solo 200 waves and online co-op on Hell), enemy HP × (1 + 1% per wave past 120), so wave 200 has ×1.8 on top of Hell's ×1.8. `CHALLENGE.lateHp.abyss`. Easy and Hard unchanged.
 - Why: owner playtest. Owner clears Hell to wave 200 with mochi at Lv 4–10, 1★, nothing maxed; waves 140–200 felt easy.
 - Sim (level-0 bot, 5 maps × 3 seeds, Hell): 0/15 wins (was 3/15). Runs that used to win now end at wave 180; early losses (wave 60) unchanged. The bot can't play the owner's team well, so the owner's playtest decides.
+
+## 2026-12-19 — Stages use the 200-wave mochi prices (and power)
+- What: mochi prices in stages now match the 200 waves (×1.2, Neutral ×1.5, Pip 80, per-mochi `priceAdj`, upgrades ×1.6 a step). The ×1.2 / Neutral ×1.3 power that goes with those prices applies in stages too (Claude's call, so stages do not get harder from price alone). `Game.hard200` is now true in every mode.
+- Why: owner request ("Match 200 waves") after seeing different mochi prices in stages.
+- Stage sim (bot): stages 1–40 and 91–100 all won; lowest jars left 12 (was 13) and 17 (was 19).

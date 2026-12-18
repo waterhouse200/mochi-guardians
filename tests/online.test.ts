@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/rng';
 import { NET, rankOf } from '../src/data/net';
-import { TOWERS } from '../src/data/towers';
 import { Game } from '../src/guardians/game';
 import { applyCmd, stateHash, type Cmd } from '../src/net/commands';
 import { Session, type Link } from '../src/net/session';
