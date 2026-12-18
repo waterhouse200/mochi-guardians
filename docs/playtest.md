@@ -817,3 +817,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 ## 2026-12-18 — 200 waves retune (previous change too tough)
 - Changed (owner: "too tough, 20% more is okay; mochi cost slightly more, Neutral most, and more power to make up for it"; amounts are Claude's): enemy HP `quad` 0.007 → 0.005, about 20% above the original curve (×2.9 at wave 10, ×21 at 50, ×67 at 100, ×230 at 200). In the 200 waves and online co-op mochi cost ×1.15 (Neutral ×1.3), rounded to 5, and deal ×1.15 damage. Stages unchanged.
 - Bot check (5 maps × 3 runs, level-0 mochi): Easy ends wave 60–200 (5 of 15 clear), Hard 38–120, Hell 27–38. When the bot survives, half its mochi reach Lv 5 around wave 140–175 and all of them around 167–190 (owner fills the whole map at about wave 150).
+
+## 2026-12-18 — Extra bosses take 2 jars, not 5
+- Owner report: on Hell the wave-180 boss wave (4 Hungry Kites + Flour Ghosts) took 18 of 20 jars while the waves around it were normal.
+- Cause: from wave 50 the 200 waves send 1 extra boss per 50 waves (4 at waves 150–199) and every boss took 5 jars, so 4 bosses could take all 20.
+- Changed (Claude's fix): in the 200 waves and online co-op only the first boss of a wave (per lane) takes 5 jars; each extra boss takes 2 (`CHALLENGE.extraBossJars`). Four bosses now take at most 11. Boss HP and numbers unchanged.

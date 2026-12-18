@@ -174,3 +174,14 @@ describe('Challenge difficulty', () => {
     }
   });
 });
+
+describe('several bosses at once', () => {
+  it('only the first boss of a wave takes 5 jars; extra bosses take 2 (wave 180: 4 Hungry Kites)', () => {
+    const g = new Game('maze', 1, { mode: 'challenge' });
+    g.tier = 'abyss'; g.reset('maze'); g.jars = 1e6; g.wave = 179;
+    g.startWave();
+    for (let i = 0; i < 20000 && g.phase === 'wave'; i++) g.update(0.05); // nothing on the board: everything gets through
+    expect(g.spawned.kite).toBe(4);
+    expect(1e6 - g.jars).toBe(5 + 3 * 2 + (g.spawned.ghost ?? 0));
+  });
+});

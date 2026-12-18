@@ -35,6 +35,11 @@ export const CHALLENGE = {
   bossEscort: { gourd: 'leafbun', colossus: 'tortoise', kite: 'ghost' } as Partial<Record<EnemyId, EnemyId>>,
   /** One extra boss per this many waves. */
   extraBossEvery: 50,
+  /**
+   * Jars an extra boss takes if it gets through (the first boss of the wave takes its full 5). Owner report
+   * 2026-12-18: 4 Hungry Kites at wave 180 took 18 of 20 jars on Hell; 4 bosses now take at most 5 + 3 × 2 = 11.
+   */
+  extraBossJars: 2,
   escortShare: 0.6,
   perkEvery: 5,
   perkChoices: 3,

@@ -425,7 +425,7 @@ export class Game {
     this.wave++;
     this.queue = buildQueue(this.waveDef(this.wave), this.wave, this.map.lanes.length, this.rng, this.coop && !this.help);
     this.heavy = heavyLane(this.wave, this.map.lanes.length);
-    this.spawned = {};
+    this.spawned = {}; this.bossN = [];
     this.gap = Math.max(RULES.spawnGap.min, RULES.spawnGap.base - this.wave * RULES.spawnGap.perWave);
     this.hpMul = this.mode === 'challenge'
       ? challengeHp(this.wave) * (this.coop ? 1 : CHALLENGE.tier[this.tier].hp) // solo Challenge can be played on Hard or Hell
@@ -540,6 +540,9 @@ export class Game {
     this.floats.push({ x, y, text, color, t: life, life, big, crit });
   }
 
+  /** Bosses spawned in each lane this wave. */
+  private bossN: number[] = [];
+
   private spawn(q: QueueItem): void {
     const M = STAGES.miniBoss;
     // A boss in the mini-boss wave of a journey stage is the mini boss: smaller, weaker, no abilities, big Sugar.
@@ -561,7 +564,12 @@ export class Game {
     const R = RULES.coop.resist;
     if (this.endless && this.wave > R.from && this.rng.next() < (this.wave - R.from) / (R.fullAt - R.from))
       this.enemies[this.enemies.length - 1].res = this.rng.next() < 0.5 ? 'cold' : 'stun';
-    if (b.boss) this.shake = 0.6;
+    if (b.boss) {
+      this.shake = 0.6;
+      // 200 waves / online co-op: from wave 50 several bosses come at once; only the first one in a lane costs its full jars.
+      const n = (this.bossN[q.lane] = (this.bossN[q.lane] ?? 0) + 1);
+      if (n > 1 && (this.mode === 'challenge' || this.endless)) this.enemies[this.enemies.length - 1].jars = CHALLENGE.extraBossJars;
+    }
     if (mini) this.addFloat(wps[0][0], wps[0][1], 'Mini boss! Big Sugar', '#ffd27a', 1.6, true);
   }
 
