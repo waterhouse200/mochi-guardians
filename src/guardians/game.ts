@@ -555,7 +555,7 @@ export class Game {
     // A boss in the mini-boss wave of a journey stage is the mini boss: smaller, weaker, no abilities, big Sugar.
     const mini = !!ENEMIES[q.type].boss && this.mode === 'solo' && !(this.coop && !this.help) && this.wave === M.at && this.stage >= M.from;
     const b = mini ? { ...ENEMIES[q.type], name: 'Mini ' + ENEMIES[q.type].name, hp: ENEMIES[q.type].hp * M.hp, rw: M.sugar, size: ENEMIES[q.type].size * M.size, abilities: undefined } : ENEMIES[q.type];
-    const hp = Math.round(b.hp * this.hpMul * this.tierHpFix(q.type));
+    const hp = Math.round(b.hp * this.hpMul * this.tierHpFix(q.type) * (this.mode === 'challenge' || this.endless ? CHALLENGE.hpAdj[q.type] ?? 1 : 1));
     const rw = Math.round(b.rw * powi(RULES.rewardPerLevel, this.level - 1) * (this.mode === 'solo' ? stageKillMul(this.stage) : 1));
     const wps = this.map.lanes[q.lane].wp;
     this.spawned[q.type] = (this.spawned[q.type] || 0) + 1;

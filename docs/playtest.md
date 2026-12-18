@@ -877,3 +877,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - What: Kite-wave ghosts ×1.1 on Hard and ×1.25 on Hell (wave 60: 17 / 19 ghosts; Easy 15). Kite and ghost HP ×1.2 on Hard and ×1.4 on Hell. `CHALLENGE.tierUnits.kite` / `tierHp.kite`.
 - Why: owner picked half-way after Easy-strength Kite waves made Hard win as often as Easy (12/15).
 - Sim after (level-0 bot, 5 maps × 3 seeds): Easy 12/15, Hard 7/15, Hell 2/15. Losses now come on Kite waves 60/120/180; Pathy Newy is hardest.
+
+## 2026-12-18 — 200 waves: Hungry Kite HP −25%
+- What: Kite HP ×0.75 in 200 waves and online co-op, every difficulty (`CHALLENGE.hpAdj.kite`). Stage Kites unchanged. The 8 ghosts it drops keep their HP.
+- Why: owner request. Leak count on Kite waves showed the Kite and its 8 dropped ghosts caused every life lost there; the arrival ghosts never leaked.
+- Sim after (level-0 bot, 5 maps × 3 seeds): Easy 12/15, Hard 10/15 (was 7), Hell 3/15 (was 2). Pathy Newy still loses at wave 60 on Hard and Hell.

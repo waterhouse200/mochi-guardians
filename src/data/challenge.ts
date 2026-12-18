@@ -90,6 +90,8 @@ export const CHALLENGE = {
    * A boss listed here sets it for its whole wave (the Kite's ghosts too).
    */
   tierUnits: { ray: { hard: 1, abyss: 1 }, kite: { hard: 1.1, abyss: 1.25 } } as Partial<Record<EnemyId, Partial<Record<Tier, number>>>>,
+  /** Owner request 2026-12-18: the Kite was too hard to kill. Enemy HP × in 200 waves and online co-op, every level. */
+  hpAdj: { kite: 0.75 } as Partial<Record<EnemyId, number>>,
   tierHp: { ray: { hard: 1, abyss: 1 }, kite: { hard: 1.2, abyss: 1.4 } } as Partial<Record<EnemyId, Partial<Record<Tier, number>>>>,
 } as const;
 
