@@ -89,8 +89,8 @@ export const CHALLENGE = {
    * Owner request 2026-12-18: ray and Kite waves too hard on Hard/Hell. These enemies get this units × / HP × instead of the tier's.
    * A boss listed here sets it for its whole wave (the Kite's ghosts too).
    */
-  tierUnits: { ray: { hard: 1, abyss: 1 }, kite: { hard: 1, abyss: 1 } } as Partial<Record<EnemyId, Partial<Record<Tier, number>>>>,
-  tierHp: { ray: { hard: 1, abyss: 1 }, kite: { hard: 1, abyss: 1 } } as Partial<Record<EnemyId, Partial<Record<Tier, number>>>>,
+  tierUnits: { ray: { hard: 1, abyss: 1 }, kite: { hard: 1.1, abyss: 1.25 } } as Partial<Record<EnemyId, Partial<Record<Tier, number>>>>,
+  tierHp: { ray: { hard: 1, abyss: 1 }, kite: { hard: 1.2, abyss: 1.4 } } as Partial<Record<EnemyId, Partial<Record<Tier, number>>>>,
 } as const;
 
 export interface PerkMod {

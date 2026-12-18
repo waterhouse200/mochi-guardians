@@ -872,3 +872,8 @@ Not a balance change. `site/` is a one-page website built with `npm run site` (d
 - What: on Hard and Hell, the Hungry Kite waves (60/120/180) send Easy's number of ghosts, and the Kites and their ghosts have Easy's HP. A boss listed in `CHALLENGE.tierUnits` / `tierHp` now sets the numbers for its whole wave.
 - Why: owner request after the ray change. Kite waves took 7–20 lives and ended most Hard/Hell runs at wave 60, 120 or 180.
 - Sim after (level-0 bot, 5 maps × 3 seeds): Hard 12/15 wins (was 3), Hell 8/15 (was 1). Easy is unchanged (12/15). Pathy Newy is still the hardest map: game overs at wave 60.
+
+## 2026-12-18 — 200 waves: Kite waves half-way on Hard and Hell
+- What: Kite-wave ghosts ×1.1 on Hard and ×1.25 on Hell (wave 60: 17 / 19 ghosts; Easy 15). Kite and ghost HP ×1.2 on Hard and ×1.4 on Hell. `CHALLENGE.tierUnits.kite` / `tierHp.kite`.
+- Why: owner picked half-way after Easy-strength Kite waves made Hard win as often as Easy (12/15).
+- Sim after (level-0 bot, 5 maps × 3 seeds): Easy 12/15, Hard 7/15, Hell 2/15. Losses now come on Kite waves 60/120/180; Pathy Newy is hardest.
